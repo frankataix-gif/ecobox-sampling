@@ -33,6 +33,31 @@ body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;backgr
 .prepitem .pt span{display:block;font-size:12px;color:var(--muted);line-height:1.5;word-break:break-word}
 .prepitem button{border:none;border-radius:8px;background:var(--primary);color:#fff;padding:10px 14px;font-size:13px;min-height:40px;flex:0 0 auto}
 .prepitem button:disabled{opacity:.6}
+/* ---- 取样结果面板 ---- */
+.sheet .sec{border-top:1px solid var(--border);margin-top:14px;padding-top:12px}
+.sheet .sec:first-of-type{border-top:none;margin-top:4px;padding-top:0}
+.sheet h4{font-size:13px;color:var(--muted);font-weight:600;margin-bottom:8px}
+.sheet .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.chem{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.chem label{display:block;font-size:12px;color:var(--muted);line-height:1.6}
+.chem input{width:100%;box-sizing:border-box;padding:8px 6px;border:1px solid var(--border);border-radius:8px;font-size:15px}
+.pgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pcell{position:relative;border-radius:10px;overflow:hidden;background:#eef2f7;aspect-ratio:1/1}
+.pcell>img{width:100%;height:100%;object-fit:cover;display:block}
+.pcell .noph{display:flex;align-items:center;justify-content:center;height:100%;font-size:12px;color:var(--muted)}
+.pops{position:absolute;top:4px;right:4px;display:flex;gap:4px}
+.pops button{border:none;border-radius:6px;background:rgba(15,23,42,.72);color:#fff;font-size:11px;padding:4px 7px;line-height:1}
+.pcap{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(transparent,rgba(15,23,42,.86));color:#fff;font-size:10px;line-height:1.35;padding:12px 5px 5px;max-height:62%;overflow:hidden}
+.pcap .aitag{display:inline-block;background:rgba(20,184,166,.85);border-radius:5px;padding:0 4px;margin:0 3px 2px 0}
+.pedit{position:absolute;inset:0;background:rgba(255,255,255,.97);padding:6px;display:flex;flex-direction:column;gap:4px;overflow:auto}
+.pedit input,.pedit textarea{width:100%;box-sizing:border-box;font-size:12px;padding:4px 5px;border:1px solid var(--border);border-radius:5px}
+.pedit .row{gap:4px;margin-top:auto}
+.pedit button{font-size:11px;padding:5px 7px;min-height:28px;border-radius:6px}
+.hist{font-size:12px;color:var(--muted);line-height:1.8;margin-top:6px}
+.hist b{color:#334155;font-weight:600}
+.mstat{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 2px}
+.mstat button{border:1.5px solid #cbd5e1;background:#fff;color:#1e293b;border-radius:14px;padding:5px 10px;font-size:12.5px}
+.mstat button.on{background:var(--primary);border-color:var(--primary);color:#fff}
 header{position:sticky;top:0;z-index:50;background:#111;color:#fff;padding:6px 12px;display:flex;align-items:center;gap:10px}
 .netdot{width:10px;height:10px;border-radius:50%;background:var(--ok)}
 .netdot.off{background:var(--danger)}
@@ -240,7 +265,6 @@ progress{width:100%;height:10px;margin-top:8px}
 
   <!-- ===== 历史数据页 ===== -->
   <section id="pg-list" class="hidden">
-    <div class="toolbar"><input id="q_list" placeholder="🔍 搜索 编号 / 备注 / 地区 / 元素" inputmode="search"></div>
     <div class="chips" id="chips_rectype">
       <button type="button" data-t="all" class="on">全部</button>
       <button type="button" data-t="sample">野外取样</button>
@@ -324,6 +348,8 @@ progress{width:100%;height:10px;margin-top:8px}
       <h3>📊 本机数据</h3>
       <p style="font-size:14px;margin:0 0 10px">记录人：<b id="set_user">—</b> <span class="hint">（登录后锁定）</span></p>
       <div class="stat" id="set_stat"></div>
+      <div class="hint" id="set_health" style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border)"></div>
+      <button class="btn secondary block" id="btn_health" style="margin-top:8px">🩺 数据体检 / 从镜像修复</button>
     </div>
     <div class="card">
       <h3>📤 备份与恢复</h3>
@@ -345,10 +371,11 @@ progress{width:100%;height:10px;margin-top:8px}
       <h3>🗂 矿证 / 地质资料</h3>
       <p class="hint" style="margin:0 0 10px">记录不用选矿证：按 GPS 坐标自动归属矿区，范围外记「未归属」。</p>
       <a class="btn secondary block" href="licences.html" style="display:block;text-decoration:none;text-align:center">📚 打开矿证与地质资料页</a>
+      <a class="btn secondary block" href="sampling_history.html" style="display:block;text-decoration:none;text-align:center;margin-top:8px">🗂 取样历史记录（补化验 / AI 解读）</a>
     </div>
     <div class="card">
       <h3>🔄 版本更新</h3>
-      <p style="font-size:13px;margin:0 0 10px">当前版本 <b id="set_ver">20261112-1003</b></p>
+      <p style="font-size:13px;margin:0 0 10px">当前版本 <b id="set_ver">20261112-1004</b></p>
       <button class="btn primary block hidden" id="btn_now" style="margin-bottom:8px">⬆️ 立即更新到 <span id="now_ver"></span></button>
       <button class="btn secondary block" id="btn_update">🔄 检查更新</button>
       <details style="margin-top:10px">
@@ -666,7 +693,25 @@ async function dedupeSamples(){ // 旧版本联网保存会插出重复记录：
 }
 /* 内存缓存：地图每帧绘制用同步数据，避免每帧查 IndexedDB 造成覆盖层闪烁 */
 let sampleCache=[],trackCache=[],viewTrip=null;
-async function refreshSampleCache(){sampleCache=await S.all();if(map)map.draw()}
+async function refreshSampleCache(){sampleCache=await S.all();if(map)map.draw();queueMirror()}
+/* ============ 数据安全：镜像副本 / 持久化 ============ */
+let _mirrorT=null;
+function queueMirror(){clearTimeout(_mirrorT);_mirrorT=setTimeout(writeMirror,1200)}
+async function writeMirror(){ // 二级副本：字段 + 照片元数据（不含二进制），IndexedDB 损坏时照着恢复
+  try{
+    const all=await S.all();
+    const items=all.map(({photos,...r})=>({...r,photos:(photos||[]).map(({blob,...q})=>q)}));
+    await store.set("mirror_samples",{ts:Date.now(),count:items.length,items});
+  }catch(e){}
+}
+async function mirrorInfo(){const m=await store.get("mirror_samples");return m&&Array.isArray(m.items)?m:{ts:0,count:0,items:[]}}
+async function persistState(){
+  try{
+    if(!navigator.storage||!navigator.storage.persisted)return "unsupported";
+    if(await navigator.storage.persisted())return "granted";
+    return (await navigator.storage.persist())?"granted":"denied";
+  }catch(e){return "unsupported"}
+}
 
 /* ============ 网络状态 ============ */
 function netStatus(){$("netdot").className="netdot"+(navigator.onLine?"":" off")}
@@ -1158,16 +1203,15 @@ function drawList(local,cloud,extra={}){
     if(cloudOnly)$("cloudbar_txt").textContent=`云端另有 ${cloudOnly} 条不在本机（只读，可先存下来再改）`;
   }
   const draftCard=(extra.draft&&listType!=="trip")?`<div class="card draftcard" id="draftcard" style="border-color:#fcd34d;background:#fffbeb">
-      <div class="info"><div><span class="sid">📝 未保存的输入</span><span class="badge b-pend">草稿</span></div>
-      <div class="meta">${xesc(draftSummary(extra.draft))}${extra.draftPhotos?` · 📷 ${extra.draftPhotos} 张`:""}</div>
-      <div class="meta">点这里回到表单继续，保存后这条自动消失</div></div></div>`:"";
+      <div class="info"><div><span class="sid">📝 有未保存的草稿</span><span class="badge b-pend">点这里继续</span></div>
+      <div class="meta">${xesc(draftSummary(extra.draft))}${extra.draftPhotos?` · 📷 ${extra.draftPhotos} 张`:""}</div></div></div>`:"";
   const empty=$("empty_tip");
   empty.style.display=rows2.length?"none":"";
   if(rows2.length){}else if(!rows.length){
     empty.innerHTML='暂无记录。换手机或清过浏览器数据？<br><button class="btn secondary" id="btn_pull2" style="margin-top:10px">☁️ 从云端恢复记录</button>';
     const b=$("btn_pull2");if(b)b.onclick=pullSamples;
   }else{
-    empty.textContent="没有匹配的记录，换个关键词或点「全部」";
+    empty.textContent="这个分类下没有记录，点「全部」看看";
   }
   $("samlist").innerHTML=draftCard+rows2.map(s=>{
     if(s._type==="trip"){
@@ -1233,7 +1277,6 @@ function openSamEdit(s){
   $("samedit_title").textContent=s.sample_id;
   $("samedit").classList.remove("hidden");
 }
-$("q_list").addEventListener("input",()=>{listQ=$("q_list").value;renderList()});
 $("chips_rectype").querySelectorAll("button").forEach(b=>b.onclick=()=>{listType=b.dataset.t;renderList()});
 $("chips_filter").querySelectorAll("button").forEach(b=>b.onclick=()=>{listFilter=b.dataset.f;renderList()});
 $("btn_pull_all").onclick=pullSamples;
@@ -1274,6 +1317,11 @@ function exitEdit(){
   $("btn_gps").disabled=$("btn_pick").disabled=$("btn_viewpos").disabled=false;
   $("btn_save").textContent="💾 保存记录";
 }
+/* 时间戳短格式：列表/检查表共用 */
+function stamp(t){
+  const d=new Date(t);
+  return isNaN(d)? "":d.toLocaleString("zh-CN",{month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit"});
+}
 function viewDetail(s){
   if(!s)return;
   const m=document.createElement("div");m.className="modal";
@@ -1301,6 +1349,7 @@ function viewDetail(s){
     ${row("备注",xesc(s.remark))}
     ${row("同步错误",xesc(s.sync_err))}
     ${coord?`<button class="btn secondary block" data-copy style="margin-top:10px">📋 复制坐标</button>`:""}
+    <a class="btn secondary block" href="sampling_history.html?sid=${encodeURIComponent(s.sample_id)}" style="margin-top:8px;text-decoration:none;text-align:center;display:block">🧪 完善化验结果 / AI 解读 →</a>
     ${fromCloud?`<button class="btn primary block" data-save style="margin-top:8px">📥 存到本机（可编辑）</button>`:""}
     ${s.status!=="synced"&&!fromCloud?`<button class="btn primary block" data-sync style="margin-top:8px">🔄 立即同步这条</button>`:""}
     <button class="btn secondary block" data-close style="margin-top:8px">关闭</button></div>`;
@@ -1413,6 +1462,7 @@ $("btn_backup").onclick=async()=>{
     data.push({...s,photos:ps});
   }
   const payload={app:"ecobox-sampling",exported_at:new Date().toISOString(),areas:AREA.doc.areas,samples:data,trips};
+  await store.set("last_backup",Date.now());
   const f=new File([JSON.stringify(payload)],`ecobox_backup_${new Date().toISOString().slice(0,10)}.json`,{type:"application/json"});
   if(navigator.canShare&&navigator.canShare({files:[f]})){
     try{await navigator.share({files:[f],title:"ECOBOX 野外取样备份"});return}catch(e){if(e.name==="AbortError")return}
@@ -1462,7 +1512,35 @@ async function renderSetStats(){
       <div><b>${km.toFixed(1)}</b>公里轨迹合计</div>
       <div><b>${tiles}</b>张离线地图瓦片</div>`;
   }catch(e){el.innerHTML='<div style="grid-column:1/-1;color:var(--danger)">统计失败：'+xesc(e.message||e)+'</div>'}
+  renderHealth();
 }
+async function renderHealth(){
+  const el=$("set_health");if(!el)return;
+  try{
+    const all=await S.all(),m=await mirrorInfo(),ps=await store.get("persist_state");
+    const lb=(await store.get("last_backup"))||0;
+    const miss=m.count-all.length;
+    el.innerHTML=`本机 <b>${all.length}</b> 条 · 镜像副本 <b>${m.count}</b> 条${miss>0?` · <span style="color:var(--danger)">少 ${miss} 条，可修复</span>`:""}
+      <br>持久化存储：${ps==="granted"?"✅ 已开启（系统不会自动清理）":ps==="denied"?"⚠️ 未开启（空间紧张时可能被清理）":"—"}
+      <br>上次备份：${lb?new Date(lb).toLocaleString("zh-CN"):"⚠️ 还没导出过"}`;
+  }catch(e){el.textContent="体检失败："+(e.message||e)}
+}
+$("btn_health").onclick=async()=>{
+  const b=$("btn_health");b.disabled=true;b.textContent="体检中…";
+  try{
+    const all=await S.all(),m=await mirrorInfo();
+    const ids=new Set(all.map(s=>s.sample_id));
+    const lost=m.items.filter(x=>x.sample_id&&!ids.has(x.sample_id));
+    if(!lost.length){toast(`体检通过：本机 ${all.length} 条，镜像 ${m.count} 条，没有缺失`,4500)}
+    else if(confirm(`镜像里有 ${lost.length} 条记录本机已经没有了（可能是浏览器清过数据）。现在恢复？`)){
+      for(const r of lost){const rec={...r};delete rec.id;await S.put(rec)}
+      await refreshSampleCache();
+      toast(`已从镜像恢复 ${lost.length} 条，照片原图需重新拍/重新上传`,6000);
+      if(!$("pg-list").classList.contains("hidden"))renderList();
+    }
+  }catch(e){toast("体检失败："+(e.message||e),5000)}
+  finally{b.disabled=false;b.textContent="🩺 数据体检 / 从镜像修复";renderHealth()}
+};
 /* 从云端（D1）拉回记录：补齐本机没有的，不删除本机记录 */
 async function pullSamples(){
   const btns=[$("btn_pull"),$("btn_pull2"),$("btn_pull_all")].filter(Boolean);
@@ -2432,7 +2510,7 @@ if(pwaBtn)pwaBtn.onclick=doInstall;
 renderInstall();
 
 /* ============ 版本检查：发布新版本后自动弹「更新」条 ============ */
-const APP_VER="20261112-1003";
+const APP_VER="20261112-1004";
 const UPD_SNOOZE=30*60*1000; // 点「稍后」只压半小时；版本号一变立刻再提醒
 let updVer="",updSnoozedVer="",updSnoozedAt=0;
 function hideUpdateTip(){const t=$("update_tip");if(!t)return;t.style.display="none";t.classList.remove("flash")}
@@ -2521,6 +2599,8 @@ async function renderPrep(){
   try{[tiles,zm]=await Promise.all([T.count(),T.byZoom()])}catch(e){}
   try{const p=await navigator.permissions.query({name:"geolocation"});gps=p.state}catch(e){}
   try{pend=(await S.all()).filter(s=>s.status!=="synced").length}catch(e){}
+  let lb=0;try{lb=(await store.get("last_backup"))||0}catch(e){}
+  const bkOk=!!lb&&Date.now()-lb<7*864e5;
   const kb=Math.round(st.bytes/1024);
   const when=st.at?new Date(st.at).toLocaleString("zh-CN",{month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit"}):"";
   const pageOk=st.bytes>20000,mapOk=tiles>=100,gpsOk=gps==="granted",syncOk=pend===0;
@@ -2536,6 +2616,9 @@ async function renderPrep(){
     {act:"gps",ok:gpsOk,icon:"📍",t:"定位权限",
      s:gpsOk?"已允许，可以正常取坐标":(gps==="denied"?"已被拒绝：到手机设置里允许本页定位":"还没授权，出发前先点一次"),
      b:"试定位"},
+    {act:"backup",ok:bkOk,icon:"📤",t:"备份",
+     s:lb?`上次备份：${stamp(lb)}${bkOk?"":"（超过 7 天，建议再导出一次）"}`:"还没备份过：手机丢了或清过缓存，照片和记录都找不回来",
+     b:bkOk?"再备份":"备份"},
     {act:"sync",ok:syncOk,icon:"☁️",t:"待同步记录",
      s:syncOk?"没有待同步记录":`${pend} 条还没传到云端（不影响离线记录）`,
      b:syncOk?"":"同步"},
@@ -2631,6 +2714,7 @@ $("prep_list").onclick=async e=>{
     setTimeout(back,22000);
     return;
   }
+  if(act==="backup"){b.disabled=true;b.textContent="导出中…";$("btn_backup").click();setTimeout(()=>renderPrep(),2500);return}
   if(act==="sync"){b.disabled=true;b.textContent="同步中…";$("syncbtn").click();setTimeout(()=>renderPrep(),3000)}
 };
 $("btn_prep_all").onclick=async()=>{
@@ -2692,6 +2776,7 @@ $("login_pwd").onkeydown=e=>{if(e.key==="Enter")submitLogin()};
   if(ACCOUNTS[name])$("f_recorder").value=name;else{$("f_recorder").value="";openLogin()}
 })();
 store.get("track_mode").then(m=>setTrackMode(m==="walk"?"walk":"car"));
+persistState(); // 尽早申请持久化存储，降低被系统回收的概率
 // 本机存储可用性检测（iOS 无痕/隐私模式会禁 IndexedDB）
 idb().then(()=>{}).catch(()=>toast("⚠️ 本机存储不可用：请关闭无痕/隐私模式，用普通浏览器打开，否则记录无法保存",6000));
 // 刷新后回到上次停留的页面

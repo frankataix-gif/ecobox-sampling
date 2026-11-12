@@ -286,6 +286,16 @@ go/no-go 由人拍板并记 decision log。取样点永不写入矿证归属（�
 - **术语（统一）**：记录类型一律叫「**野外取样**」，与「标记点」「行程」并列；页面上不出现单独一个「取样」。数据层不动——`category`/`kind` 仍写 `取样`/`sample`，`licences.html` 只在显示时用 `catLabel()` 翻成「野外取样」。记录页三个 tab 不换行（`.tabs button{white-space:nowrap}`，≤359px 字号降到 12px）。
 - 坐标区 `.gpsrow` 三个按钮（获取定位 / 地图选点 / 定位查看）一行三等宽 36px；改动后要在 320/360/414px 复测不换行。
 
+## 取样历史记录页（sampling_history.html，2026-11 拆分）
+
+- **职责拆分**：`sampling_helper.html` 只管现场取样（录入、定位、拍照、保存、只读详情）；「完善历史」全部搬到 `sampling_history.html`——维护状态、化验项（Ta₂O₅/Nb₂O₅ 等）、照片说明与 AI 标签、AI 整理描述 / AI 解读、维护记录、数据体检 / 镜像修复 / 完整备份 / 化验 CSV。
+- 两页**共用同一份 `field_sampling` IndexedDB**（`samples` / `kv`），不复制、不迁移数据；`store` 的 `worker_url`、`app_token`、`media_token`、`cloud_samples_v1` 也是同一批键。所以历史页改完，取样页立刻能看到。
+- 入口三处：设置页「🗂 矿证 / 地质资料」卡里的「取样历史记录」、列表记录详情弹窗里的「🧪 完善化验结果」（带 `?sid=` 深链直接打开那条）、以及直接访问 URL。
+- **坑（必须记住）**：`sampling_sw.js` 里导航请求的兜底是「返回主页面缓存」，新页面**不加进 `PAGES` 就会打开成 sampling_helper**（现象：URL 是 history，DOM 却是取样页）。加页面时同步改 `PAGES`，并 bump `CACHE`。
+- 历史页列表：搜索框（编号/备注/地区/元素）、类型 chips（全部/野外取样/标记点）、维护状态 chips、同步状态 chips；卡片直接显示 4 个化验值 + 照片数 + AI 标记；云端独有记录标「☁️ 云端」，点开自动 `ensureLocal` 落库后可编辑。
+- 结果面板 `openResultSheet()` 的 DOM 从取样页整体搬过来（`#ressheet`），只做了两处适配：去掉「🗺 地图上看」按钮、`renderList()` 直接调用。
+- 测试：`.agent_tmp/t_history_page.py`（列表/搜索/筛选/编辑保存/同库校验）、`t_history_ui.py`（390+320px 无重复 id、无横向溢出、面板分区）。
+
 ## geo_packs 离线地质包（Chitambo 1230SE，2026-11）
 
 - 生成：`build_geo_pack_chitambo.py`（QGIS Python，只读 `C:\QGIS_Local_Work\Chitambo_1230SE\1230SE_data.gpkg`），先写本地 `geo_packs/chitambo.json`，再复制到仓库同名路径。

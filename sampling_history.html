@@ -1,0 +1,778 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1668dc">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="取样历史记录">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<title>ECOBOX 取样历史记录</title>
+<style>
+:root{--primary:#1668dc;--bg:#f4f6f9;--card:#fff;--text:#1e293b;--muted:#64748b;--border:#e2e8f0;--danger:#ef4444;--ok:#22c55e;--warn:#f59e0b}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--text);font-size:15px;padding-bottom:30px}
+header{position:sticky;top:0;z-index:50;background:#111;color:#fff;padding:6px 12px;display:flex;align-items:center;gap:10px;min-height:42px}
+header .title{font-size:15px;font-weight:600;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hbtn{background:rgba(255,255,255,.18);color:#fff;border:none;border-radius:8px;padding:6px 10px;font-size:13px;min-height:30px;text-decoration:none;display:inline-flex;align-items:center;gap:4px}
+.netdot{width:10px;height:10px;border-radius:50%;background:var(--ok);flex:0 0 auto}
+.netdot.off{background:var(--danger)}
+main{padding:12px;max-width:760px;margin:0 auto}
+.card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:12px;margin-bottom:10px}
+.card h3{font-size:15px;margin-bottom:8px}
+.hcard{cursor:pointer}
+.hcard:active{background:#f8fafc}
+.row1{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.sid{font-weight:700;font-size:15px}
+.badge{font-size:11px;border-radius:6px;padding:2px 6px;line-height:1.5;white-space:nowrap}
+.b-ok{background:#dcfce7;color:#166534}
+.b-pend{background:#fef3c7;color:#92400e}
+.b-fail{background:#fee2e2;color:#991b1b}
+.b-cloud{background:#e0f2fe;color:#075985}
+.b-maint{background:#ede9fe;color:#5b21b6}
+.b-ai{background:#ccfbf1;color:#115e59}
+.meta{font-size:12.5px;color:var(--muted);line-height:1.7;margin-top:3px;word-break:break-word}
+.chemline{font-size:12.5px;line-height:1.8;margin-top:2px;color:#0f766e}
+.chemline b{font-weight:600;color:#134e4a}
+.stat{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;background:var(--card);border:1px solid var(--border);border-radius:14px;padding:10px;margin-bottom:10px}
+.stat div{font-size:11.5px;color:var(--muted);line-height:1.5}
+.stat b{display:block;font-size:17px;color:var(--text)}
+.toolbar{margin-bottom:8px}
+.toolbar input{width:100%;padding:11px 12px;border:1px solid var(--border);border-radius:10px;font-size:15px;background:#fff}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chips button{border:1px solid var(--border);background:#fff;color:var(--text);border-radius:999px;padding:7px 12px;font-size:13px;white-space:nowrap;min-height:34px}
+.chips button.on{background:var(--primary);border-color:var(--primary);color:#fff}
+.hint{font-size:12px;color:var(--muted);line-height:1.7}
+.btn{border:none;border-radius:10px;padding:11px 14px;font-size:14px;font-weight:600;min-height:44px;background:#e2e8f0;color:var(--text)}
+.btn.primary{background:var(--primary);color:#fff}
+.btn.secondary{background:#eef2f7;color:#0f172a;border:1px solid var(--border)}
+.btn.danger{background:var(--danger);color:#fff}
+.btn.block{display:block;width:100%;margin-top:8px}
+.modal{position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:200;display:flex;align-items:flex-end;justify-content:center;padding:0}
+.modal.hidden{display:none}
+.modal .box{background:#fff;border-radius:16px 16px 0 0;padding:16px;max-height:88vh;overflow:auto;width:100%;max-width:560px}
+.modal .box h3{font-size:16px;margin-bottom:8px}
+.sheet .sec{border-top:1px solid var(--border);margin-top:14px;padding-top:12px}
+.sheet .sec:first-of-type{border-top:none;margin-top:4px;padding-top:0}
+.sheet h4{font-size:13px;color:var(--muted);font-weight:600;margin-bottom:8px}
+.sheet .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.chem{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.chem label{display:block;font-size:12px;color:var(--muted);line-height:1.6}
+.chem input{width:100%;box-sizing:border-box;padding:8px 6px;border:1px solid var(--border);border-radius:8px;font-size:15px}
+.pgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pcell{position:relative;border-radius:10px;overflow:hidden;background:#eef2f7;aspect-ratio:1/1}
+.pcell>img{width:100%;height:100%;object-fit:cover;display:block}
+.pcell .noph{display:flex;align-items:center;justify-content:center;height:100%;font-size:12px;color:var(--muted)}
+.pops{position:absolute;top:4px;right:4px;display:flex;gap:4px}
+.pops button{border:none;border-radius:6px;background:rgba(15,23,42,.72);color:#fff;font-size:11px;padding:4px 7px;line-height:1}
+.pcap{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(transparent,rgba(15,23,42,.86));color:#fff;font-size:10px;line-height:1.35;padding:12px 5px 5px;max-height:62%;overflow:hidden}
+.pcap .aitag{display:inline-block;background:rgba(20,184,166,.85);border-radius:5px;padding:0 4px;margin:0 3px 2px 0}
+.pedit{position:absolute;inset:0;background:rgba(255,255,255,.97);padding:6px;display:flex;flex-direction:column;gap:4px;overflow:auto}
+.pedit input,.pedit textarea{width:100%;box-sizing:border-box;font-size:12px;padding:4px 5px;border:1px solid var(--border);border-radius:5px}
+.pedit .row{gap:4px;margin-top:auto}
+.pedit button{font-size:11px;padding:5px 7px;min-height:28px;border-radius:6px}
+.hist{font-size:12px;color:var(--muted);line-height:1.8;margin-top:6px}
+.hist b{color:#334155;font-weight:600}
+.mstat{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 2px}
+.mstat button{border:1.5px solid #cbd5e1;background:#fff;color:#1e293b;border-radius:14px;padding:5px 10px;font-size:12.5px}
+.mstat button.on{background:var(--primary);border-color:var(--primary);color:#fff}
+textarea,input{font-family:inherit}
+#toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);background:rgba(15,23,42,.92);color:#fff;padding:10px 16px;border-radius:10px;font-size:13.5px;opacity:0;transition:opacity .25s;z-index:400;max-width:88vw;text-align:center;line-height:1.5;pointer-events:none}
+#viewer{position:fixed;inset:0;background:rgba(0,0,0,.9);z-index:300;display:flex;align-items:center;justify-content:center}
+</style>
+</head>
+<body>
+<header>
+  <a class="hbtn" href="sampling_helper.html">← 野外取样</a>
+  <span class="title">取样历史记录</span>
+  <span class="netdot" id="netdot"></span>
+  <button class="hbtn" id="syncbtn">同步 <span id="pendcnt">0</span></button>
+</header>
+<main>
+  <div class="stat" id="hstat"></div>
+  <div class="toolbar"><input id="q" placeholder="🔍 编号 / 备注 / 地区 / 元素" inputmode="search"></div>
+  <div class="chips" id="f_type">
+    <button type="button" data-v="all" class="on">全部</button>
+    <button type="button" data-v="sample">野外取样</button>
+    <button type="button" data-v="marker">标记点</button>
+  </div>
+  <div class="chips" id="f_maint">
+    <button type="button" data-v="all" class="on">全部状态</button>
+    <button type="button" data-v="sampled">待化验</button>
+    <button type="button" data-v="sent">已送检</button>
+    <button type="button" data-v="result">已出结果</button>
+    <button type="button" data-v="archived">已归档</button>
+  </div>
+  <div class="chips" id="f_sync">
+    <button type="button" data-v="all" class="on">全部同步状态</button>
+    <button type="button" data-v="pend">待同步</button>
+    <button type="button" data-v="synced">已同步</button>
+  </div>
+  <p class="hint" id="list_info" style="margin-bottom:8px"></p>
+  <div id="list"></div>
+  <p class="hint" id="empty_tip" style="display:none;text-align:center;padding:24px 8px"></p>
+  <div class="card" style="margin-top:6px">
+    <h3>🧰 数据维护</h3>
+    <div class="hint" id="dstat"></div>
+    <button class="btn block secondary" id="btn_health">🩺 数据体检 / 从镜像修复</button>
+    <button class="btn block secondary" id="btn_backup">📤 导出完整备份（记录 + 照片）</button>
+    <button class="btn block secondary" id="btn_csv">📄 导出化验结果 CSV</button>
+    <p class="hint" id="dmsg" style="margin-top:6px"></p>
+    <p class="hint" id="dver"></p>
+  </div>
+</main>
+<div id="toast"></div>
+<div id="viewer" class="hidden" style="display:none"><img id="vimg" style="max-width:96vw;max-height:80vh;border-radius:8px"></div>
+<script>
+const $=id=>document.getElementById(id);
+const xesc=s=>String(s??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+const toast=(m,ms=2600)=>{const t=$("toast");t.textContent=m;t.style.opacity=1;clearTimeout(t._t);t._t=setTimeout(()=>t.style.opacity=0,ms)};
+const pad=n=>String(n).padStart(2,"0");
+function stamp(t){const d=new Date(t);return isNaN(d)?"":d.toLocaleString("zh-CN",{month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit"})}
+const b64=buf=>{let s="";const b=new Uint8Array(buf);for(let i=0;i<b.length;i+=8192)s+=String.fromCharCode.apply(null,b.subarray(i,i+8192));return btoa(s)};
+addEventListener("error",e=>{if(e.message)toast("⚠️ "+String(e.message).slice(0,80),5000)});
+addEventListener("unhandledrejection",e=>{const m=e.reason&&(e.reason.message||e.reason);if(m)toast("⚠️ "+String(m).slice(0,80),5000)});
+$("vimg").parentElement.onclick=e=>{if(e.target.id!=="vimg")closeViewer()};
+function openViewer(src){const v=$("viewer");$("vimg").src=src;v.classList.remove("hidden");v.style.display="flex"}
+function closeViewer(){const v=$("viewer");v.classList.add("hidden");v.style.display="none"}
+
+/* ============ IndexedDB：与野外取样页同一份库 ============ */
+let db=null;
+function ensureBaseStores(d){
+  const mk=(n,o)=>{if(!d.objectStoreNames.contains(n))d.createObjectStore(n,o)};
+  mk("samples",{keyPath:"id",autoIncrement:true});
+  mk("tiles",{keyPath:"k"});
+  mk("kv",{keyPath:"k"});
+  mk("track",{keyPath:"id",autoIncrement:true});
+  mk("trips",{keyPath:"id",autoIncrement:true});
+}
+function openDb(ver){
+  return new Promise((res,rej)=>{
+    const r=ver?indexedDB.open("field_sampling",ver):indexedDB.open("field_sampling");
+    r.onupgradeneeded=e=>ensureBaseStores(e.target.result);
+    r.onsuccess=()=>{const d=r.result;d.addEventListener("versionchange",()=>{d.close();if(db===d)db=null});res(d)};
+    r.onerror=()=>rej(r.error);
+    r.onblocked=()=>rej(new Error("IndexedDB 被其它标签页占用"));
+  });
+}
+const idb=async()=>{
+  if(db)return db;
+  let d=await openDb();
+  if(!d.objectStoreNames.contains("kv")){const v=d.version+1;d.close();d=await openDb(v)}
+  db=d;return d;
+};
+const store={
+  get:k=>idb().then(d=>new Promise(res=>{const r=d.transaction("kv").objectStore("kv").get(k);r.onsuccess=()=>res(r.result?r.result.v:null);r.onerror=()=>res(null)})),
+  set:(k,v)=>idb().then(d=>new Promise(res=>{const t=d.transaction("kv","readwrite");t.objectStore("kv").put({k,v});t.oncomplete=res})),
+};
+const getAllReq=st=>idb().then(d=>new Promise((res,rej)=>{const r=d.transaction(st).objectStore(st).getAll();r.onsuccess=()=>res(r.result||[]);r.onerror=()=>rej(r.error)}));
+const S={
+  all:()=>getAllReq("samples"),
+  put:s=>idb().then(d=>new Promise(res=>{const t=d.transaction("samples","readwrite");const r=t.objectStore("samples").put(s);
+    t.oncomplete=()=>{if(s.id==null&&r.result!=null)s.id=r.result;res()}})),
+  del:id=>idb().then(d=>new Promise(res=>{const t=d.transaction("samples","readwrite");t.objectStore("samples").delete(id);t.oncomplete=res})),
+};
+
+/* ============ 矿区名（自动标注用） ============ */
+const AREAS_FALLBACK={version:1,areas:[
+  {id:"serenje_1330nw",code:"SER",name:"Serenje 1330NW",bbox:[30.0,-13.45,30.5,-12.95]},
+  {id:"kalomo_south",code:"KLM",name:"Kalomo（南部）",bbox:[26.3,-17.5,26.9,-16.9]},
+  {id:"chitambo_1230se",code:"CHT",name:"Chitambo 1230SE",bbox:[30.4,-13.05,31.25,-12.35]}
+]};
+const AREA={doc:AREAS_FALLBACK,list:AREAS_FALLBACK.areas};
+const areaById=id=>AREA.list.find(a=>a.id===id)||null;
+const areaName=id=>{const a=areaById(id);return a?a.name:""};
+function applyAreaDoc(doc){
+  const src=doc&&Array.isArray(doc.areas)?doc:AREAS_FALLBACK;
+  let list=src.areas.filter(a=>a&&a.id&&a.name).map(a=>({...a,id:String(a.id),code:String(a.code||""),name:String(a.name)}));
+  if(!list.length)list=AREAS_FALLBACK.areas.slice();
+  AREA.doc={...src,areas:list};AREA.list=list;
+}
+async function loadAreas(){
+  let doc=null;
+  try{if(navigator.onLine){const r=await fetch("areas.json",{cache:"no-store"});if(r.ok)doc=await r.json()}}catch(e){}
+  if(!doc)doc=await store.get("areas_doc");
+  applyAreaDoc(doc);
+  if(doc&&navigator.onLine)await store.set("areas_doc",doc);
+}
+
+/* ============ 云端同步（和取样页共用 Worker） ============ */
+const DEF_WORKER="https://fancy-heart-7a80.frankataix.workers.dev";
+const DEF_MEDIA="https://ecobox-media.frankataix.workers.dev";
+const DEF_MEDIA_TOKEN="BNs1CoMILEsITqt3rUtD5mqh4c467Ihe";
+const CLOUD_KEY="cloud_samples_v1";
+let cloudCache={ts:0,items:null,err:"",loading:false};
+async function fetchCloud(){
+  const w=((await store.get("worker_url"))||DEF_WORKER).replace(/\/$/,"");
+  const tok=(await store.get("app_token"))||"";
+  const r=await fetch(w+"/samples",{headers:tok?{"X-App-Token":tok}:{}});
+  if(r.status===401)throw new Error("访问令牌不对");
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok||!j.ok)throw new Error(j.error||("HTTP "+r.status));
+  const items=Array.isArray(j.samples)?j.samples:[];
+  cloudCache={ts:Date.now(),items,err:"",loading:false};
+  try{await store.set(CLOUD_KEY,{ts:cloudCache.ts,samples:items})}catch(e){}
+  return items;
+}
+async function hydrateCloud(){
+  if(cloudCache.items==null){
+    const c=await store.get(CLOUD_KEY);
+    if(c&&Array.isArray(c.samples))cloudCache={ts:c.ts||0,items:c.samples,err:"",loading:false};
+  }
+  const stale=!cloudCache.ts||Date.now()-cloudCache.ts>60000;
+  if(!stale||!navigator.onLine||cloudCache.loading)return false;
+  cloudCache.loading=true;
+  try{await fetchCloud()}catch(e){cloudCache.err=e.message||String(e)}finally{cloudCache.loading=false}
+  return true;
+}
+async function uploadPhoto(sid,i,p){
+  if(p.key&&p.url)return{name:p.name,kind:p.kind,key:p.key,url:p.url,size:p.size};
+  if(!p.blob)throw new Error("照片「"+(p.name||i+1)+"」本机没有原图，请重新选择");
+  const ab=await p.blob.arrayBuffer();
+  const key="photos/"+sid+"/"+String(i+1).padStart(2,"0")+".jpg";
+  const mtok=(await store.get("media_token"))||DEF_MEDIA_TOKEN;
+  const r=await fetch(DEF_MEDIA+"/put?key="+encodeURIComponent(key),{method:"POST",
+    headers:{"Content-Type":"application/json","X-Upload-Token":mtok},body:JSON.stringify({data:b64(ab)})});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok||!j.ok)throw new Error("照片上传失败："+(j.error||r.status));
+  return {name:p.name,kind:p.kind,key:j.key,url:j.url,size:j.size};
+}
+async function uploadSample(s){
+  const wurl=(await store.get("worker_url"))||DEF_WORKER,tok=(await store.get("app_token"))||"";
+  if(!navigator.onLine)throw new Error("当前无网络");
+  const photos=[];
+  for(let i=0;i<(s.photos||[]).length;i++){
+    const up=await uploadPhoto(s.sample_id,i,s.photos[i]);
+    const local=s.photos[i];local.key=up.key;local.url=up.url;local.idx=i;
+    photos.push(up);
+  }
+  const headers={"Content-Type":"application/json"};if(tok)headers["X-App-Token"]=tok;
+  const payload={...s,area_id:s.area_id||"",captured_licence:s.captured_licence||"",
+    licence:undefined,license_no:undefined,license_holder:undefined,photos,id:undefined,status:"synced"};
+  const r=await fetch(wurl.replace(/\/$/,"")+"/sample",{method:"POST",headers,body:JSON.stringify(payload)});
+  if(r.status===401){
+    s.status="failed";s.sync_err="401 未授权：缺少访问令牌";await S.put(s);
+    throw new Error("需要访问令牌：用带 ?t= 的链接打开一次取样页即可");
+  }
+  const j=await r.json().catch(()=>({}));
+  if(r.ok&&j.ok){s.status="synced";s.erp_name=j.name}
+  else{s.status="failed";s.sync_err=JSON.stringify(j).slice(0,300)}
+  await S.put(s);
+}
+async function autoSync(s){
+  if(!navigator.onLine)return;
+  try{await uploadSample(s);refreshPend()}catch(e){s.status="failed";s.sync_err=String(e).slice(0,300);await S.put(s);refreshPend()}
+}
+async function ensureLocal(s){
+  if(s.id!=null)return s;
+  const rec={...s,status:"synced"};delete rec.id;delete rec._src;delete rec._type;
+  await S.put(rec);
+  await refreshSampleCache();refreshPend();
+  return rec;
+}
+async function refreshPend(){
+  const all=await S.all();
+  $("pendcnt").textContent=all.filter(s=>s.status!=="synced").length;
+}
+
+/* ============ 镜像副本 / 持久化 ============ */
+let sampleCache=[],_mirrorT=null;
+function queueMirror(){clearTimeout(_mirrorT);_mirrorT=setTimeout(writeMirror,1200)}
+async function writeMirror(){
+  try{
+    const all=await S.all();
+    const items=all.map(({photos,...r})=>({...r,photos:(photos||[]).map(({blob,...q})=>q)}));
+    await store.set("mirror_samples",{ts:Date.now(),count:items.length,items});
+  }catch(e){}
+}
+async function mirrorInfo(){const m=await store.get("mirror_samples");return m&&Array.isArray(m.items)?m:{ts:0,count:0,items:[]}}
+async function persistState(){
+  try{
+    if(!navigator.storage||!navigator.storage.persisted)return "unsupported";
+    if(await navigator.storage.persisted())return "granted";
+    return (await navigator.storage.persist())?"granted":"denied";
+  }catch(e){return "unsupported"}
+}
+async function refreshSampleCache(){sampleCache=await S.all();queueMirror()}
+
+/* ============ 列表 ============ */
+let rows=[],listType="all",listMaint="all",listSync="all",listQ="";
+const MAINT_ORDER=["sampled","sent","result","archived"];
+const maintOf=s=>s.maint_status||"sampled";
+const isMarker=s=>s.kind==="marker";
+async function buildRows(){
+  const local=await S.all();
+  const ids=new Set(local.map(s=>s.sample_id));
+  const cloud=((cloudCache.items||[]).filter(c=>c&&c.sample_id&&!ids.has(c.sample_id))).map(c=>({...c,_src:"cloud"}));
+  rows=local.map(s=>({...s,_src:"local"})).concat(cloud)
+    .sort((a,b)=>String(b.sample_time||b.created_at||"").localeCompare(String(a.sample_time||a.created_at||"")));
+}
+function matchRow(s){
+  if(listType!=="all"&&(isMarker(s)?"marker":"sample")!==listType)return false;
+  if(listMaint!=="all"&&maintOf(s)!==listMaint)return false;
+  if(listSync==="pend"&&s.status==="synced")return false;
+  if(listSync==="synced"&&s.status!=="synced")return false;
+  const q=listQ.trim().toLowerCase();
+  if(!q)return true;
+  const hay=[s.sample_id,s.remark,s.description,s.area_name,s.sample_type,s.captured_licence,
+    (s.assays||[]).map(a=>a.element+" "+a.value+a.unit).join(" ")].join(" ").toLowerCase();
+  return hay.includes(q);
+}
+function chemLine(s){
+  const a=(s.assays||[]).filter(x=>x&&x.element);
+  if(!a.length)return"";
+  return "🧪 "+a.slice(0,4).map(x=>`<b>${xesc(x.element)}</b> ${xesc(x.value)}${xesc(x.unit||"")}`).join(" · ")+(a.length>4?` +${a.length-4}`:"");
+}
+function cardHTML(s){
+  const badges=[];
+  badges.push(isMarker(s)?'<span class="badge b-maint">标记点</span>':'<span class="badge b-maint">野外取样</span>');
+  if(maintOf(s)!=="sampled"||(s.assays||[]).length)badges.push(`<span class="badge b-ai">${maintLabel(maintOf(s)).replace(/^\S+\s/,"")}</span>`);
+  if(s._src==="cloud")badges.push('<span class="badge b-cloud">☁️ 云端</span>');
+  else if(s.status==="synced")badges.push('<span class="badge b-ok">已同步</span>');
+  else if(s.status==="failed")badges.push('<span class="badge b-fail">同步失败</span>');
+  else badges.push('<span class="badge b-pend">待同步</span>');
+  const photoN=(s.photos||[]).length, aiN=(s.photos||[]).filter(p=>p.ai&&p.ai.lithology).length;
+  const area=s.area_name||areaName(s.area_id);
+  return `<div class="card hcard" data-id="${s._src==="local"&&s.id!=null?s.id:""}" data-sid="${xesc(s.sample_id)}">
+    <div class="row1"><span class="sid">${xesc(s.sample_id)}</span>${badges.join("")}${aiN?`<span class="badge b-ai">🤖 ${aiN}</span>`:""}</div>
+    <div class="meta">${xesc(s.sample_time||"")}${s.sample_type?" · "+xesc(s.sample_type):""}${area?" · 📍 "+xesc(area):""}${photoN?" · 📷 "+photoN:""}</div>
+    ${chemLine(s)?`<div class="chemline">${chemLine(s)}</div>`:""}
+    <div class="meta">${xesc(String(s.description||s.remark||"").slice(0,60))}${String(s.description||s.remark||"").length>60?"…":""}</div>
+  </div>`;
+}
+function renderStats(){
+  const all=rows;
+  const n=all.length, pend=all.filter(s=>s.status!=="synced").length;
+  const done=all.filter(s=>maintOf(s)==="result").length;
+  const sent=all.filter(s=>maintOf(s)==="sent").length;
+  const ph=all.reduce((k,s)=>k+((s.photos||[]).length),0);
+  $("hstat").innerHTML=`<div><b>${n}</b>记录</div><div><b>${sent+done}</b>已送检/出结果</div><div><b>${done}</b>已出结果</div>
+    <div><b>${pend}</b>待同步</div><div><b>${ph}</b>张照片</div><div><b>${all.filter(s=>s._src==="cloud").length}</b>仅云端</div>`;
+}
+async function renderList(){
+  await buildRows();
+  const show=rows.filter(matchRow);
+  const localN=rows.filter(r=>r._src==="local").length;
+  const cloudN=rows.filter(r=>r._src==="cloud").length;
+  $("list_info").textContent=`显示 ${show.length} / ${localN+cloudN} 条${cloudN?`（其中 ${cloudN} 条只在云端，点开即存到本机）`:""}${cloudCache.err?" · 云端暂不可用":""}`;
+  $("list").innerHTML=show.map(cardHTML).join("");
+  const tip=$("empty_tip");
+  tip.style.display=show.length?"none":"";
+  tip.textContent=rows.length?"没有符合筛选的记录，换个筛选或清空搜索":"本机还没有记录，先去野外取样页采样，再回来这里完善";
+  renderStats();
+  $("list").querySelectorAll(".hcard").forEach(c=>c.onclick=()=>{
+    const sid=c.dataset.sid;
+    const row=rows.find(r=>r.sample_id===sid);
+    if(row)openResultSheet(row);
+  });
+}
+
+/* ============ 数据维护 ============ */
+async function renderDataStat(){
+  const all=await S.all(),m=await mirrorInfo(),ps=await store.get("persist_state");
+  const lb=(await store.get("last_backup"))||0;
+  const miss=m.count-all.length;
+  $("dstat").innerHTML=`本机 <b>${all.length}</b> 条 · 镜像副本 <b>${m.count}</b> 条${miss>0?` · <span style="color:var(--danger)">少 ${miss} 条，可体检修复</span>`:""}
+    <br>持久化存储：${ps==="granted"?"✅ 已开启（系统不会自动清理）":ps==="denied"?"⚠️ 未开启（空间紧张时可能被清理）":"—"}
+    <br>上次备份：${lb?stamp(lb):"⚠️ 还没导出过"}`;
+}
+$("btn_health").onclick=async()=>{
+  const b=$("btn_health");b.disabled=true;b.textContent="体检中…";
+  try{
+    const all=await S.all(),m=await mirrorInfo();
+    const ids=new Set(all.map(s=>s.sample_id));
+    const lost=m.items.filter(x=>x.sample_id&&!ids.has(x.sample_id));
+    if(!lost.length)toast(`体检通过：本机 ${all.length} 条，镜像 ${m.count} 条，没有缺失`,4000);
+    else if(confirm(`镜像里有 ${lost.length} 条记录本机已经没有了（可能是浏览器清过数据）。现在恢复？`)){
+      for(const r of lost){const rec={...r};delete rec.id;await S.put(rec)}
+      await refreshSampleCache();await renderList();
+      toast(`已从镜像恢复 ${lost.length} 条，照片原图需重新拍/上传`,6000);
+    }
+  }catch(e){toast("体检失败："+(e.message||e),5000)}
+  finally{b.disabled=false;b.textContent="🩺 数据体检 / 从镜像修复";renderDataStat()}
+};
+$("btn_backup").onclick=async()=>{
+  const all=await S.all();
+  const data=[];
+  for(const s of all){
+    const ps=[];
+    for(const p of s.photos||[]){
+      if(p.blob)ps.push({name:p.name,kind:p.kind,data:b64(await p.blob.arrayBuffer()),key:p.key,url:p.url,size:p.size,ai:p.ai});
+      else if(p.key||p.url)ps.push({name:p.name,kind:p.kind,key:p.key,url:p.url,size:p.size,ai:p.ai});
+    }
+    data.push({...s,photos:ps});
+  }
+  const payload={app:"ecobox-sampling",exported_at:new Date().toISOString(),areas:AREA.doc.areas,samples:data};
+  const f=new File([JSON.stringify(payload)],`ecobox_sampling_${new Date().toISOString().slice(0,10)}.json`,{type:"application/json"});
+  await store.set("last_backup",Date.now());
+  if(navigator.canShare&&navigator.canShare({files:[f]})){
+    try{await navigator.share({files:[f],title:"ECOBOX 取样历史备份"});renderDataStat();return}catch(e){if(e.name==="AbortError")return}
+  }
+  const a=document.createElement("a");a.href=URL.createObjectURL(f);a.download=f.name;a.click();
+  toast("已导出备份文件");renderDataStat();
+};
+$("btn_csv").onclick=async()=>{
+  const all=(await S.all()).sort((a,b)=>String(a.sample_time||"").localeCompare(String(b.sample_time||"")));
+  const els=new Set();
+  all.forEach(s=>(s.assays||[]).forEach(a=>a&&a.element&&els.add(a.element)));
+  const cols=[...els];
+  const head=["编号","取样时间","类型","地区","矿区","纬度","经度","维护状态","同步状态","记录人",...cols,"描述","备注"];
+  const esc=v=>{const t=String(v??"");return /[",\n]/.test(t)?'"'+t.replace(/"/g,'""')+'"':t};
+  const lines=[head.map(esc).join(",")];
+  all.forEach(s=>{
+    const m={};(s.assays||[]).forEach(a=>{if(a&&a.element)m[a.element]=a.value+(a.unit||"")});
+    lines.push([s.sample_id,s.sample_time,isMarker(s)?"标记点":"取样",s.area_name||"",areaName(s.area_id),
+      s.latitude??"",s.longitude??"",maintLabel(maintOf(s)),s.status==="synced"?"已同步":"待同步",s.recorder||"",
+      ...cols.map(c=>m[c]??""),s.description||"",s.remark||""].map(esc).join(","));
+  });
+  const f=new File(["\ufeff"+lines.join("\n")],`sampling_results_${new Date().toISOString().slice(0,10)}.csv`,{type:"text/csv"});
+  if(navigator.canShare&&navigator.canShare({files:[f]})){
+    try{await navigator.share({files:[f],title:"化验结果 CSV"});return}catch(e){if(e.name==="AbortError")return}
+  }
+  const a=document.createElement("a");a.href=URL.createObjectURL(f);a.download=f.name;a.click();
+  toast("已导出 CSV");
+};
+
+/* ============ 交互 ============ */
+function wireChips(id,set){
+  $(id).querySelectorAll("button").forEach(b=>b.onclick=()=>{
+    $(id).querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));
+    set(b.dataset.v);renderList();
+  });
+}
+wireChips("f_type",v=>listType=v);
+wireChips("f_maint",v=>listMaint=v);
+wireChips("f_sync",v=>listSync=v);
+$("q").addEventListener("input",()=>{listQ=$("q").value;renderList()});
+$("syncbtn").onclick=async()=>{
+  if(!navigator.onLine){toast("当前没有网络，记录都在本机",3500);return}
+  const pend=(await S.all()).filter(s=>s.status!=="synced");
+  if(!pend.length){toast("没有待同步记录",3000);return}
+  const btn=$("syncbtn");btn.disabled=true;btn.textContent="同步中…";
+  let ok=0;
+  try{
+    for(const s of pend){try{await uploadSample(s);ok++}catch(e){s.status="failed";s.sync_err=String(e).slice(0,300);await S.put(s)}}
+    toast(`同步完成：成功 ${ok} / ${pend.length}`,5000);
+  }finally{btn.disabled=false;btn.innerHTML='同步 <span id="pendcnt">0</span>';await refreshPend();renderList()}
+};
+const netStatus=()=>{$("netdot").className="netdot"+(navigator.onLine?"":" off")};
+addEventListener("online",netStatus);addEventListener("offline",netStatus);netStatus();
+
+
+/* ============ 取样结果：编辑 / 维护 / AI 解读 ============ */
+const CHEM=[["Ta₂O₅","%","tao"],["Nb₂O₅","%","nbo"],["Li₂O","%","lio"],["Cs","ppm","cs"],["Be","ppm","be"],["Sn","ppm","sn"]];
+const MAINT=[["draft","📝 草稿"],["sampled","✅ 已取样"],["sent","📤 已送检"],["result","🧪 已出结果"],["archived","🗄 已归档"]];
+const chemKey=n=>String(n||"").toLowerCase().replace(/[^a-z]/g,"");
+const maintLabel=v=>(MAINT.find(x=>x[0]===v)||MAINT[1])[1];
+function aiChips(ai){
+  if(!ai)return"";
+  const bits=[];
+  if(ai.lithology)bits.push(ai.lithology);
+  if(ai.pegmatite_confidence!=null)bits.push("伟晶岩 "+Math.round(ai.pegmatite_confidence*100)+"%");
+  if(ai.texture)bits.push(ai.texture);
+  if((ai.minerals||[]).length)bits.push(ai.minerals.join("、"));
+  return bits.map(b=>`<span class="aitag">${xesc(b)}</span>`).join("");
+}
+/* 照片上传与 AI 解读共用媒体令牌；默认用内置的，可在设置里覆盖 */
+async function mediaToken(){return (await store.get("media_token"))||DEF_MEDIA_TOKEN}
+async function aiCall(path,body){
+  const r=await fetch(DEF_MEDIA+path,{method:"POST",
+    headers:{"Content-Type":"application/json","X-Upload-Token":await mediaToken()},
+    body:JSON.stringify(body)});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok||!j.ok)throw new Error(j.error||("HTTP "+r.status));
+  return j;
+}
+function stamp(t){
+  const d=new Date(t);
+  return isNaN(d)? "":d.toLocaleString("zh-CN",{month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit"});
+}
+async function openResultSheet(s0){
+  if(!s0)return;
+  let s=s0;
+  if(s.id==null){ // 云端来的记录：先落本机，否则改完没处存
+    s=await ensureLocal(s0);toast("已存到本机，可以直接编辑",3000);
+  }
+  const m=document.createElement("div");m.className="modal";m.id="ressheet";
+  const urls=[],q=x=>m.querySelector(x);
+  const photos=()=>(s.photos=s.photos||[]);
+  const chem={},custom=[];
+  (s.assays||[]).forEach(a=>{
+    const hit=CHEM.find(c=>chemKey(a.element)===c[2]);
+    if(hit&&chem[hit[2]]==null)chem[hit[2]]=String(a.value??"");
+    else custom.push({element:a.element||"",value:String(a.value??""),unit:a.unit||""});
+  });
+  let maint=s.maint_status||"sampled";
+  const orig={assays:JSON.stringify(s.assays||[]),desc:s.description||"",maint,remark:s.remark||"",
+    photos:JSON.stringify((s.photos||[]).map(p=>p.ai||null))};
+  const syncBadge=s.status==="synced"?'<span class="badge b-ok">已同步</span>'
+    :s.status==="failed"?'<span class="badge b-fail">同步失败</span>':'<span class="badge b-pend">待同步</span>';
+  const coord=s.latitude!=null?`${(+s.latitude).toFixed(6)}, ${(+s.longitude).toFixed(6)}`:"";
+  m.innerHTML=`<div class="box sheet" style="width:min(96%,560px)">
+    <h3 style="margin-bottom:4px">🧪 ${xesc(s.sample_id)} ${syncBadge}</h3>
+    <div class="hint">${xesc(s.sample_time||"")}${s.sample_type?" · "+xesc(s.sample_type):""}${coord?" · 🧭 "+coord:""}</div>
+    <div class="hint" style="margin-top:2px">${[s.area_name?"📍 "+xesc(s.area_name):"",areaName(s.area_id)?"🏷 "+xesc(areaName(s.area_id)):"",
+      s.recorder?"👤 "+xesc(s.recorder):"",s.loc_status?"⛏ "+xesc(s.loc_status):"",
+      s.captured_licence?"📜 "+xesc(s.captured_licence):""].filter(Boolean).join(" · ")}</div>
+    ${coord?`<div class="row" style="margin-top:6px"><button type="button" class="btn secondary" data-copy style="min-height:36px;padding:6px 12px;font-size:13px">📋 复制坐标</button>
+</div>`:""}
+    <div class="sec">
+      <h4>维护状态</h4>
+      <div class="mstat" id="rs_maint">${MAINT.map(([v,t])=>`<button type="button" data-v="${v}" class="${v===maint?"on":""}">${t}</button>`).join("")}</div>
+    </div>
+    <div class="sec">
+      <h4>化验结果 <span class="hint" style="font-weight:400">（不知道就留空，出结果后再补）</span></h4>
+      <div class="chem">${CHEM.map(([label,unit,k])=>`<label>${label}<input id="ch_${k}" inputmode="decimal" value="${xesc(chem[k]||"")}" placeholder="${unit}"><span style="font-size:11px">${unit}</span></label>`).join("")}</div>
+      <details style="margin-top:8px"><summary class="hint" style="cursor:pointer">其他元素 / 自定义项目</summary>
+        <div id="rs_custom"></div>
+        <button type="button" class="btn secondary" id="rs_addcustom" style="margin-top:8px;min-height:36px;padding:6px 12px">＋ 加一行</button>
+      </details>
+    </div>
+    <div class="sec">
+      <h4>描述</h4>
+      <textarea id="rs_desc" rows="4" placeholder="岩性、矿物、构造、蚀变……写清楚以后好查">${xesc(s.description||"")}</textarea>
+      <div class="row"><button type="button" class="btn secondary" id="rs_ai_desc" style="min-height:38px;padding:7px 12px">✨ AI 整理描述</button><span class="hint" id="rs_aimsg"></span></div>
+    </div>
+    <div class="sec">
+      <h4>照片 <span id="rs_pcount" class="hint" style="font-weight:400"></span></h4>
+      <div class="pgrid" id="rs_pgrid"></div>
+      <div class="row"><button type="button" class="btn secondary" id="rs_up" style="min-height:38px;padding:7px 12px">＋ 拍照 / 选图</button>
+        <button type="button" class="btn secondary" id="rs_ai_all" style="min-height:38px;padding:7px 12px">🤖 全部 AI 解读</button>
+        <span class="hint" id="rs_pmsg"></span></div>
+      <div class="hint" style="margin-top:6px">AI 解读会先把照片传到云端再识别，野外没信号时先拍照，回头联网再点。</div>
+    </div>
+    <div class="sec">
+      <h4>维护记录</h4>
+      <div class="row" style="margin-top:0"><input id="rs_note" placeholder="记一条：已送化验室 / 补拍照片 / 复核坐标…" style="flex:1;min-width:150px;padding:8px;border:1px solid var(--border);border-radius:8px">
+        <button type="button" class="btn secondary" id="rs_notebtn" style="min-height:38px;padding:7px 12px">追加</button></div>
+      <div class="hist" id="rs_hist"></div>
+    </div>
+    <div class="row" style="margin-top:16px">
+      <button type="button" class="btn primary" id="rs_save" style="flex:1">💾 保存</button>
+      <button type="button" class="btn secondary" id="rs_del">🗑 删除</button>
+      <button type="button" class="btn secondary" id="rs_close">关闭</button>
+    </div>
+  </div>`;
+  document.body.appendChild(m);
+  const close=()=>{urls.forEach(u=>{try{URL.revokeObjectURL(u)}catch(e){}});m.remove()};
+  m.onclick=e=>{if(e.target===m)close()};
+  q("#rs_close").onclick=close;
+  const cp=q("[data-copy]");
+  if(cp)cp.onclick=async()=>{
+    try{await navigator.clipboard.writeText(coord);toast("坐标已复制",2500)}
+    catch(e){toast("复制失败：长按坐标手动复制",3500)}
+  };
+
+  function renderMaint(){
+    q("#rs_maint").querySelectorAll("button").forEach(b=>b.onclick=()=>{maint=b.dataset.v;renderMaint()});
+    q("#rs_maint").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.v===maint));
+  }
+  renderMaint();
+
+  function renderCustom(){
+    const box=q("#rs_custom");
+    box.innerHTML=custom.map((c,i)=>`<div class="row" data-ci="${i}" style="margin-top:6px">
+      <input data-f="element" value="${xesc(c.element)}" placeholder="元素" style="flex:1;min-width:66px;padding:7px;border:1px solid var(--border);border-radius:7px">
+      <input data-f="value" value="${xesc(c.value)}" placeholder="含量" inputmode="decimal" style="width:70px;padding:7px;border:1px solid var(--border);border-radius:7px">
+      <input data-f="unit" value="${xesc(c.unit)}" placeholder="单位" style="width:54px;padding:7px;border:1px solid var(--border);border-radius:7px">
+      <button type="button" data-del="${i}" style="border:none;background:#fee2e2;color:#991b1b;border-radius:7px;padding:8px 10px">✕</button>
+    </div>`).join("")||'<div class="hint" style="margin-top:6px">没有自定义项目</div>';
+    box.querySelectorAll("[data-ci]").forEach(row=>{
+      const i=+row.dataset.ci;
+      row.querySelectorAll("input").forEach(inp=>inp.oninput=()=>{custom[i][inp.dataset.f]=inp.value});
+      row.querySelector("[data-del]").onclick=()=>{custom.splice(i,1);renderCustom()};
+    });
+  }
+  q("#rs_addcustom").onclick=()=>{custom.push({element:"",value:"",unit:"%"});renderCustom()};
+
+  function renderPhotos(){
+    const ps=photos();
+    q("#rs_pcount").textContent=`${ps.length}/6`;
+    q("#rs_pgrid").innerHTML=ps.length?ps.map((p,i)=>{
+      const u=p.blob?URL.createObjectURL(p.blob):(p.url||"");
+      if(p.blob&&u)urls.push(u);
+      const ai=p.ai||{};
+      return `<div class="pcell" data-pi="${i}">
+        ${u?`<img src="${u}" alt="" data-zoom="${i}">`:`<div class="noph">😕 本机无原图</div>`}
+        <div class="pops"><button type="button" data-ai="${i}">${ai.lithology?"AI✓":"✨AI"}</button>${ai.lithology?`<button type="button" data-cap="${i}">✎</button>`:""}</div>
+        ${(ai.lithology||ai.description)?`<div class="pcap">${aiChips(ai)}${ai.description?`<div>${xesc(ai.description)}</div>`:""}</div>`:""}
+      </div>`;
+    }).join(""):`<div class="hint" style="grid-column:1/-1">还没有照片，点「＋ 拍照 / 选图」补充</div>`;
+    q("#rs_pgrid").querySelectorAll("[data-zoom]").forEach(im=>im.onclick=()=>{openViewer(im.src)});
+    q("#rs_pgrid").querySelectorAll("[data-ai]").forEach(b=>b.onclick=()=>runPhotoAI(+b.dataset.ai,b));
+    q("#rs_pgrid").querySelectorAll("[data-cap]").forEach(b=>b.onclick=()=>editCap(+b.dataset.cap));
+  }
+
+  function editCap(i){
+    const p=photos()[i],cell=q(`.pcell[data-pi="${i}"]`);if(!p||!cell)return;
+    const ai=p.ai||{};
+    const box=document.createElement("div");box.className="pedit";
+    box.innerHTML=`<input id="pc_lith" value="${xesc(ai.lithology||"")}" placeholder="岩性">
+      <input id="pc_min" value="${xesc((ai.minerals||[]).join("、"))}" placeholder="矿物（用、分隔）">
+      <input id="pc_tex" value="${xesc(ai.texture||"")}" placeholder="构造 / 结构">
+      <textarea id="pc_desc" rows="2" placeholder="说明">${xesc(ai.description||"")}</textarea>
+      <div class="row"><button type="button" id="pc_ok" style="border:none;background:var(--primary);color:#fff">保存</button><button type="button" id="pc_no" style="border:1px solid var(--border);background:#fff">取消</button></div>`;
+    cell.appendChild(box);
+    box.querySelector("#pc_ok").onclick=()=>{
+      p.ai=Object.assign({},ai,{
+        lithology:box.querySelector("#pc_lith").value.trim(),
+        minerals:box.querySelector("#pc_min").value.split(/[、,，\s]+/).filter(Boolean),
+        texture:box.querySelector("#pc_tex").value.trim(),
+        description:box.querySelector("#pc_desc").value.trim(),
+        edited:true});
+      renderPhotos();
+    };
+    box.querySelector("#pc_no").onclick=()=>box.remove();
+  }
+
+  async function uploadOne(i){
+    const p=photos()[i];
+    if(p.key&&p.url)return p;
+    if(!p.blob)throw new Error("本机没有原图，无法上传");
+    if(!navigator.onLine)throw new Error("没网，先留着回头再传");
+    const up=await uploadPhoto(s.sample_id,i,p);
+    Object.assign(p,{key:up.key,url:up.url});
+    await S.put(s); // 传成功就落库，避免刷新后 key 丢失又要重传
+    return p;
+  }
+
+  async function runPhotoAI(i,btn){
+    const p=photos()[i];if(!p)return;
+    const msg=q("#rs_pmsg");
+    if(!navigator.onLine){msg.textContent="现在没网：AI 解读要联网";return}
+    const old=btn?btn.textContent:"";
+    if(btn){btn.disabled=true;btn.textContent="…"}
+    try{
+      if(!p.key||!p.url)await uploadOne(i);
+      const j=await aiCall("/ai/photo",{key:p.key});
+      p.ai=Object.assign({},j.result||{},{model:j.model||"",at:new Date().toISOString()});
+      await S.put(s);
+      msg.textContent="AI 完成 · "+(j.model||"");
+      renderPhotos();
+    }catch(e){msg.textContent="AI 失败："+(e.message||e)}
+    finally{if(btn){btn.disabled=false;btn.textContent=old}}
+  }
+
+  q("#rs_up").onclick=()=>{
+    const remain=Math.max(0,6-photos().length);
+    if(!remain){toast("最多 6 张照片",3000);return}
+    const inp=document.createElement("input");inp.type="file";inp.accept="image/*";inp.multiple=true;
+    inp.onchange=()=>{
+      const fs=Array.from(inp.files||[]).slice(0,remain);
+      if(!fs.length)return;
+      fs.forEach(f=>photos().push({name:f.name||"photo.jpg",kind:"photo",blob:f}));
+      renderPhotos();
+    };
+    inp.click();
+  };
+  q("#rs_ai_all").onclick=async()=>{
+    const ps=photos();
+    for(let i=0;i<ps.length;i++)await runPhotoAI(i,null);
+    if(ps.length)toast("AI 解读完成",3000);
+  };
+
+  q("#rs_ai_desc").onclick=async()=>{
+    const ta=q("#rs_desc"),msg=q("#rs_aimsg"),btn=q("#rs_ai_desc");
+    const text=ta.value.trim();
+    if(!text){msg.textContent="先写点内容，再让 AI 整理";return}
+    if(!navigator.onLine){msg.textContent="现在没网：AI 要联网";return}
+    const prev=ta.value;btn.disabled=true;msg.textContent="AI 整理中…";
+    try{
+      const j=await aiCall("/ai/desc",{text,sample:{sample_id:s.sample_id,symbol:s.sample_type||"",mineral:""}});
+      const r=j.result||{};
+      if(r.description)ta.value=r.description;
+      msg.innerHTML=`<span style="color:#0f766e">已整理 · ${xesc(j.model||"")}</span> · <a href="#" id="rs_undo" style="color:#b45309">撤销</a>`;
+      q("#rs_undo").onclick=ev=>{ev.preventDefault();ta.value=prev;msg.textContent="已撤销"};
+    }catch(e){msg.textContent="AI 失败："+(e.message||e)}
+    finally{btn.disabled=false}
+  };
+
+  function renderHist(){
+    const h=(s.history||[]).slice(-8).reverse();
+    q("#rs_hist").innerHTML=h.length?h.map(x=>`<div><b>${stamp(x.t)}</b>${x.by?" · "+xesc(x.by):""} · ${xesc(x.act||"")}${x.detail?"："+xesc(x.detail):""}</div>`).join(""):"还没有维护记录";
+  }
+  function addHistory(act,detail){
+    s.history=(s.history||[]).concat([{t:new Date().toISOString(),by:s.recorder||"",act,detail:detail||""}]).slice(-30);
+    renderHist();
+  }
+
+  q("#rs_notebtn").onclick=async()=>{
+    const inp=q("#rs_note"),v=inp.value.trim();
+    if(!v){toast("先写内容再追加",3000);return}
+    s.remark=[s.remark,v].filter(Boolean).join(" · ");
+    addHistory("维护备注",v);
+    inp.value="";
+    await S.put(s); // 备注立即落库，防止没点保存就丢
+    toast("已记一条",2500);
+  };
+
+  q("#rs_save").onclick=async()=>{
+    const btn=q("#rs_save");btn.disabled=true;btn.textContent="保存中…";
+    try{
+      const assays=[];
+      CHEM.forEach(([label,unit,k])=>{const v=(q("#ch_"+k).value||"").trim();if(v)assays.push({element:label,value:v,unit})});
+      custom.forEach(c=>{const el=c.element.trim();if(el&&String(c.value).trim())assays.push({element:el,value:String(c.value).trim(),unit:c.unit.trim()})});
+      const changed=[];
+      if(JSON.stringify(assays)!==orig.assays)changed.push("化验结果");
+      const desc=q("#rs_desc").value.trim();
+      if(desc!==orig.desc)changed.push("描述");
+      if(maint!==orig.maint)changed.push("状态→"+maintLabel(maint));
+      if((s.remark||"")!==orig.remark)changed.push("备注");
+      if(JSON.stringify(photos().map(p=>p.ai||null))!==orig.photos)changed.push("照片说明");
+      const rec={...s,assays,description:desc,maint_status:maint,
+        updated_at:new Date().toISOString(),updated_by:s.recorder||""};
+      if(rec.status==="synced")rec.status="pending"; // 改过的记录要重新上传
+      rec.history=(s.history||[]).concat([{t:new Date().toISOString(),by:rec.recorder||"",act:"保存结果",detail:changed.join("、")||"未改动"}]).slice(-30);
+      await S.put(rec);s=rec;
+      await refreshSampleCache();refreshPend();
+      renderList();
+      autoSync(rec);
+      toast(`✅ 已保存 ${rec.sample_id}${changed.length?"（"+changed.join("、")+"）":""}`,4000);
+      close();
+    }catch(e){toast("保存失败："+(e.message||e),6000)}
+    finally{btn.disabled=false;btn.textContent="💾 保存"}
+  };
+
+  q("#rs_del").onclick=async()=>{
+    if(!confirm(`确认删除 ${s.sample_id}？删除后不可恢复`))return;
+    await S.del(s.id);
+    await refreshSampleCache();refreshPend();
+    close();renderList();
+    toast("已删除",3000);
+  };
+
+  renderPhotos();renderCustom();renderHist();
+}
+
+
+/* ============ 启动 ============ */
+(async()=>{
+  try{await loadAreas()}catch(e){}
+  fetch("version.txt",{cache:"no-store"}).then(r=>r.ok?r.text():"").then(v=>{
+    $("dver").textContent=v.trim()?"版本 "+v.trim()+"（与野外取样页同步更新）":"";
+  }).catch(()=>{});
+  await refreshSampleCache();
+  await renderList();
+  await renderDataStat();
+  persistState();
+  hydrateCloud().then(()=>{renderList();openFromUrl()}).catch(()=>openFromUrl());
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)hydrateCloud().then(()=>renderList())});
+})();
+/* 从取样页点「完善化验结果」带 ?sid= 过来：直接打开这条 */
+let _openedSid="";
+async function openFromUrl(){
+  const sid=new URL(location.href).searchParams.get("sid");
+  if(!sid||sid===_openedSid)return;
+  _openedSid=sid;
+  const local=(await S.all()).find(s=>s.sample_id===sid);
+  const row=local||(cloudCache.items||[]).find(s=>s.sample_id===sid);
+  if(row)openResultSheet(row);
+  else toast("本机没有找到 "+sid,4000);
+}
+
+</script>
+</body>
+</html>
