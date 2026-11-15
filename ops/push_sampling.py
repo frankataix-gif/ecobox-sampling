@@ -290,10 +290,28 @@ def verify(acc):
         raise SystemExit("线上校验未通过：%s" % ", ".join(bad))
 
 
+def version_check():
+    """version.txt 与页面里的 APP_VER 必须一致，否则用户永远看到「有新版本」。"""
+    import re
+
+    ver = io.open(os.path.join(ROOT, "version.txt"), encoding="utf-8-sig").read().strip()
+    html = io.open(os.path.join(ROOT, "sampling_helper.html"), encoding="utf-8").read()
+    m = re.search(r'const APP_VER="([^"]+)"', html)
+    if not m:
+        raise SystemExit("sampling_helper.html 里找不到 const APP_VER")
+    if m.group(1) != ver:
+        raise SystemExit(
+            "版本不一致：version.txt=%s，页面 APP_VER=%s。\n"
+            "先跑 py -3.12 devtools/bump_version.py，它会同时改页面 / SW / version.txt。"
+            % (ver, m.group(1)))
+    print("版本一致：%s" % ver)
+
+
 def main():
     if not TOKEN:
         raise SystemExit("缺 CLOUDFLARE_API_TOKEN（或 CLOUDFLARE_OPS_TOKEN）")
     acc = account_id()
+    version_check()
     files_only = "--files-only" in sys.argv
     code_only = "--code-only" in sys.argv
     if not code_only:

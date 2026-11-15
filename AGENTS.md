@@ -361,3 +361,18 @@ go/no-go 由人拍板并记 decision log。取样点永不写入矿证归属（�
   `t_move_notice` / `t_map_points` / `t_client_sync` / `t_migrate`，只报结论；需要 `$env:CLOUDFLARE_API_TOKEN`（`t_isolation` 用）。
 - 内联样式写成的浮层在 Chrome 里会被规范化成 `z-index: 9999`（冒号后有空格），Playwright 的
   `[style*='z-index:9999']` 匹配不到，写选择器时要带空格。
+
+## 版本号只有一处入口（2026-11 事故）
+
+- 症状：底部「🔄 有新版本」点了「立即更新」还是弹，反复出现。
+- 原因：`version.txt` 被单独升到 `20261115-1200`，而页面里 `const APP_VER="20261115-1001"` 没动。
+  `checkUpdate()` 用 `version.txt > APP_VER` 判断，于是永远为真；`forceAppUpdate()` 清缓存重载回来
+  拿到的还是同一个旧 `APP_VER`，于是无限追问。
+- 规矩：**永远只跑 `py -3.12 devtools/bump_version.py`**，它同步改页面 `APP_VER`、设置页显示版本、
+  `sampling_sw.js` 的 `CACHE=sampling-vNN`、`version.txt` 四处。不要手改 `version.txt`。
+- 兜底：`ops/push_sampling.py` 的 `version_check()` 在上传前比对 `version.txt` 与 `APP_VER`，
+  不一致直接退出（不带你上线）。
+- 用户侧兜底：`applyUpdate()` 点完就把该版本静默 30 分钟（`updSnoozedVer`），万一拿到 CDN 旧页面
+  也不会刷回来又弹；设置页的「🔄 现在更新」入口始终可见，不靠底部条。
+- 看门狗：`devtools/t_version_sync.py` 比对本地/线上 `version.txt`、`APP_VER`、SW 缓存名；
+  `devtools/t_update_bar.py` 验证打开 5 秒不弹新版条 + 版本漂移时部署被拦。
