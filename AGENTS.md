@@ -393,3 +393,41 @@ go/no-go 由人拍板并记 decision log。取样点永不写入矿证归属（�
   `runDl(jobs,label,meta)` 成功后写 `kv.dl_log`（保留 10 条：label / 张数 / z 范围 / bbox / 时间），
   面板底部「📚 已下载的区域」列出并带「查看」跳回；赞比亚与矿区按钮也用同一套判定置灰。
 - 坑：`openDl()` 从地质图页调用时 `map` 还是 null（地图只在进 pg-map 时初始化），已改成先切到地图页再开面板。
+
+## 底部导航（2026-11 改版）
+
+- 高度由 `:root{--navh:64px}` 统一控制：`nav{height:var(--navh)}`、`main` 的 `padding-bottom:calc(var(--navh)+28px)`、
+  `#update_tip` / `#off_tip` 的 `bottom:calc(var(--navh)+env(safe-area-inset-bottom))` 全部引用它，**改高度只改一个值**。
+- 五个标签用两字短名：取样 / 数据 / 地图 / 地质 / 设置（`data-pg` 不变，脚本里的 `.click()` 选择器照旧）。
+- 页面内子标签（`✏️ 取样` / `🧭 行程`）保留 emoji，和底部短名分层。窄屏 ≤360px 字号降到 13.5px。
+- `#setdot` 用 `top:50% + translateY(-50%)`、`left:calc(50% + 18px)` 贴住两字标签。
+
+## 设置页结构（2026-11 重排）
+
+七张卡，按“出门前 → 平时 → 排障”排：🚦 出发前 / 📲 桌面图标 / ☁️ 同步与云端 / 💾 备份与恢复 /
+👤 记录人与本机 / 📊 本机数据 / 🔄 版本与帮助（末尾单独一张危险操作）。
+
+- **删掉的重复**：备份卡里「选备份文件，开始搬」与「从备份文件恢复」是同一个 `#file_import`，删掉前者及其绑定
+  `B("btn_migrate")`（`btn_migrate2` 在数据页空态里仍在用）。
+- **修好的死代码**：`openLogin()` / `#loginmodal` 原本全站没有入口（记录人只能显示不能换），现在设置页
+  「记录人与本机」有关联的 `#btn_login`「切换」按钮。
+- **云端状态说实话**：`renderCloudState()` 原来依据旧的 `app_token`（workers.dev 时代）判断，新同步走
+  `device_creds.token` + 同源 `/api`，所以老逻辑会误报“没连上”。现在读 `ensureDevice()` 的 token 和
+  `S.all()` 的待传条数，输出“云端已就绪 / 还没登记 / 当前离线”。
+- **遗留东西收进折叠**：`#s_worker` / `#s_token` / `#btn_synctest` 只服务旧云端（AI 识别 `/ocr`、历史 `/samples`），
+  连同「测试旧云端连接」一起放进 `#adv_box`，并说明“日常同步不用管”。
+- **资料入口归位**：`licences.html` 挪到地质页底部，`sampling_history.html` 挪到数据页底部，设置页不再重复。
+- 现存给脚本的锚点都保留了：`prep_list/sum`、`btn_prep_all`、`install_card/inst_state/inst_sub/inst_steps/btn_install`、
+  `cloud_state`、`btn_backup/btn_import/btn_pull/pull_info/file_import`、`btn_gpx/kml/csv/trk_clear`、
+  `set_user/set_devlabel/btn_devlabel/set_device/set_startmap`、`set_stat/set_health/btn_health`、
+  `set_ver/btn_now/now_ver/btn_update/btn_force_update/help_box`、`btn_wipe`。
+- 回归：`devtools/t_settings.py`（七卡标题、恢复入口唯一、出发前清单、切换记录人可登录、云端状态文案、
+  起始页开关、资料入口位置）；`devtools/t_nav.py`（两种宽度的导航高度/名称/不溢出/不挡内容）。
+
+## 本机环境坑（PowerShell）
+
+- `py -3.12 - <<'PY'` 这种 heredoc **不支持**；`py -c "...\"...\"..."` 里的引号会被 PowerShell 吃掉。
+  改 HTML 一律写临时 `.py` 文件（用 file_editor 创建），跑完删掉。
+- `sampling_helper.html` 工作区是 **CRLF**；用 Python 改写时 `read(newline="")` → 统一成 `\n` 处理 →
+  写回前 `replace("\n","\r\n")`，否则文件里会混进 LF 行。
+- 不要用 `Set-Content -Encoding utf8` 改代码文件：会给中文加 BOM/改编码，`run_tests.py` 就是这么被弄坏过一次。

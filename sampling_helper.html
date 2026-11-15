@@ -349,6 +349,7 @@ progress{width:100%;height:10px;margin-top:8px}
     </div>
     <div id="samlist"></div>
     <div class="card" id="empty_tip" style="text-align:center;color:var(--muted)">暂无记录，在「野外取样」录入并保存后会出现在这里</div>
+    <a class="btn secondary block" href="sampling_history.html" style="margin-top:12px;display:block;text-align:center;text-decoration:none">🗂 打开完整历史（补化验 / AI 解读）</a>
   </section>
 
   <!-- ===== 地图页 ===== -->
@@ -381,69 +382,56 @@ progress{width:100%;height:10px;margin-top:8px}
   <!-- ===== 设置页 ===== -->
   <section id="pg-set" class="hidden">
     <div class="card">
-      <h3>🚦 出发前检查</h3>
+      <h3>🚦 出发前</h3>
       <div class="prep" id="prep_list"></div>
       <p id="prep_sum" style="font-size:13px;margin:0 0 10px"></p>
       <button class="btn primary block" id="btn_prep_all">一键准备（缓存页面 + 下载地图）</button>
-      <p class="hint" style="margin-top:6px">四项全绿再出门：飞行模式也能打开，地图也还在。换手机或清过浏览器数据后要重做一次。</p>
+      <p class="hint" style="margin-top:6px">换手机或清过浏览器数据后要重做一次。</p>
     </div>
     <div class="card" id="install_card">
-      <h3>📲 添加到手机桌面</h3>
-      <div style="display:flex;gap:12px;align-items:center;margin:4px 0 10px">
-        <img src="icon-192.png" alt="" style="width:52px;height:52px;border-radius:13px;box-shadow:0 2px 8px rgba(15,23,42,.18)">
+      <h3>📲 桌面图标</h3>
+      <div style="display:flex;gap:12px;align-items:center">
+        <img src="icon-192.png" alt="" style="width:44px;height:44px;border-radius:11px;box-shadow:0 2px 8px rgba(15,23,42,.16)">
         <div style="flex:1;min-width:0">
           <div id="inst_state" style="font-size:15px;font-weight:600"></div>
           <div id="inst_sub" class="hint" style="margin:2px 0 0"></div>
         </div>
       </div>
-      <button class="btn primary block hidden" id="btn_install">📲 添加到桌面</button>
-      <ol id="inst_steps" style="font-size:13px;color:var(--muted);line-height:1.75;margin:0 0 0 18px;padding:0"></ol>
-      <p class="hint" style="margin-top:8px">从桌面图标打开：全屏、没有地址栏、断网也能用。</p>
-    </div>
-    <div class="card">
-      <h3>☁️ 云端同步</h3>
-      <p id="cloud_state" style="font-size:13px;line-height:1.7;margin:0 0 10px"></p>
-      <button class="btn secondary block" id="btn_synctest">测试连接</button>
-      <details id="adv_box" style="margin-top:10px">
-        <summary style="font-size:12px;color:var(--muted);cursor:pointer">高级：手动填写服务器地址 / 令牌</summary>
-        <label>Worker 地址</label><input id="s_worker" value="https://fancy-heart-7a80.frankataix.workers.dev" style="background:#f1f5f9;color:var(--muted)">
-        <label>访问令牌</label><input id="s_token" placeholder="一般不用填">
-        <button class="btn secondary block" id="btn_saveset">保存地址与令牌</button>
+      <button class="btn primary block hidden" id="btn_install" style="margin-top:10px">📲 添加到桌面</button>
+      <details style="margin-top:10px">
+        <summary style="font-size:12px;color:var(--muted);cursor:pointer">按机型看步骤</summary>
+        <ol id="inst_steps" style="font-size:13px;color:var(--muted);line-height:1.75;margin:10px 0 0 18px;padding:0"></ol>
       </details>
     </div>
     <div class="card">
-      <h3>📊 本机数据</h3>
-      <p style="font-size:14px;margin:0 0 10px">记录人（可选）：<b id="set_user">—</b> <span class="hint">不填也能取样，上传后归属为"未署名"</span></p>
-      <label>打开 App 先看哪一页</label>
-      <label style="display:flex;align-items:center;gap:8px;font-weight:400;margin:0 0 10px">
-        <input type="checkbox" id="set_startmap" style="width:auto;margin:0">
-        先看地图（取样点 + 轨迹）；不勾则直接进录入表单
-      </label>
-      <label>本机标识（自动生成，用于追溯）</label><div id="set_device" class="hint" style="margin:-4px 0 10px">—</div>
-      <label>本机备注名（可选，例如"张三的 iPhone"）</label><input id="set_devlabel" placeholder="留空也行" style="margin-bottom:8px">
-      <button class="btn secondary block" id="btn_devlabel" style="margin-bottom:12px">保存备注名</button>
-      <div class="stat" id="set_stat"></div>
-      <div class="hint" id="set_health" style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border)"></div>
-      <button class="btn secondary block" id="btn_health" style="margin-top:8px">🩺 数据体检 / 从镜像修复</button>
+      <h3>☁️ 同步与云端</h3>
+      <p id="cloud_state" style="font-size:13px;line-height:1.7;margin:0 0 10px"></p>
+      <details id="adv_box">
+        <summary style="font-size:12px;color:var(--muted);cursor:pointer">旧云端地址与令牌（AI 识别、历史查询用）</summary>
+        <p class="hint" style="margin:8px 0">日常同步不用管这里：联网后按本机身份自动上传。只有 AI 识别 XRF 照片、或查询旧记录报错时才需要改。</p>
+        <label>地址</label><input id="s_worker" value="https://fancy-heart-7a80.frankataix.workers.dev" style="background:#f1f5f9;color:var(--muted)">
+        <label>令牌</label><input id="s_token" placeholder="一般不用填">
+        <button class="btn secondary block" id="btn_saveset">保存地址与令牌</button>
+        <button class="btn secondary block" id="btn_synctest" style="margin-top:8px">测试旧云端连接</button>
+      </details>
     </div>
     <div class="card">
-      <h3>📤 备份与恢复</h3>
-      <button class="btn primary block" id="btn_backup">📤 导出完整备份（记录 + 照片 + 轨迹）</button>
-      <p class="hint" style="margin:6px 0 10px">导出会弹手机分享面板，可直接存 Drive，或发邮件 / WhatsApp。</p>
-      <button class="btn secondary block" id="btn_pull">☁️ 从云端恢复记录</button>
-      <button class="btn secondary block" id="btn_import" style="margin-top:8px">📥 从备份文件恢复（JSON）</button>
+      <h3>💾 备份与恢复</h3>
+      <button class="btn primary block" id="btn_backup">📤 导出完整备份</button>
+      <p class="hint" style="margin:6px 0 10px">记录 + 照片 + 轨迹打包成一个文件，存 Drive 或发邮件都行。</p>
+      <button class="btn secondary block" id="btn_import">📥 从备份文件恢复</button>
+      <button class="btn secondary block" id="btn_pull" style="margin-top:8px">☁️ 从云端恢复记录</button>
       <input type="file" id="file_import" accept=".json,application/json" class="hidden">
+      <p id="pull_info" class="hint" style="margin-top:6px"></p>
       <details style="margin-top:10px">
-        <summary style="font-size:12px;color:var(--muted);cursor:pointer">换过网址 / 换过手机？把旧数据搬过来</summary>
+        <summary style="font-size:12px;color:var(--muted);cursor:pointer">换手机 / 换过网址：把旧数据搬过来</summary>
         <ol style="font-size:13px;line-height:1.7;padding-left:18px;margin:10px 0 8px">
           <li>用旧地址打开 App：<br><code style="word-break:break-all">https://frankataix-gif.github.io/ecobox-sampling/sampling_helper.html</code></li>
-          <li>「设置 → 📤 导出完整备份」，把 JSON 存到手机</li>
-          <li>回到这里点「📥 从备份文件恢复」，选那个 JSON</li>
-          <li>导入完核对记录条数和照片，再删掉旧地址的桌面图标</li>
+          <li>「设置 → 📤 导出完整备份」，把文件存到手机</li>
+          <li>回到这里点「📥 从备份文件恢复」，选那个文件</li>
+          <li>核对记录条数和照片，再删掉旧地址的桌面图标</li>
         </ol>
-        <button class="btn secondary block" id="btn_migrate">📥 选备份文件，开始搬</button>
       </details>
-      <p id="pull_info" class="hint" style="margin-top:6px"></p>
       <details style="margin-top:10px">
         <summary style="font-size:12px;color:var(--muted);cursor:pointer">更多格式：GPX / KML / CSV</summary>
         <button class="btn secondary block" id="btn_gpx" style="margin-top:8px">GPX 轨迹（QGIS 用）</button>
@@ -453,40 +441,59 @@ progress{width:100%;height:10px;margin-top:8px}
       </details>
     </div>
     <div class="card">
-      <h3>🗂 矿证 / 地质资料</h3>
-      <p class="hint" style="margin:0 0 10px">记录不用选矿证：按 GPS 坐标自动归属矿区，范围外记「未归属」。</p>
-      <a class="btn secondary block" href="licences.html" style="display:block;text-decoration:none;text-align:center">📚 打开矿证与地质资料页</a>
-      <a class="btn secondary block" href="sampling_history.html" style="display:block;text-decoration:none;text-align:center;margin-top:8px">🗂 取样历史记录（补化验 / AI 解读）</a>
+      <h3>👤 记录人与本机</h3>
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
+        <div style="flex:1;font-size:14px">记录人：<b id="set_user">—</b></div>
+        <button class="btn secondary" id="btn_login" style="padding:6px 12px;font-size:13px;flex:none">切换</button>
+      </div>
+      <label>本机备注名（可选）</label>
+      <div class="row">
+        <input id="set_devlabel" placeholder="例如 张三的 iPhone">
+        <button class="btn secondary" id="btn_devlabel" style="flex:none;padding:0 14px">保存</button>
+      </div>
+      <label style="margin-top:12px">打开 App 先看</label>
+      <label style="display:flex;align-items:center;gap:8px;font-weight:400;margin:0">
+        <input type="checkbox" id="set_startmap" style="width:auto;margin:0">
+        先看地图（不勾则进取样表单）
+      </label>
+      <details style="margin-top:10px">
+        <summary style="font-size:12px;color:var(--muted);cursor:pointer">本机标识（用于追溯）</summary>
+        <div id="set_device" class="hint" style="margin-top:6px">—</div>
+      </details>
     </div>
     <div class="card">
-      <h3>🔄 版本更新</h3>
-      <p style="font-size:13px;margin:0 0 10px">当前版本 <b id="set_ver">20261115-1205</b></p>
+      <h3>📊 本机数据</h3>
+      <div class="stat" id="set_stat"></div>
+      <div class="hint" id="set_health" style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border)"></div>
+      <button class="btn secondary block" id="btn_health" style="margin-top:8px">🩺 数据体检 / 从镜像修复</button>
+    </div>
+    <div class="card">
+      <h3>🔄 版本与帮助</h3>
+      <p style="font-size:13px;margin:0 0 10px">当前版本 <b id="set_ver">20261115-1207</b></p>
       <button class="btn primary block hidden" id="btn_now" style="margin-bottom:8px">⬆️ 立即更新到 <span id="now_ver"></span></button>
       <button class="btn secondary block" id="btn_update">🔄 检查更新</button>
       <details style="margin-top:10px">
         <summary style="font-size:12px;color:var(--muted);cursor:pointer">更新卡住了？强制重新下载</summary>
         <button class="btn secondary block" id="btn_force_update" style="margin-top:8px;font-size:14px;min-height:40px">清缓存并重新下载最新版</button>
       </details>
-    </div>
-    <div class="card">
-      <details id="help_box">
-        <summary style="cursor:pointer;font-size:15px;font-weight:600">ℹ️ 使用说明</summary>
+      <details id="help_box" style="margin-top:10px">
+        <summary style="cursor:pointer;font-size:13px;color:var(--muted)">ℹ️ 使用说明</summary>
         <p class="hint" style="margin-top:10px;line-height:1.75">
-          · 定位靠 GPS 卫星，<b>没有网络也能用</b>；首次定位站到开阔地等 30 秒 ~ 1 分钟。<br>
-          · 记录和照片存在本机浏览器里，同步之前别清除浏览器数据。<br>
-          · 想更省电更顺手：先「添加到手机桌面」，再从桌面图标打开。
+          · 定位靠 GPS 卫星，没有网络也能记录；首次定位站到开阔地等 30 秒 ~ 1 分钟。<br>
+          · 记录和照片存在本机浏览器里，同步之前别清除浏览器数据。
         </p>
       </details>
     </div>
     <div class="card">
-      <h3>🗑 危险操作</h3>
       <button class="btn danger block" id="btn_wipe">🔒 清空本机全部数据（需密码）</button>
     </div>
   </section>
+
   <section id="pg-geo" class="hidden">
     <h2>⛰ 地质图</h2>
     <p class="hint" style="margin:-6px 0 12px">勾选后地图上直接显示，取消勾选就藏起来。这里的选择会一直记住，下次开 App 不用重选。</p>
     <div id="geo_page"></div>
+    <a class="btn secondary block" href="licences.html" style="margin-top:12px;display:block;text-align:center;text-decoration:none">📚 矿证与地质资料</a>
   </section>
 </main>
 <nav>
@@ -1681,10 +1688,15 @@ async function loadSet(){
 }
 async function renderCloudState(){
   const el=$("cloud_state");if(!el)return;
-  const tok=(await store.get("app_token"))||"";
-  el.innerHTML=tok
-    ?'✅ 已连接云端：联网即自动同步，<b>无需任何设置</b>。'
-    :'⚠️ 还没连上云端：用带 <code>?t=</code> 的链接打开一次就会自动配置好；也可以在下面「高级」里手动填。没连上时记录只存本机。';
+  let c={};
+  try{c=(await ensureDevice())||{}}catch(e){}
+  let pend=0;
+  try{pend=(await S.all()).filter(x=>x.status!=="synced").length}catch(e){}
+  el.innerHTML = c.token
+    ? `✅ 云端已就绪：联网即自动上传${pend?`，还有 <b>${pend}</b> 条待传`:"，本机记录都已上传"}。`
+    : (navigator.onLine
+        ? '⚠️ 还没登记本机身份：联网后自动完成，记录先存本机。'
+        : '⚠️ 当前离线：记录先存本机，联网后自动上传。');
 }
 B("btn_saveset").onclick =async()=>{
   const tok=$("s_token").value.trim()||((await store.get("app_token"))||"");
@@ -1843,7 +1855,6 @@ function normImported(rs){
   o.status=(s0==="synced"||s0==="已同步"||s0==="已上传")?"synced":((s0==="failed"||s0==="失败")?"failed":"pending");
   return o;
 }
-B("btn_migrate").onclick =()=>$("file_import").click();
 /* 从备份 JSON 恢复：记录（含照片）+ 行程；换地址 / 换手机都走这条 */
 async function applyBackup(j,onProg){
   const arr=Array.isArray(j)?j:(j.samples||[]);
@@ -2940,7 +2951,7 @@ if(pwaBtn)pwaBtn.onclick=doInstall;
 renderInstall();
 
 /* ============ 版本检查：发布新版本后自动弹「更新」条 ============ */
-const APP_VER="20261115-1205";
+const APP_VER="20261115-1207";
 const UPD_SNOOZE=30*60*1000; // 点「稍后」只压半小时；版本号一变立刻再提醒
 let updVer="",updSnoozedVer="",updSnoozedAt=0;
 function hideUpdateTip(){const t=$("update_tip");if(!t)return;t.style.display="none";t.classList.remove("flash")}
@@ -3189,6 +3200,7 @@ async function submitLogin(){
   $("loginmodal").classList.add("hidden");
   toast(`✅ 记录人：${loginPick}`);
 }
+B("btn_login").onclick =openLogin;
 B("login_ok").onclick =submitLogin;
 B("login_pwd").onkeydown =e=>{if(e.key==="Enter")submitLogin()};
 
