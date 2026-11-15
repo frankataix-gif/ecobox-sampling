@@ -38,6 +38,8 @@ with sync_playwright() as p:
     # 出发前清单仍在，且能一键准备
     items = pg.eval_on_selector_all("#prep_list .prepitem", "e => e.length")
     check("出发前清单完好", items >= 4, "%d 项" % items)
+    lens = pg.eval_on_selector_all("#prep_list .prepitem .pt span", "els => els.map(e => e.textContent.trim().length)")
+    check("清单状态够短", max(lens) <= 18, "最长 %d 字" % max(lens))
     check("一键准备仍在", pg.is_visible("#btn_prep_all"))
 
     # 记录人可切换（原来有弹窗但没有入口）

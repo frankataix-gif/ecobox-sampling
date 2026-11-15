@@ -469,7 +469,7 @@ progress{width:100%;height:10px;margin-top:8px}
     </div>
     <div class="card">
       <h3>🔄 版本与帮助</h3>
-      <p style="font-size:13px;margin:0 0 10px">当前版本 <b id="set_ver">20261115-1207</b></p>
+      <p style="font-size:13px;margin:0 0 10px">当前版本 <b id="set_ver">20261115-1209</b></p>
       <button class="btn primary block hidden" id="btn_now" style="margin-bottom:8px">⬆️ 立即更新到 <span id="now_ver"></span></button>
       <button class="btn secondary block" id="btn_update">🔄 检查更新</button>
       <details style="margin-top:10px">
@@ -2951,7 +2951,7 @@ if(pwaBtn)pwaBtn.onclick=doInstall;
 renderInstall();
 
 /* ============ 版本检查：发布新版本后自动弹「更新」条 ============ */
-const APP_VER="20261115-1207";
+const APP_VER="20261115-1209";
 const UPD_SNOOZE=30*60*1000; // 点「稍后」只压半小时；版本号一变立刻再提醒
 let updVer="",updSnoozedVer="",updSnoozedAt=0;
 function hideUpdateTip(){const t=$("update_tip");if(!t)return;t.style.display="none";t.classList.remove("flash")}
@@ -3045,25 +3045,25 @@ async function renderPrep(){
   let lb=0;try{lb=(await store.get("last_backup"))||0}catch(e){}
   const bkOk=!!lb&&Date.now()-lb<7*864e5;
   const kb=Math.round(st.bytes/1024);
-  const when=st.at?new Date(st.at).toLocaleString("zh-CN",{month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit"}):"";
+  const when=st.at?new Date(st.at).toLocaleDateString("zh-CN",{month:"2-digit",day:"2-digit"}):"";
   const pageOk=st.bytes>20000,mapOk=tiles>=100,gpsOk=gps==="granted",syncOk=pend===0;
   const rows=[
     {act:"page",ok:pageOk,icon:"📱",t:"离线页面",
-     s:pageOk?`离线已就绪：${kb} KB 存在本机${when?`（更新于 ${when}）`:""}（断网可直接打开）`
-             :(st.supported?"还没有页面副本，断网会打不开":"这个浏览器不支持离线缓存，需 https 打开"),
+     s:pageOk?`${kb} KB${when?` · ${when}`:""}`
+             :(st.supported?"还没缓存，断网打不开":"浏览器不支持离线缓存"),
      b:pageOk?"重存":"缓存"},
     {act:"map",ok:mapOk,icon:"🗺",t:"离线地图",
-     s:tiles>=100?`${tiles} 张瓦片 · ${zoomSummary(zm)}`
-                 :(tiles?`只有 ${tiles} 张瓦片 · ${zoomSummary(zm)}，可能不够看`:"还没下载，野外地图页会空白"),
+     s:tiles>=100?`${tiles} 张 · ${zoomSummary(zm)}`
+                 :(tiles?`仅 ${tiles} 张 · ${zoomSummary(zm)}`:"还没下载"),
      b:tiles?"补下载":"下载"},
     {act:"gps",ok:gpsOk,icon:"📍",t:"定位权限",
-     s:gpsOk?"已允许，可以正常取坐标":(gps==="denied"?"已被拒绝：到手机设置里允许本页定位":"还没授权，出发前先点一次"),
+     s:gpsOk?"已允许":(gps==="denied"?"被拒绝，去手机设置开":"还没授权"),
      b:"试定位"},
     {act:"backup",ok:bkOk,icon:"📤",t:"备份",
-     s:lb?`上次备份：${stamp(lb)}${bkOk?"":"（超过 7 天，建议再导出一次）"}`:"还没备份过：手机丢了或清过缓存，照片和记录都找不回来",
+     s:lb?`${stamp(lb)}${bkOk?"":" · 超 7 天"}`:"还没备份过",
      b:bkOk?"再备份":"备份"},
-    {act:"sync",ok:syncOk,icon:"☁️",t:"待同步记录",
-     s:syncOk?"没有待同步记录":`${pend} 条还没传到云端（不影响离线记录）`,
+    {act:"sync",ok:syncOk,icon:"☁️",t:"待同步",
+     s:syncOk?"已全部上传":`${pend} 条待传`,
      b:syncOk?"":"同步"},
   ];
   const bad=rows.filter(r=>!r.ok).length;
@@ -3076,7 +3076,7 @@ async function renderPrep(){
     </div>`).join("");
   const sum=$("prep_sum");
   if(sum)sum.innerHTML=bad
-    ?`<span style="color:var(--danger)">还有 ${bad} 项没准备好，建议处理后再出发</span>`
+    ?`<span style="color:var(--danger)">还有 ${bad} 项没准备好</span>`
     :`<span style="color:var(--ok)">全部就绪，可以出发 ✅</span>`;
   const tip=$("off_tip");
   if(tip&&pageOk)tip.style.display="none";
