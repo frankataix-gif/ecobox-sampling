@@ -349,3 +349,15 @@ go/no-go 由人拍板并记 decision log。取样点永不写入矿证归属（�
 - **缺字段会崩**：早期包没有 `geo.abc`，`selectRegion()` 直接赋值会报 `GEO.abc is not iterable`。现在页面用 `{litho:[],bounds:[],abc:[],faults:[],veins:[],occs:[],...p.geo}` 归一化，包里也应显式写空数组。
 - 校验：`validate_pack_against_sheet.py` 把每个顶点投到 `1230SE_Chitambo_georef.tif` 取灰度；界线和岩性环约 91% 落在印刷线条上（中位灰度 38）即对齐正常。`render_pack_preview.py` 输出叠加预览 PNG。
 - 前端：`AREAS` 的 `chitambo_1230se`（bbox `30.4,-13.05,31.25,-12.35`，`map_pack:"chitambo"`）；`LITHO_COLOR` 必须含 `G2/G3/G4`；`geo.bounds` 与 `rights` 仅在选中该图幅时绘制。
+
+## 野外端首屏与地图点位（2026-11）
+
+- **首屏默认是地图**：启动时若无 `cur_page`，走 `kv.start_map`（默认 1）→ 进 `pg-map`；设置页「打开 App 先看哪一页」可改回先开表单。刷新仍回到上次停留页，不受影响。
+- **地图点位**：`showMapPop(s)` 渲染只读卡片（编号 / 类型 / 时间 / 坐标+精度 / 同步状态），「居中」把视野挪到该点；`tapInspect()` 在 pointerup 里按 26px 半径找最近的点，点空白处收起。只有非选点模式（`pickMode`）才触发，不干扰地图选坐标。
+- **右上角计数**：`#mapstats` 显示「🪨 取样数 · ▲ 标记数 · 🔴 待传数」，在 `map._draw()` 末尾刷新；进入地图页会先 `refreshSampleCache()` 再重绘，保证刚存的点立刻可见。
+- **旧地址提示**：`ops.ecoboxmine.com/sampling/*` 上出现「已搬到 sampling.ecoboxmine.com」条，
+  `bottom` 取 `nav` 实际高度 +8（压在底栏之上，不挡按钮），点「知道了」写 `kv.moved_notice` 不再打扰。
+- **一键回归**：`py -3.12 devtools/run_tests.py` 串跑 `t_sync_api` / `t_isolation` / `t_ops_live` /
+  `t_move_notice` / `t_map_points` / `t_client_sync` / `t_migrate`，只报结论；需要 `$env:CLOUDFLARE_API_TOKEN`（`t_isolation` 用）。
+- 内联样式写成的浮层在 Chrome 里会被规范化成 `z-index: 9999`（冒号后有空格），Playwright 的
+  `[style*='z-index:9999']` 匹配不到，写选择器时要带空格。

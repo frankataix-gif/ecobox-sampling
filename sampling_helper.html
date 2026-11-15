@@ -367,6 +367,8 @@ progress{width:100%;height:10px;margin-top:8px}
       <div id="mapinfo">拖动移动 · 双指/按钮缩放</div>
       <div id="regbar"></div>
       <div id="tilebadge" title="点击查看/下载离线地图" style="position:absolute;left:10px;top:10px;background:rgba(255,255,255,.92);border-radius:8px;padding:5px 10px;font-size:12px;z-index:10;cursor:pointer;max-width:60%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">🗄 离线瓦片 …</div>
+      <div id="mapstats" style="position:absolute;right:10px;top:10px;background:rgba(255,255,255,.92);border-radius:8px;padding:5px 10px;font-size:12px;z-index:10;max-width:55%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">🪨 …</div>
+      <div id="mappop" class="hidden" style="position:absolute;left:8px;right:8px;bottom:10px;background:rgba(255,255,255,.97);border-radius:12px;padding:10px 12px;box-shadow:0 4px 18px rgba(0,0,0,.22);z-index:13;font-size:13px;line-height:1.5"></div>
       <div id="picktip" class="hidden" style="position:absolute;top:10px;left:50%;transform:translateX(-50%);background:#fef3c7;color:#92400e;border-radius:8px;padding:6px 14px;font-size:14px;z-index:11;font-weight:600">👆 点按地图选择位置，确认后再返回</div>
       <div id="pickbar" class="hidden" style="position:absolute;bottom:12px;left:50%;transform:translateX(-50%);background:rgba(255,255,255,.96);border-radius:12px;padding:8px 12px;box-shadow:0 2px 10px rgba(0,0,0,.2);z-index:12;display:flex;gap:8px;align-items:center">
         <span id="picktxt" style="font-size:13px;color:var(--muted);white-space:nowrap">点击地图选择位置</span>
@@ -412,6 +414,11 @@ progress{width:100%;height:10px;margin-top:8px}
     <div class="card">
       <h3>📊 本机数据</h3>
       <p style="font-size:14px;margin:0 0 10px">记录人（可选）：<b id="set_user">—</b> <span class="hint">不填也能取样，上传后归属为"未署名"</span></p>
+      <label>打开 App 先看哪一页</label>
+      <label style="display:flex;align-items:center;gap:8px;font-weight:400;margin:0 0 10px">
+        <input type="checkbox" id="set_startmap" style="width:auto;margin:0">
+        先看地图（取样点 + 轨迹）；不勾则直接进录入表单
+      </label>
       <label>本机标识（自动生成，用于追溯）</label><div id="set_device" class="hint" style="margin:-4px 0 10px">—</div>
       <label>本机备注名（可选，例如"张三的 iPhone"）</label><input id="set_devlabel" placeholder="留空也行" style="margin-bottom:8px">
       <button class="btn secondary block" id="btn_devlabel" style="margin-bottom:12px">保存备注名</button>
@@ -822,8 +829,8 @@ document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{
   document.querySelectorAll("main section").forEach(s=>s.classList.add("hidden"));
   $(b.dataset.pg).classList.remove("hidden");
   store.set("cur_page",b.dataset.pg); // 刷新后回到当前页
-  if(b.dataset.pg!=="pg-map"){pickMode=false;pickPreview=null;if(map)map.draw();$("picktip").classList.add("hidden");$("pickbar").classList.add("hidden")}
-  if(b.dataset.pg==="pg-map"){viewTrip=null;initMap()}
+  if(b.dataset.pg!=="pg-map"){pickMode=false;pickPreview=null;if(map)map.draw();$("picktip").classList.add("hidden");$("pickbar").classList.add("hidden");$("mappop").classList.add("hidden")}
+  if(b.dataset.pg==="pg-map"){viewTrip=null;initMap();refreshSampleCache().then(()=>{if(map)map.draw()}).catch(()=>{})}
       if(b.dataset.pg==="pg-set"){renderSetStats();renderOffStat();}
   if(b.dataset.pg==="pg-list"){saveDraft();renderList()}
   window.scrollTo(0,0);
@@ -1715,6 +1722,13 @@ B("btn_devlabel").onclick = async () => {
   renderSetStats();
 };
 
+B("set_startmap").onchange = async e => {
+  const on = e.target.checked;
+  await store.set("start_map", on ? 1 : 0);
+  toast(on ? "下次打开先看地图" : "下次打开直接进录入表单", 2500);
+};
+store.get("start_map").then(v=>{const el=$("set_startmap");if(el)el.checked=v!==0});
+
 B("btn_health").onclick =async()=>{
   const b=$("btn_health");b.disabled=true;b.textContent="体检中…";
   try{
@@ -1959,8 +1973,31 @@ function lon2x(lon,z){return (lon+180)/360*Math.pow(2,z)}
 function lat2y(lat,z){const r=lat*Math.PI/180;return (1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*Math.pow(2,z)}
 function x2lon(x,z){return x/Math.pow(2,z)*360-180}
 function y2lat(y,z){const n=Math.PI-2*Math.PI*y/Math.pow(2,z);return 180/Math.PI*Math.atan(0.5*(Math.exp(n)-Math.exp(-n)))}
-function initMap(){
-  if(map){map.draw();return}
+// 地图点位气泡：只读展示，修改仍走「历史数据」页
+function showMapPop(s){
+  const el=$("mappop");if(!el)return;
+  const kind=s.kind==="marker"?(s.marker_type||"标记点"):(s.sample_type||"野外取样");
+  const when=(s.sample_time||"").replace("T"," ").slice(0,16);
+  const st=s.status==="synced"?"<span style='color:#166534'>已同步</span>":
+    s.status==="failed"?"<span style='color:#b91c1c'>同步失败</span>":"<span style='color:#b45309'>待同步</span>";
+  const acc=s.gps_accuracy?` ±${Math.round(s.gps_accuracy)}m`:"";
+  el.innerHTML=
+    `<div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline">
+       <b>${s.kind==="marker"?"▲":"🪨"} ${s.sample_id||"(无编号)"}</b>
+       <span style="font-size:12px;color:var(--muted)">${st}</span>
+     </div>
+     <div style="color:var(--muted);font-size:12px;margin-top:2px">${kind}${when?" · "+when:""}</div>
+     <div style="font-family:ui-monospace,monospace;font-size:12px;margin-top:4px">${(+s.latitude).toFixed(5)}, ${(+s.longitude).toFixed(5)}${acc}</div>
+     <div style="display:flex;gap:8px;margin-top:8px">
+       <button class="btn secondary" id="pop_center" style="flex:1;padding:6px 10px;font-size:13px">居中</button>
+       <button class="btn secondary" id="pop_close" style="flex:1;padding:6px 10px;font-size:13px">关闭</button>
+     </div>`;
+  el.classList.remove("hidden");
+  $("pop_center").onclick=()=>{if(map)map.centerOn(s.latitude,s.longitude)};
+  $("pop_close").onclick=()=>el.classList.add("hidden");
+}
+
+function initMap(){if(map){map.draw();return}
   const cv=$("map"),ctx=cv.getContext("2d");
   map={cv,ctx,z:12,cx:lon2x(28.2,12),cy:lat2y(-13.0,12),inited:false,marks:[],me:null};
   // 初始中心：优先当前 GPS，失败则用最近一条样品，否则默认赞比亚一带
@@ -2141,6 +2178,9 @@ function initMap(){
     $("mapinfo").textContent=`z${z} · 中心 ${y2lat(cy,z).toFixed(4)}, ${x2lon(cx,z).toFixed(4)}`;
     $("tilebadge").textContent=tn>0?`🗄 ${tn}张 ${zoomSummary(zm)}`:"🗄 无离线地图";
     $("tilebadge").style.color=tn>0?"#166534":"#991b1b";
+    const pts=sampleCache.filter(s=>s.latitude!=null&&s.longitude!=null);
+    const nMark=pts.filter(s=>s.kind==="marker").length,nPend=pts.filter(s=>s.status!=="synced").length;
+    $("mapstats").textContent=pts.length?`🪨 ${pts.length-nMark} · ▲ ${nMark}`+(nPend?` · 🔴 ${nPend}`:""):"🪨 还没有点";
   }catch(err){ // iOS 等环境出错时显示原因而不是白屏
     $("mapinfo").textContent="地图绘制出错："+String(err&&err.message||err).slice(0,80);
   }};
@@ -2198,6 +2238,10 @@ function initMap(){
       $("picktxt").textContent=`已选 ${lat.toFixed(5)}, ${lon.toFixed(5)}`;
       $("pickbar").classList.remove("hidden");
       map.draw();
+    }else if(downPt&&Math.hypot(e.clientX-downPt.x,e.clientY-downPt.y)<10){
+      // 普通点按：点中哪个点就弹出哪个点，点空白处收起
+      const r=cv.getBoundingClientRect();
+      tapInspect(e.clientX-r.left,e.clientY-r.top);
     }
     drag=null;pinch=null;downPt=null});
   cv.addEventListener("wheel",e=>{e.preventDefault();zoom(e.deltaY<0?0.5:-0.5,e.offsetX,e.offsetY)},{passive:false});
@@ -2214,6 +2258,17 @@ function initMap(){
   }
   map.zoomBy=d=>zoom(d);
   map.centerOn=(lat,lon)=>{map.cx=lon2x(lon,12);map.cy=lat2y(lat,12);map.draw()};
+  // 点一下就看清这个点：几号样、几点、坐标、传没传
+  const tapInspect=(px,py)=>{
+    let best=null,bd=26;
+    for(const s of sampleCache){
+      if(s.latitude==null||s.longitude==null)continue;
+      const[qx,qy]=map.toPx(s.latitude,s.longitude);
+      const d=Math.hypot(qx-px,qy-py);
+      if(d<bd){bd=d;best=s}
+    }
+    if(best)showMapPop(best);else $("mappop").classList.add("hidden");
+  };
   B("mzin").onclick =()=>map.zoomBy(1);
   B("mzout").onclick =()=>map.zoomBy(-1);
   B("mloc").onclick =()=>{if(lastPos)map.centerOn(lastPos.coords.latitude,lastPos.coords.longitude);
@@ -2985,7 +3040,8 @@ B("login_pwd").onkeydown =e=>{if(e.key==="Enter")submitLogin()};
   store.get("moved_notice").then(v=>{
     if(v) return;
     const d=document.createElement("div");
-    d.style.cssText="position:fixed;left:8px;right:8px;bottom:8px;z-index:9999;background:#0f172a;color:#fff;"+
+    const navH=(document.querySelector("nav")||{getBoundingClientRect:()=>({height:0})}).getBoundingClientRect().height;
+    d.style.cssText="position:fixed;left:8px;right:8px;bottom:"+(navH+8)+"px;z-index:9999;background:#0f172a;color:#fff;"+
       "border-radius:12px;padding:12px 14px;font-size:13px;line-height:1.5;box-shadow:0 6px 24px rgba(0,0,0,.35)";
     d.innerHTML='<b>📦 取样已搬到新地址</b><br>'+
       'https://sampling.ecoboxmine.com/ 更快更稳，这边以后不再更新。<br>'+
@@ -3027,6 +3083,8 @@ store.get("cur_page").then(async pg=>{
           if(pg==="pg-list"){document.querySelector('nav button[data-pg="pg-list"]').click();return}
   if(pg==="pg-track"){document.querySelector('nav button[data-pg="pg-form"]').click();setFormTab("trip");return}
   if(pg&&pg!=="pg-form"){const b=document.querySelector(`nav button[data-pg="${pg}"]`);if(b)b.click();return}
+  // 野外打开就想看地图：哪些点取了样、走势如何。可在设置里改回先开表单
+  if((await store.get("start_map"))!==0){document.querySelector('nav button[data-pg="pg-map"]').click();return}
   const t=await store.get("form_tab");
   if(t&&t!=="cur")setFormTab(t,false);
 });
