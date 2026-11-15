@@ -139,7 +139,17 @@ SW 侧还有第二道保险：`refreshShell()` 抓到的新页面若 `APP_VER` �
 - Worker 里 `/sampling/*` 排在 `/api/` 路由之前；未登录也能访问（取样页不需要登录态）。
 - 工作台入口：`ops/index.html` 顶部 tab 末尾追加「🧪 取样」按钮（`data-ext`），新窗口打开 `/sampling/sampling_helper.html`。
 - 两个地址是不同源 ⇒ **各自独立的 IndexedDB 和离线副本**，装到桌面要认准一个；`manifest.json` 的 `id` 用 `"./"` 才能同时适配 `/ecobox-sampling/` 和 `/sampling/`。
-- 发布前自检：`py devtools\check_ops_page.py`（抽 `ops/index.html` 内联脚本过 `node --check`）+ `node --check` 检查 `ops/worker.js`（复制成 `.mjs`）；线上验收 `py devtools\t_ops_live.py`（加载 / SW 作用域 / 缓存 / 断网冷启动 / 历史页）。
+- 发布前自检：`py devtools\check_ops_page.py`（抽 `ops/index.html` 内联脚本过 `node --check`）+ `py devtools\check_page.py sampling_helper.html sampling_history.html`（同样会抓「同名函数声明两次」这类整页挂掉的错）；线上验收 `py devtools\t_ops_live.py`、`py devtools\t_migrate.py`。
+- **部署护栏**：`push_sampling.py` 会先比对本机 `ops/index.html` 和线上内联页面的长度，本机明显更短就拒绝部署（`--force` 可越过）。原因是踩过一次：用本地旧版 `ops/` 构建，把线上「财务照片 / 定时备份」那批功能整片覆盖回退了。**动 `ops/` 之前先确认本地是线上那一版**（可直接从 `GET /accounts/{acc}/workers/scripts/ecobox-ops` 的 multipart 里解出 `globalThis.__OPS_PAGE__` 和 Worker 源码）。
+- 上传走 Cloudflare API，跨境链路会偶发超时：`call()` 已有 300s + 3 次重试，且页面/`version.txt` 排在最前面先传。
+
+## 换地址 / 换手机：数据搬家（2026-11）
+
+- 两个源不共享 IndexedDB，**没有任何自动同步**；只能「旧地址导出 JSON → 新地址导入」。
+- 路径：旧地址「设置 → 📤 导出完整备份」→ 新地址「设置 → 📥 从备份文件恢复（JSON）」（或记录页空库时那条「📥 从备份文件搬数据」）。
+- `applyBackup()`：按 `sample_id` 去重（字符串比较），本机已同步的整条覆盖、本机未同步的保留但可补照片、照片 base64 → `Blob` 原样存回 IDB、`trips` 按 `t0`（缺失时 `id:` 前缀）去重；重复导入幂等。
+- 测试：`py devtools\t_migrate.py`（空库入口 / 新增 2 / 照片字节一致 / 行程 / 二次导入不重复 / 刷新后照片仍在 / 历史页能渲染）。
+- 若以后要「一键自动搬」，需要旧地址那版页面也带导出钩子（跨源 `postMessage` 或 `?export=1` 自动下载），**改完必须能推到 GitHub Pages 才生效**。
 
 ## 数据模型不变式（用户反复强调，不许再动摇）
 

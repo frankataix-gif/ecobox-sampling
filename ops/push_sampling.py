@@ -12,7 +12,10 @@
 import io
 import json
 import os
+import re
+import socket
 import sys
+import time
 import urllib.error
 import urllib.request
 import uuid
@@ -46,7 +49,7 @@ TYPES = {
 }
 
 
-def call(method, path, body=None, raw=None, ctype=None):
+def call(method, path, body=None, raw=None, ctype=None, timeout=300, tries=3):
     headers = {"Authorization": "Bearer " + TOKEN}
     data = None
     if raw is not None:
@@ -56,12 +59,18 @@ def call(method, path, body=None, raw=None, ctype=None):
         data = json.dumps(body).encode()
         headers["content-type"] = "application/json"
     req = urllib.request.Request(API + path, data=data, method=method, headers=headers)
-    try:
-        with urllib.request.urlopen(req, timeout=120) as r:
-            txt = r.read().decode("utf-8", "replace")
-            return json.loads(txt) if txt.strip().startswith("{") else {"raw": txt}
-    except urllib.error.HTTPError as e:
-        raise SystemExit("HTTP %s %s %s\n%s" % (e.code, method, path, e.read().decode("utf-8", "replace")[:500]))
+    for attempt in range(tries):
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                txt = r.read().decode("utf-8", "replace")
+                return json.loads(txt) if txt.strip().startswith("{") else {"raw": txt}
+        except urllib.error.HTTPError as e:
+            raise SystemExit("HTTP %s %s %s\n%s" % (e.code, method, path, e.read().decode("utf-8", "replace")[:500]))
+        except (socket.timeout, TimeoutError, urllib.error.URLError) as e:
+            if attempt == tries - 1:
+                raise SystemExit("网络超时：%s %s（%s）" % (method, path, e))
+            print("  … 超时重试 %d/%d：%s" % (attempt + 1, tries - 1, path[-60:]))
+            time.sleep(2 * (attempt + 1))
 
 
 def account_id():
@@ -83,7 +92,9 @@ def collect():
                 p = os.path.join(dirpath, n)
                 rel = os.path.relpath(p, ROOT).replace("\\", "/")
                 out.append((rel, p))
-    return sorted(out)
+    first = ("sampling_helper.html", "sampling_history.html", "sampling_sw.js",
+             "version.txt", "manifest.json")
+    return sorted(out, key=lambda f: (first.index(f[0]) if f[0] in first else len(first), f[0]))
 
 
 def upload(acc, files):
@@ -104,6 +115,27 @@ def build():
     sys.path.insert(0, OPS)
     import build as b
     b.main()
+
+
+def check_not_regressing(acc):
+    """本地页面明显比线上短，就要求显式 --force（踩过一次坑：旧 ops 页面覆盖了新功能）。"""
+    if "--force" in sys.argv:
+        return
+    try:
+        req = urllib.request.Request(
+            "%s/accounts/%s/workers/scripts/%s" % (API, acc, WORKER),
+            headers={"Authorization": "Bearer " + TOKEN})
+        with urllib.request.urlopen(req, timeout=120) as r:
+            blob = r.read().decode("utf-8", "replace")
+    except (urllib.error.HTTPError, urllib.error.URLError):
+        return
+    m = re.search(r'globalThis\.__OPS_PAGE__ = "(.*?)";\n', blob, re.S)
+    live_len = len(json.loads('"' + m.group(1) + '"')) if m else 0
+    local_len = len(io.open(os.path.join(OPS, "index.html"), encoding="utf-8").read())
+    print("页面长度：本地 %d / 线上 %d" % (local_len, live_len))
+    if live_len and local_len < live_len * 0.95:
+        raise SystemExit("本地 ops 页面比线上短 %.0f%%，可能基于旧版；确认无误再加 --force"
+                         % ((1 - local_len / live_len) * 100))
 
 
 def deploy(acc):
@@ -173,6 +205,7 @@ def main():
         print("上传 %d 个文件到 R2 %s/%s" % (len(files), BUCKET, PREFIX))
         upload(acc, files)
     if not files_only:
+        check_not_regressing(acc)
         build()
         deploy(acc)
     if "--no-verify" not in sys.argv:

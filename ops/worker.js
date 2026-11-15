@@ -1,11 +1,50 @@
+globalThis.__LIC_PAGE__ = "<!DOCTYPE html>\n<html lang=\"zh-CN\" translate=\"no\">\n<head>\n<meta charset=\"UTF-8\">\n<meta name=\"google\" content=\"notranslate\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0, user-scalable=no\">\n<title>矿证 · 矿权申请助手 | ECOBOX</title>\n<meta name=\"theme-color\" content=\"#2563eb\">\n<style>\n  :root {\n    --primary:#2563eb; --primary-dark:#1d4ed8; --primary-light:#eff6ff;\n    --success:#16a34a; --warning:#f59e0b; --danger:#dc2626;\n    --gray:#6b7280; --light:#f3f4f6; --border:#e5e7eb;\n    --card:#ffffff; --text:#1f2937; --muted:#64748b;\n  }\n  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}\n  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif;\n    background:var(--light);color:var(--text);line-height:1.55;font-size:15px}\n  .header{display:flex;align-items:center;gap:8px;background:linear-gradient(135deg,var(--primary),var(--primary-dark));color:#fff;\n    padding:12px 16px;position:sticky;top:0;z-index:101;display:flex;align-items:center;gap:10px;\n    box-shadow:0 2px 8px rgba(0,0,0,.1)}\n  .header h1{font-size:1.05rem;font-weight:700;flex:1}\n  .syncdot{width:10px;height:10px;border-radius:50%;background:#4ade80;flex:0 0 10px}\n  .syncdot.off{background:#f87171}.syncdot.busy{background:#fbbf24;animation:bl 1s infinite}\n  @keyframes bl{50%{opacity:.3}}\n  .appsel{background:#fff;padding:10px 14px;border-bottom:1px solid var(--border);\n    display:flex;align-items:center;gap:8px;overflow-x:auto}\n  .appsel select{flex:1;min-width:0;padding:8px;border:1px solid var(--border);border-radius:8px;font-size:14px;background:#fff}\n  .licbadge{font-size:12px;font-weight:700;color:#fff;background:var(--primary);border-radius:6px;padding:2px 8px;white-space:nowrap}\n  main{padding:12px;padding-bottom:84px;max-width:760px;margin:0 auto}\n  .card{background:var(--card);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:0 1px 3px rgba(0,0,0,.08)}\n  .card h2{font-size:1rem;margin-bottom:8px}\n  .card h3{font-size:.9rem;color:var(--muted);margin:12px 0 6px}\n  .muted{color:var(--muted);font-size:13px}\n  .row{display:flex;gap:8px;align-items:center}\n  .row>*{min-width:0}\n  input,select,textarea{width:100%;padding:9px 10px;border:1px solid var(--border);border-radius:8px;font-size:14px;background:#fff;color:var(--text);font-family:inherit}\n  textarea{min-height:90px;resize:vertical}\n  label{display:block;font-size:12px;color:var(--muted);margin:8px 0 3px}\n  .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;\n    padding:9px 14px;border:none;border-radius:8px;font-size:14px;cursor:pointer;\n    background:var(--primary);color:#fff;min-height:40px;white-space:nowrap}\n  .btn:active{opacity:.85}\n  .btn.ghost{background:#fff;color:var(--primary);border:1px solid var(--primary)}\n  .btn.sm{padding:6px 10px;font-size:13px;min-height:34px}\n  .btn.gray{background:var(--gray)}\n  .btn.green{background:var(--success)}\n  .btn.warn{background:var(--warning)}\n  .btn.danger{background:var(--danger)}\n  .btnrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}\n  /* 文档行 */\n  .doc{display:flex;align-items:flex-start;gap:10px;padding:11px 0;border-bottom:1px solid var(--border)}\n  .doc:last-child{border-bottom:none}\n  .doc-body{flex:1;min-width:0}\n  .doc-name{font-size:14px;font-weight:600}\n  .doc-cn{font-size:12px;color:var(--muted)}\n  .doc-meta{font-size:12px;color:var(--muted);margin-top:3px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}\n  .doc-meta a{color:var(--primary)}\n  .doc-meta label{color:var(--primary);cursor:pointer}\n  label.chip{cursor:pointer;display:inline-block}\n  .chip{flex:0 0 auto;min-width:58px;text-align:center;font-size:12px;font-weight:700;\n    border-radius:14px;padding:5px 10px;border:none;cursor:pointer}\n  .chip.s0{background:#f3f4f6;color:var(--gray)}\n  .chip.s1{background:#fef3c7;color:#92400e}\n  .chip.s2{background:#dcfce7;color:#166534}\n  .chip.s3{background:#fee2e2;color:#991b1b}\n  .doc input[type=date]{width:auto;padding:4px 6px;font-size:12px}\n  .doc input.note{width:130px;padding:4px 6px;font-size:12px}\n  /* 进度条 */\n  .pbar{height:8px;background:var(--border);border-radius:4px;overflow:hidden;margin-top:8px}\n  .pfill{height:100%;background:var(--success);width:0;transition:width .3s}\n  /* tabs */\n  .tabs{background:#fff;border-top:1px solid var(--border);position:fixed;bottom:0;left:0;right:0;z-index:100;\n    padding-bottom:env(safe-area-inset-bottom,0)}\n  .tabs-inner{display:flex;padding:6px 4px}\n  .tab{flex:1;padding:9px 2px;border:none;background:transparent;font-size:.85rem;color:var(--gray);\n    cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;border-radius:10px}\n  .tab .ti{font-size:1.1rem}\n  .tab.active{color:var(--primary);font-weight:700;background:var(--primary-light)}\n  .pane{display:none}.pane.active{display:block}\n  /* 人员列表 */\n  .person{display:flex;gap:6px;align-items:center;padding:7px 0;border-bottom:1px dashed var(--border);flex-wrap:wrap}\n  .person input{flex:1;min-width:80px;padding:6px 8px;font-size:13px}\n  .person .pct{max-width:64px}\n  .person .del{flex:0 0 auto;background:none;border:none;color:var(--danger);font-size:18px;cursor:pointer;padding:4px}\n  /* 审查 */\n  .chk{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid var(--border);align-items:flex-start}\n  .chk:last-child{border-bottom:none}\n  .chk-ic{flex:0 0 22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;\n    color:#fff;font-size:13px;font-weight:700;margin-top:1px}\n  .chk-ic.ok{background:var(--success)}.chk-ic.warn{background:var(--warning)}.chk-ic.fail{background:var(--danger)}.chk-ic.na{background:var(--gray)}\n  .chk-t{font-size:14px;font-weight:600}\n  .chk-d{font-size:12.5px;color:var(--muted)}\n  .verdict{padding:12px;border-radius:10px;font-weight:700;text-align:center;margin-top:10px}\n  .verdict.ok{background:#dcfce7;color:#166534}\n  .verdict.warn{background:#fef3c7;color:#92400e}\n  .verdict.fail{background:#fee2e2;color:#991b1b}\n  /* 坐标 */\n  .coord{display:flex;gap:6px;align-items:center;margin-bottom:6px}\n  .coord input{flex:1;padding:7px 8px;font-size:13px;font-family:ui-monospace,Consolas,monospace}\n  .coord .del{flex:0 0 auto;background:none;border:none;color:var(--danger);font-size:17px;cursor:pointer;padding:4px}\n  .coord .bad{flex:0 0 auto;color:var(--danger);font-size:11px}\n  .stat-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:8px}\n  .stat{background:var(--light);border-radius:8px;padding:8px 10px}\n  .stat .v{font-size:17px;font-weight:700}\n  .stat .k{font-size:11.5px;color:var(--muted)}\n  .empty{text-align:center;color:var(--muted);padding:40px 0;font-size:14px}\n  .modal{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:200;display:none;\n    align-items:flex-end;justify-content:center}\n  .modal.show{display:flex}\n  .sheet{background:#fff;border-radius:14px 14px 0 0;width:100%;max-width:560px;padding:18px;max-height:86vh;overflow-y:auto}\n  .sheet h3{font-size:1rem;margin-bottom:10px}\n  .toast{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);background:#111827;color:#fff;\n    padding:9px 18px;border-radius:20px;font-size:13px;z-index:300;display:none;white-space:nowrap}\n  .banner{background:#fef3c7;color:#92400e;font-size:12.5px;padding:7px 14px;border-bottom:1px solid #fde68a;display:none}\n  .banner.show{display:block}\n  .tipbox{background:var(--primary-light);border-radius:8px;padding:9px 12px;font-size:12.5px;color:#1e40af;margin-bottom:10px}\n  .viewer{position:fixed;inset:0;background:#fff;z-index:400;display:none;flex-direction:column}\n  .viewer.show{display:flex}\n  .viewer-hd{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--border);flex:0 0 auto}\n  .viewer-hd .vtitle{flex:1;font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}\n  .viewer-bd{flex:1;overflow-y:auto;padding:10px;background:#525659}\n  .viewer-bd canvas{display:block;width:100%;max-width:900px;margin:0 auto 12px;box-shadow:0 1px 4px rgba(0,0,0,.4)}\n  .viewer-bd img{display:block;max-width:100%;margin:0 auto}\n  /* 统一交互态 */\n  .btn:hover{filter:brightness(1.07)}\n  .btn:disabled{opacity:.55;cursor:default}\n  .doc{transition:background .15s}\n  .doc:hover{background:#fafbfc}\n  .stat{transition:box-shadow .15s}\n  .stat:hover{box-shadow:0 2px 8px rgba(0,0,0,.08)}\n  /* 文档行动作链接 → 小药丸按钮（点得准、看得清） */\n  .doc-meta a,.doc-meta label{color:var(--primary);text-decoration:none;display:inline-block;\n    padding:2px 9px;border-radius:7px;background:var(--primary-light);font-weight:600;line-height:1.7}\n  .doc-meta a:hover,.doc-meta label:hover{background:#dbeafe}\n  .doc-meta a.red{color:var(--danger);background:#fee2e2}\n  .doc-meta a.red:hover{background:#fecaca}\n  .doc-meta a.green{color:var(--success);background:#dcfce7}\n  .doc-meta a.green:hover{background:#bbf7d0}\n  /* 文档分组标题 */\n  .grp{font-size:11.5px;font-weight:700;color:var(--muted);letter-spacing:.05em;\n    margin:14px 0 0;padding:8px 0 2px;border-top:1px solid var(--border)}\n  .grp:first-child{margin-top:0;border-top:none;padding-top:0}\n  /* 通用删除/更多按钮（原生按钮样式收不住） */\n  .del{flex:0 0 auto;background:none;border:none;color:var(--danger);font-size:17px;cursor:pointer;padding:4px 6px}\n  /* 证型标签 */\n  .ltag{display:inline-block;font-size:12px;font-weight:700;padding:2px 9px;border-radius:7px;color:#fff}\n  .ltag.lel{background:var(--primary)}\n  .ltag.sel{background:var(--success)}\n  .ltag.amr{background:var(--warning)}\n\n.hback{color:#fff;opacity:.9;text-decoration:none;font-size:14px;padding:4px 8px;border:1px solid rgba(255,255,255,.45);border-radius:8px;margin-right:2px}\n.hback:hover{opacity:1;background:rgba(255,255,255,.12)}\n</style>\n</head>\n<body>\n<div class=\"header\">\n  <a href=\"/\" class=\"hback\" title=\"回到 ECOBOX 工作台\">‹ 工作台</a>\n  <h1>矿权申请助手</h1>\n  <span class=\"syncdot\" id=\"syncdot\" title=\"同步状态\"></span>\n</div>\n<div class=\"banner\" id=\"offlineBanner\">离线模式：数据只存在本机，联网后点右上角同步</div>\n<div class=\"appsel\">\n  <select id=\"appSel\" onchange=\"onAppSel()\"></select>\n  <span class=\"licbadge\" id=\"licBadge\">—</span>\n  <button class=\"btn sm\" onclick=\"newApp()\">＋申请</button>\n</div>\n\n<main>\n<!-- ============ 清单 ============ -->\n<div class=\"pane active\" id=\"p-docs\">\n  <div class=\"card\" id=\"appListCard\"><div class=\"row\"><h2 style=\"flex:1\">申请列表</h2>\n    <button class=\"btn sm\" onclick=\"newApp()\">＋申请</button></div>\n    <div id=\"appList\"></div></div>\n  <div id=\"appDetailWrap\">\n  <div class=\"card\" id=\"appSum\"></div>\n  <div class=\"card\">\n    <div class=\"row\"><h2 style=\"flex:1\">材料清单</h2><span class=\"muted\" id=\"progTxt\">0/0</span></div>\n    <div class=\"pbar\"><div class=\"pfill\" id=\"pfill\"></div></div>\n    <div class=\"btnrow\" style=\"margin-top:10px\">\n      <button class=\"btn sm\" id=\"genAllBtn\" onclick=\"genAllDocs()\">AI 生成全部支持性文件</button>\n      <button class=\"btn sm green\" onclick=\"exportPackage()\">导出递交包 ZIP</button></div>\n    <div id=\"docList\"></div>\n  </div>\n  <div class=\"card\">\n    <h2>跟进记录（递交 / 部里反馈 / 补充材料 / 状态变更）</h2>\n    <div id=\"tlList\"></div>\n    <div class=\"row\" style=\"margin-top:8px\">\n      <select id=\"tlType\" style=\"max-width:140px\">\n        <option>递交</option><option>缴费</option><option>部里反馈</option><option>补充材料要求</option>\n        <option>已提交补充材料</option><option>获批</option><option>被拒</option><option>放弃</option><option>备注</option>\n      </select>\n      <input id=\"tlNote\" placeholder=\"记录内容，例：MRC 要求补充 PACRA 最新打印件\" style=\"flex:1\">\n      <button class=\"btn sm\" onclick=\"addTl()\">记一笔</button>\n    </div>\n  </div>\n  </div>\n</div>\n\n<!-- ============ 公司 ============ -->\n<div class=\"pane\" id=\"p-co\">\n  <div class=\"card\">\n    <div id=\"coForm\"></div>\n  </div>\n</div>\n\n<!-- ============ 区域 ============ -->\n<div class=\"pane\" id=\"p-area\">\n  <div class=\"card\" id=\"areaCard\"></div>\n  <div class=\"card\">\n    <h2>坐标点（GCS_Arc1950）</h2>\n    <div class=\"muted\" style=\"margin-bottom:8px\">格式：<code>13°24'36\"S</code> 或 <code>-13.410000</code>；经纬度按秒须能被 6 整除；形状不得跨越地籍网格线。</div>\n    <div id=\"coordList\"></div>\n    <div class=\"btnrow\">\n      <button class=\"btn sm ghost\" onclick=\"addCoord()\">＋角点</button>\n      <button class=\"btn sm ghost\" onclick=\"pasteCoords()\">批量粘贴</button>\n    </div>\n  </div>\n  <div class=\"card\">\n    <h2>面积核算</h2>\n    <div class=\"stat-grid\" id=\"areaStats\"></div>\n    <label>实际申请地籍单位数（如为非矩形按网格数手填）</label>\n    <input id=\"unitsInput\" type=\"number\" min=\"0\" oninput=\"onUnits()\">\n  </div>\n</div>\n\n<!-- ============ 审查 ============ -->\n<div class=\"pane\" id=\"p-review\">\n  <div class=\"card\">\n    <div class=\"row\"><h2 style=\"flex:1\">递交前审查</h2><button class=\"btn sm\" onclick=\"runReview()\">运行检查</button></div>\n    <div id=\"reviewList\"><div class=\"empty\">点「运行检查」生成审查结果</div></div>\n    <div id=\"verdict\"></div>\n  </div>\n</div>\n\n<!-- ============ 编写 ============ -->\n<div class=\"pane\" id=\"p-write\">\n  <div class=\"card\">\n    <h2>支持性文件编写</h2>\n    <label>选择文件</label>\n    <select id=\"genSel\" onchange=\"renderGen()\"></select>\n    <div id=\"genParams\"></div>\n    <div class=\"btnrow\">\n      <button class=\"btn sm ghost\" onclick=\"genFromTemplate()\">模板生成</button>\n      <button class=\"btn sm\" id=\"aiBtn\" onclick=\"genFromAI()\">AI 编写</button>\n    </div>\n  </div>\n  <div class=\"card\">\n    <div class=\"row\"><h2 style=\"flex:1\">文稿</h2><span class=\"muted\" id=\"genVia\"></span></div>\n    <textarea id=\"genOut\" style=\"min-height:280px;font-family:ui-monospace,Consolas,monospace;font-size:13px\"></textarea>\n    <div class=\"btnrow\">\n      <button class=\"btn sm green\" onclick=\"saveDraft()\">存入申请</button>\n      <button class=\"btn sm ghost\" onclick=\"copyDraft()\">复制</button>\n      <button class=\"btn sm\" onclick=\"printDraft()\">导出 PDF</button>\n      <button class=\"btn sm green\" id=\"progPdfBtn\" onclick=\"genDocPdf($('genSel').value)\" style=\"display:none\">📄 正式版 PDF</button>\n      <button class=\"btn sm gray\" onclick=\"exportDoc()\">.doc</button>\n    </div>\n  </div>\n</div>\n</main>\n\n<div class=\"tabs\"><div class=\"tabs-inner\">\n  <button class=\"tab active\" data-p=\"p-docs\" onclick=\"go(this)\"><span class=\"ti\">📋</span>清单</button>\n  <button class=\"tab\" data-p=\"p-co\" onclick=\"go(this)\"><span class=\"ti\">🏢</span>公司</button>\n  <button class=\"tab\" data-p=\"p-area\" onclick=\"go(this)\"><span class=\"ti\">📐</span>区域</button>\n  <button class=\"tab\" data-p=\"p-review\" onclick=\"go(this)\"><span class=\"ti\">✅</span>审查</button>\n  <button class=\"tab\" data-p=\"p-write\" onclick=\"go(this)\"><span class=\"ti\">✍️</span>编写</button>\n</div></div>\n\n<div class=\"modal\" id=\"modal\"><div class=\"sheet\" id=\"sheet\"></div></div>\n<div class=\"viewer\" id=\"viewer\">\n  <div class=\"viewer-hd\"><div class=\"vtitle\" id=\"vtitle\"></div>\n    <a class=\"btn sm ghost\" id=\"vdl\" target=\"_blank\">下载</a>\n    <button class=\"btn sm gray\" onclick=\"closeViewer()\">✕ 关闭</button></div>\n  <div class=\"viewer-bd\" id=\"viewerBd\"></div>\n</div>\n<div class=\"toast\" id=\"toast\"></div>\n<input type=\"file\" id=\"filePick\" style=\"display:none\" accept=\".pdf,.jpg,.jpeg,.png,.doc,.docx,.zip,.xlsx,.csv\">\n\n<script>\n/* ================= 常量 ================= */\n// 部署后经门户访问 = 同源调用（中国团队走 mine.ecoboxmine.com，非洲团队走 workers.dev）；\n// 本地 file:// 打开时回退到绝对地址\nconst API = location.origin + '/lic';\nconst DATA_PATH = 'data/license_apps.json';\nconst UNIT_HA = 3.34;\n\nconst LIC = {\n  LEL: { name:'大型勘探证', en:'Large Scale Exploration Licence', minU:301, maxU:59880, fee:3000, valid:'4 年' },\n  SEL: { name:'小型勘探证', en:'Small Scale Exploration Licence', minU:3,   maxU:300,   fee:900,  valid:'4 年' },\n  AMR: { name:'手工采矿权', en:'Artisanal Mining Right',          minU:1,   maxU:2,     fee:900,  valid:'2 年' },\n};\n\n// [key, portal英文名, 中文说明, 类别A/B/C, 需有效期, 可编写key]\nconst DOC_DEFS = {\n  LEL: [\n    ['inc',  'Certificate of Incorporation', 'PACRA 公司注册证', 'A'],\n    ['cap',  'Certificate of Share Capital', '股本证书', 'A'],\n    ['art',  'Articles of Association', '公司章程', 'A'],\n    ['idsh', 'Identity of Directors and Shareholders', '董事及股东身份证明（NRC/护照）', 'A'],\n    ['pacra','PACRA Print Out OR Form 2 or 3', 'PACRA 登记打印件 / Form 2/3', 'A'],\n    ['tax',  'Valid Tax Clearance Certificate', 'ZRA 税务清关证', 'A', 1],\n    ['form', 'Duly Filled in Application Form', '签署版申请表 Form I', 'A'],\n    ['prog', 'Proposed Programme of Exploration Operations', '勘探工作计划（含投资承诺额）', 'B', 0, 'prog'],\n    ['env',  'Environmental Management / Commitment Plan', '环境管理/承诺计划', 'B', 0, 'env'],\n    ['emp',  'Proposals for Employment and Training of Citizens of Zambia', '公民雇用与培训方案', 'B', 0, 'emp'],\n    ['local','Proposals for Promotion of Local Business Development', '本地商业促进方案', 'B', 0, 'local'],\n    ['add',  'Additional Portal Document', '补充文件（可选）', 'C'],\n  ],\n  SEL: [\n    ['inc',  'Certificate of Incorporation', 'PACRA 公司注册证', 'A'],\n    ['cap',  'Certificate of Share Capital', '股本证书', 'A'],\n    ['art',  'Articles of Association', '公司章程', 'A'],\n    ['idsh', 'Identity of Directors and Shareholders', '董事及股东身份证明（含赞方股东 NRC）', 'A'],\n    ['pacra','PACRA Print Out OR Form 2 or 3', 'PACRA 登记打印件 / Form 2/3', 'A'],\n    ['tax',  'Valid Tax Clearance Certificate', 'ZRA 税务清关证', 'A', 1],\n    ['form', 'Duly Filled in Application Form', '签署版申请表 Form I', 'A'],\n    ['prog', 'Proposed Programme of Exploration Operations', '勘探工作计划（含投资承诺额）', 'B', 0, 'prog'],\n    ['env',  'Environmental Management / Commitment Plan', '环境管理/承诺计划', 'B', 0, 'env'],\n    ['emp',  'Proposals for Employment and Training of Citizens of Zambia', '公民雇用与培训方案', 'B', 0, 'emp'],\n    ['local','Proposals for Promotion of Local Business Development', '本地商业促进方案', 'B', 0, 'local'],\n    ['add',  'Additional Portal Document', '补充文件（可选）', 'C'],\n  ],\n  AMR: [\n    ['idapp','Identity of Applicant', '申请人身份证明（公民 NRC / 合作社文件）', 'A'],\n    ['form', 'Duly Filled in Application Form', '签署版申请表', 'A'],\n    ['tax',  'Valid Tax Clearance Certificate', '税务清关证', 'A', 1],\n    ['progm','Proposed Programme of Mining Operations', '采矿作业计划', 'B', 0, 'progm'],\n    ['env',  'Environmental Commitment Plan', '环境承诺计划', 'B', 0, 'env'],\n    ['emp',  'Proposals for Employment and Training of Citizens of Zambia', '公民雇用与培训方案', 'B', 0, 'emp'],\n    ['local','Proposals for Promotion of Local Business Development', '本地商业促进方案', 'B', 0, 'local'],\n    ['any',  'Any Further Information Which the Director of Mining Cadastre May Require', '兜底补充材料', 'B'],\n    ['byl',  'Cooperative Bylaws', '合作社章程（仅合作社需要）', 'C'],\n    ['coop', 'Cooperative Registration Certificate', '合作社注册证（仅合作社需要）', 'C'],\n    ['pacra','PACRA Print Out OR Form 2 or 3', 'PACRA 登记件（可选）', 'C'],\n    ['add',  'Additional Portal Document', '补充文件（可选）', 'C'],\n  ],\n};\nconst ST_TXT = ['缺','已收','已核','问题'];\n\n// 个人档案（AMR 手工证申请人）：证件文件清单\nconst PERSON_DOCS = [\n  ['idapp','National Registration Card / Passport','身份证件（NRC 或护照）',0],\n  ['tax',  'Valid Tax Clearance Certificate','税务清关证',1],\n];\n// 公司级基础文件：传一次，名下所有申请自动引用（等同门户\"灰色=账户级文件\"）\nconst CO_DOCS = [\n  ['inc',  'Certificate of Incorporation', '公司注册证', 0],\n  ['cap',  'Certificate of Share Capital', '股本证书', 0],\n  ['art',  'Articles of Association', '公司章程', 0],\n  ['idsh', 'Identity of Directors and Shareholders', '董事及股东身份证明', 0],\n  ['tax',  'Valid Tax Clearance Certificate', '税务清关证', 1],\n  ['pacra','PACRA Print Out / Form 2 or 3', 'PACRA 登记打印件（股东解析源）', 0],\n];\n// 放射性矿种：小规模/手工不可申请\nconst RADIO_RE = /uranium|thorium|radioactive|铀|钍|放射/i;\n\n/* ================= 状态 ================= */\nlet S = { v:1, companies:[], apps:[], updatedAt:'' };\nlet curAppId = null, curCoId = null, uploadDocKey = null;\n\nfunction loadLocal(){\n  try { const s = JSON.parse(localStorage.getItem('license_helper') || 'null'); if (s && s.apps) S = s; } catch(e){}\n}\nfunction persist(){ S.updatedAt = new Date().toISOString(); localStorage.setItem('license_helper', JSON.stringify(S)); scheduleSync(); }\nloadLocal();\n\nfunction curApp(){ return S.apps.find(a => a.id === curAppId) || null; }\nfunction curCo(){ return S.companies.find(c => c.id === curCoId) || null; }\nfunction appCo(a){ return S.companies.find(c => c.id === (a||curApp())?.companyId) || null; }\n\n/* ================= 同步（Worker → GitHub data/） ================= */\nlet syncTimer = null, online = navigator.onLine;\nfunction scheduleSync(){\n  clearTimeout(syncTimer);\n  syncTimer = setTimeout(syncPush, 1500);\n}\nfunction setDot(st){ const d = document.getElementById('syncdot'); d.className = 'syncdot' + (st==='off'?' off':st==='busy'?' busy':''); }\nasync function api(body){\n  const r = await fetch(API + '/', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) });\n  return await r.json();\n}\nasync function syncPush(){\n  if (!navigator.onLine) { setDot('off'); document.getElementById('offlineBanner').classList.add('show'); return; }\n  setDot('busy');\n  try {\n    const res = await api({ action:'save', path:DATA_PATH, content: JSON.stringify(S), message:'license apps update' });\n    setDot(res && res.ok ? '' : 'off');\n    document.getElementById('offlineBanner').classList.toggle('show', !(res && res.ok));\n  } catch(e){ setDot('off'); document.getElementById('offlineBanner').classList.add('show'); }\n}\nasync function syncPull(){\n  if (!navigator.onLine) { setDot('off'); return; }\n  setDot('busy');\n  try {\n    const res = await api({ action:'read', path:DATA_PATH });\n    if (res && res.content) {\n      const remote = JSON.parse(res.content);\n      if (remote && remote.apps && (remote.updatedAt || '') > (S.updatedAt || '')) {\n        S = remote; persist0(); renderAll(); toast('已从云端拉取最新数据');\n      }\n    }\n    setDot('');\n  } catch(e){ setDot('off'); }\n}\nfunction persist0(){ localStorage.setItem('license_helper', JSON.stringify(S)); }\nwindow.addEventListener('online', ()=>{ document.getElementById('offlineBanner').classList.remove('show'); syncPull(); });\nwindow.addEventListener('offline', ()=>{ setDot('off'); document.getElementById('offlineBanner').classList.add('show'); });\n\n/* ================= 工具 ================= */\nconst $ = id => document.getElementById(id);\nconst esc = s => String(s||'').replace(/[&<>\"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;'}[c]));\nfunction uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,6); }\nfunction toast(t){ const el=$('toast'); el.textContent=t; el.style.display='block'; clearTimeout(el._t); el._t=setTimeout(()=>el.style.display='none',2200); }\nfunction openSheet(html){ $('sheet').innerHTML=html; $('modal').classList.add('show'); }\nfunction closeSheet(){ $('modal').classList.remove('show'); }\n$('modal').addEventListener('click', e=>{ if(e.target===$('modal')) closeSheet(); });\n\nfunction saveUI(){ try{ localStorage.setItem('lh_ui', JSON.stringify({pane:document.querySelector('.tab.active').dataset.p, app:curAppId, co:curCoId})); }catch(e){} }\nfunction go(btn){\n  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));\n  document.querySelectorAll('.pane').forEach(p=>p.classList.remove('active'));\n  btn.classList.add('active'); $(btn.dataset.p).classList.add('active');\n  // 公司页是纯资料库，不显示申请选择器\n  document.querySelector('.appsel').style.display = (btn.dataset.p==='p-co'||btn.dataset.p==='p-docs') ? 'none' : '';\n  saveUI(); renderAll();\n}\n\n/* ================= 申请（矿证）管理 ================= */\nfunction newApp(){\n  window._naLoc='';\n  openSheet(`<h3>新建申请</h3>\n    <label>粘贴地块信息（地区/面积/矿种等，粘贴后自动填入下方字段）</label>\n    <textarea id=\"naPaste\" style=\"min-height:80px\" placeholder=\"例：\\n地区：Central, Serenje; Northern, Mpika\\n产区面积：62.20 km²\\n矿种：Copper\" oninput=\"autoFillApp(this.value)\"></textarea>\n    <label>证型</label>\n    <select id=\"naType\">${Object.keys(LIC).map(k=>`<option value=\"${k}\">${LIC[k].name} ${LIC[k].en}</option>`).join('')}</select>\n\n    <label>申请主体</label>\n    <select id=\"naCo\">${S.companies.map(c=>`<option value=\"${c.id}\">${esc(c.name)}${c.kind==='person'?'（个人）':''}</option>`).join('')}<option value=\"_new\">（新建公司档案…）</option><option value=\"person\">公民个人（未建档）</option><option value=\"coop\">合作社</option></select>\n    <label>矿种 Commodity</label><input id=\"naCom\" value=\"Copper\" placeholder=\"例：Copper; Tantalum\">\n    <div class=\"row\">\n      <div style=\"flex:1\"><label>省份 Province</label><input id=\"naProv\" placeholder=\"例：Central\"></div>\n      <div style=\"flex:1\"><label>县/区 District</label><input id=\"naDist\" placeholder=\"例：Serenje\"></div>\n    </div>\n    <label>矿证面积 km²（≤10 自动选小型勘探证，>10 自动选大型）</label><input id=\"naKm2\" type=\"number\" step=\"0.01\" placeholder=\"例：62.20\" oninput=\"naKm2Type()\">\n\n    <div class=\"btnrow\"><button class=\"btn\" onclick=\"doNewApp()\">创建</button><button class=\"btn gray\" onclick=\"closeSheet()\">取消</button></div>`);\n}\n// 纯解析：从粘贴文本拆出结构化字段（不碰 DOM）\nfunction parseBriefFields(t){\n  const f={};\n  // 各字段值可能挤在一行里，截到下一个\"键名：\"为止\n  const CUT=/\\s*(?=(?:产区)?面积\\s*[:：]|矿种\\s*[:：]|commodity\\s*[:：]|mineral\\s*[:：]|原矿证|旧证|矿证号|licen[cs]e|酋长|chief\\s*[:：]|地块名|名称\\s*[:：]|name\\s*[:：]|证型|公司)/i;\n  const grab=(re)=>{ const m=t.match(re); return m?m[1].split(CUT)[0].trim():null; };\n  const loc=grab(/(?:地区|位置|location|area)\\s*[:：]\\s*([^\\n]+)/i);\n  if(loc){\n    f.locRaw=loc;\n    const provs=[],dists=[];\n    for(const p of loc.split(/[;；]/).map(s=>s.trim()).filter(Boolean)){\n      const m=p.match(/^([A-Za-z][A-Za-z .'-]+?)\\s*[,，]\\s*(.+)$/);\n      if(m){ provs.push(m[1].trim()); dists.push(m[2].trim()); } else provs.push(p);\n    }\n    f.province=[...new Set(provs)].join(', ');\n    if(dists.length) f.district=dists.join(', ');\n  }\n  const am=t.match(/(?:产区)?面积\\s*[:：]\\s*([\\d.,]+)\\s*(km²|km2|平方公里|平方千米|ha|公顷|hectare)/i);\n  if(am){ const v=parseFloat(am[1].replace(/,/g,'')); f.km2=/ha|公顷|hectare/i.test(am[2])?+(v/100).toFixed(2):v; }\n  const com=grab(/(?:矿种|commodity|mineral)\\s*[:：]\\s*([^\\n]+)/i); if(com) f.commodity=com;\n  const lic=t.match(/(?:原矿证|旧证|矿证号|licen[cs]e\\s*(?:no\\.?|number))\\s*[:：]?\\s*([\\w\\-\\/]+)/i); if(lic) f.prevLic=lic[1].trim();\n  const ch=grab(/(?:酋长|地主|chief)\\s*[:：]\\s*([^\\n]+)/i); if(ch) f.chief=ch;\n  const nm=grab(/(?:地块名|名称|name)\\s*[:：]\\s*([^\\n]+)/i); if(nm) f.label=nm;\n  return f;\n}\n// 面积规则：≤10 km² → 小型勘探证 SEL；>10 km² → 大型勘探证 LEL\nfunction typeForKm2(k){ return (k&&k<=10)?'SEL':'LEL'; }\nfunction naKm2Type(){ const k=parseFloat($('naKm2').value); if(k) $('naType').value=typeForKm2(k); }\n// 粘贴文本 → 自动拆解填进新建表单\nfunction autoFillApp(t){\n  const f=parseBriefFields(t);\n  const set=(id,v)=>{ if(v!=null&&v!==''){ const el=$(id); if(el) el.value=v; } };\n  if(f.locRaw) window._naLoc=f.locRaw;\n  set('naProv',f.province); set('naDist',f.district);\n  set('naKm2',f.km2); set('naCom',f.commodity); set('naPrev',f.prevLic); set('naChief',f.chief); set('naLabel',f.label);\n  if(f.km2) $('naType').value=typeForKm2(f.km2);\n}\nfunction doNewApp(){\n  const type=$('naType').value, coSel=$('naCo').value, com=$('naCom').value.trim();\n  const label=($('naLabel')?$('naLabel').value.trim():'')||$('naDist').value.trim()||$('naProv').value.trim()||LIC[type].name;\n  if (coSel==='_new'){ closeSheet(); newCo(()=>newApp()); return; }\n  const km2=parseFloat($('naKm2').value)||null;\n  const brief=($('naPaste')?$('naPaste').value:'').trim();\n  const selCo=S.companies.find(c=>c.id===coSel);\n  const isPerson=selCo&&selCo.kind==='person';\n  const app={ id:uid(), type, label, commodity:com, companyId:(coSel==='person'||coSel==='coop')?null:coSel,\n    brief,\n    applicantKind:(coSel==='person'?'person':coSel==='coop'?'coop':isPerson?'person':'company'), applicantName:isPerson?selCo.name:($('naApplicant')?$('naApplicant').value.trim():''),\n    area:{name:'',province:$('naProv').value.trim(),district:$('naDist').value.trim(),locRaw:window._naLoc||'',chief:'',\n      km2,units:km2?Math.round(km2/UNIT_HA):null,coords:[],datum:'GCS_Arc1950',prevLic:'',prevNote:'',desc:''},\n    params:{investUsd:'',years:'',staff:'',citizenPct:'',localNote:'',phases:''},\n    docs:{}, drafts:{}, status:'prep', timeline:[{t:new Date().toISOString().slice(0,10),type:'创建',note:'建立申请'}], createdAt:new Date().toISOString() };\n  (DOC_DEFS[type]||[]).forEach(d=>app.docs[d[0]]={status:0,fileName:'',mediaKey:'',expiry:'',note:''});\n  S.apps.push(app); curAppId=null; persist(); renderAll(); closeSheet(); toast('已创建，点列表进入该申请');\n}\nfunction onAppSel(){ curAppId=$('appSel').value; persist0(); renderAll(); }\n// 申请行 ⋯ → 操作单：修改信息 / 删除申请\nfunction appMenu(id){\n  const a=S.apps.find(x=>x.id===id); if(!a) return;\n  openSheet(`<h3>${esc(a.label)}</h3>\n    <div class=\"btnrow\" style=\"flex-direction:column;align-items:stretch\">\n      <button class=\"btn\" onclick=\"closeSheet();editApp('${a.id}')\">✏️ 修改信息</button>\n      <button class=\"btn gray\" onclick=\"closeSheet()\">取消</button>\n      <button class=\"btn danger\" onclick=\"closeSheet();delApp('${a.id}')\">🗑 删除申请</button>\n    </div>`);\n}\nfunction editApp(id){\n  const a=S.apps.find(x=>x.id===id); if(!a) return;\n  openSheet(`<h3>修改申请</h3>\n    <label>名称</label><input id=\"eaLabel\" value=\"${esc(a.label)}\">\n    <label>申请主体</label><select id=\"eaCo\">${S.companies.map(c=>`<option value=\"${c.id}\" ${a.companyId===c.id?'selected':''}>${esc(c.name)}${c.kind==='person'?'（个人）':''}</option>`).join('')}\n      <option value=\"person\" ${a.applicantKind==='person'&&!a.companyId?'selected':''}>公民个人（未建档）</option>\n      <option value=\"coop\" ${a.applicantKind==='coop'&&!a.companyId?'selected':''}>合作社</option></select>\n    <label>证型</label><select id=\"eaType\">${Object.keys(LIC).map(k=>`<option value=\"${k}\" ${a.type===k?'selected':''}>${LIC[k].name} ${LIC[k].en}</option>`).join('')}</select>\n    <label>矿种</label><input id=\"eaCom\" value=\"${esc(a.commodity||'')}\">\n    <label>地理位置（显示原文）</label><input id=\"eaLoc\" value=\"${esc(a.area.locRaw||'')}\" placeholder=\"Central, Serenje; Northern, Mpika\">\n    <div class=\"row\"><div style=\"flex:1\"><label>省份</label><input id=\"eaProv\" value=\"${esc(a.area.province||'')}\"></div>\n    <div style=\"flex:1\"><label>县/区</label><input id=\"eaDist\" value=\"${esc(a.area.district||'')}\"></div></div>\n    <label>面积 km²（≤10 → 小型勘探证，>10 → 大型）</label><input id=\"eaKm2\" type=\"number\" step=\"0.01\" value=\"${a.area.km2||''}\" oninput=\"const k=parseFloat(this.value);if(k)$('eaType').value=typeForKm2(k)\">\n    <div class=\"btnrow\"><button class=\"btn\" onclick=\"saveAppEdit('${a.id}')\">保存</button><button class=\"btn gray\" onclick=\"closeSheet()\">取消</button></div>`);\n}\nfunction saveAppEdit(id){\n  const a=S.apps.find(x=>x.id===id); if(!a) return;\n  a.label=$('eaLabel').value.trim()||a.label;\n  const coSel=$('eaCo').value, selCo=S.companies.find(c=>c.id===coSel);\n  a.companyId=(coSel==='person'||coSel==='coop')?null:coSel;\n  a.applicantKind=coSel==='coop'?'coop':(selCo&&selCo.kind==='person')?'person':coSel==='person'?'person':'company';\n  if(selCo&&selCo.kind==='person') a.applicantName=selCo.name;\n  a.type=$('eaType').value; a.commodity=$('eaCom').value.trim();\n  a.area.province=$('eaProv').value.trim(); a.area.district=$('eaDist').value.trim();\n  a.area.locRaw=$('eaLoc').value.trim();\n  a.area.km2=parseFloat($('eaKm2').value)||null;\n  if(a.area.km2&&!a.area.units) a.area.units=Math.round(a.area.km2/UNIT_HA);\n  (DOC_DEFS[a.type]||[]).forEach(d=>{ if(!a.docs[d[0]]) a.docs[d[0]]={status:0,fileName:'',mediaKey:'',expiry:'',note:''}; });\n  persist(); renderAll(); closeSheet(); toast('已保存');\n}\nfunction delApp(id){\n  const a=S.apps.find(x=>x.id===id); if(!a) return;\n  if(!confirm(`删除申请「${a.label}」？其材料记录和时间线一并清除`)) return;\n  S.apps=S.apps.filter(x=>x.id!==id);\n  if(curAppId===id) curAppId=null;\n  persist(); renderAll(); toast('已删除申请');\n}\nfunction renderAppSel(){\n  const sel=$('appSel');\n  sel.innerHTML = S.apps.length ? `<option value=\"\" ${!curApp()?'selected':''}>— 选择申请 —</option>`+S.apps.map(a=>`<option value=\"${a.id}\" ${a.id===curAppId?'selected':''}>${esc(a.label)}（${LIC[a.type].name}）</option>`).join('') : '<option value=\"\">— 还没有申请 —</option>';\n  const lb=$('licBadge'); lb.textContent=curApp()?curApp().type:''; lb.style.display=curApp()?'':'none';\n}\n\n/* ================= 清单 ================= */\n// 文件生效来源：申请自己上传的优先；没有则引用公司档（A 类文件一次上传多处复用）\nfunction effDoc(a, key, cat){\n  const ad = a.docs[key] || {status:0,fileName:'',mediaKey:'',expiry:'',note:''};\n  if (ad.fileName || ad.mediaKey || ad.status > 0) return { d: ad, src: 'app' };\n  if (cat === 'A' && a.companyId) {\n    const co = S.companies.find(c => c.id === a.companyId);\n    const cd = co && co.docs && co.docs[key];\n    if (cd && (cd.fileName || cd.mediaKey)) return { d: { ...cd, status: ad.status || 1, note: ad.note || cd.note || '' }, src: 'co' };\n  }\n  return { d: ad, src: null };\n}\n// 申请列表（每个申请独立任务，点行进入该申请的材料页）\nfunction renderAppList(){\n  const box=$('appList');\n  if(!box) return;\n  box.innerHTML=[...S.apps].sort((x,y)=>(y.createdAt||'').localeCompare(x.createdAt||'')).map(a=>{\n    const defs=DOC_DEFS[a.type]||[];\n    const req=defs.filter(d=>d[3]!=='C').length;\n    const done=defs.filter(d=>d[3]!=='C'&&effDoc(a,d[0],d[3]).d.status>=1).length;\n    const co=appCo(a);\n    const stTxt={prep:'准备中',submitted:'已递交',paid:'已缴费',granted:'已获批',rejected:'被拒',abandoned:'放弃'}[a.status||'prep'];\n    const loc=a.area.locRaw||[a.area.district,a.area.province].filter(Boolean).join(', ')||'—';\n    const size=a.area.km2?a.area.km2+' km²':(a.area.units?a.area.units+' 单位':'—');\n    const stCls={submitted:'s1',paid:'s1',granted:'s2',rejected:'s3',abandoned:'s3'}[a.status]||'s0';\n    const created=(a.createdAt||'').slice(0,10);\n    return `<div class=\"doc\" style=\"cursor:pointer;align-items:center\" onclick=\"curAppId='${a.id}';saveUI();renderAll()\">\n      <div class=\"doc-body\">\n        <div class=\"doc-name\" style=\"display:flex;align-items:center;gap:8px\"><span class=\"ltag ${(a.type||'').toLowerCase()}\">${LIC[a.type]?LIC[a.type].name:a.type}</span>\n          <span class=\"chip ${stCls}\" style=\"min-width:0;padding:1px 8px;font-size:11px\">${stTxt}</span>\n          <span class=\"muted\" style=\"font-weight:400;font-size:12px\">材料 ${done}/${req}</span>\n          ${created?`<span class=\"muted\" style=\"font-weight:400;font-size:11px;margin-left:auto\">建 ${created}</span>`:''}</div>\n        <div class=\"doc-cn\" style=\"margin-top:2px\">${co?esc(co.name):'—'}<br>${esc(loc)} · ${size} · ${esc(a.commodity||'—')}</div></div>\n      <button class=\"del\" style=\"color:var(--muted)\" title=\"设置\" onclick=\"event.stopPropagation();appMenu('${a.id}')\">⋯</button></div>`;\n  }).join('')||'<div class=\"empty\">还没有申请，点右上角「＋申请」创建</div>';\n}\n// 申请概要卡：公司/证型/位置/面积/矿种/状态一览\nfunction renderAppSum(a){\n  // 旧申请只存了说明没填结构字段 → 自动解析回填\n  if(a.brief&&(!a.area.locRaw||!a.area.km2||!a.commodity)){\n    const f=parseBriefFields(a.brief), ar=a.area;\n    if(f.locRaw&&!ar.locRaw) ar.locRaw=f.locRaw;\n    if(f.province&&!ar.province) ar.province=f.province;\n    if(f.district&&!ar.district) ar.district=f.district;\n    if(f.km2&&!ar.km2){ ar.km2=f.km2; if(!ar.units) ar.units=Math.round(f.km2/UNIT_HA); }\n    if(f.commodity&&!a.commodity) a.commodity=f.commodity;\n    if(f.prevLic&&!ar.prevLic) ar.prevLic=f.prevLic;\n    if(f.chief&&!ar.chief) ar.chief=f.chief;\n    persist();\n  }\n  const co=appCo(a), lic=LIC[a.type]||{};\n  const stTxt={prep:'准备中',submitted:'已递交',paid:'已缴费',granted:'已获批',rejected:'被拒',abandoned:'放弃'}[a.status||'prep'];\n  const size=a.area.km2?a.area.km2+' km²':(a.area.units?a.area.units+' 单位':'—');\n  const loc=a.area.locRaw||[a.area.district,a.area.province].filter(Boolean).join(', ')||'—';\n  $('appSum').innerHTML=`\n    <div class=\"row\"><h2 style=\"flex:1\">${esc(a.label)}</h2>\n      <a href=\"javascript:void(0)\" onclick=\"curAppId=null;saveUI();renderAll()\" style=\"font-size:12px\">‹ 申请列表</a>\n      <button class=\"btn sm ghost\" onclick=\"editApp('${a.id}')\">修改</button></div>\n    <div class=\"stat-grid\">\n      <div class=\"stat\"><div class=\"v\">${lic.name||a.type}</div><div class=\"k\">矿证类型</div></div>\n      <div class=\"stat\"><div class=\"v\" style=\"font-size:14px\">${co?esc(co.name):(a.applicantName?esc(a.applicantName):'—')}</div><div class=\"k\">申请主体</div></div>\n      <div class=\"stat\"><div class=\"v\" style=\"font-size:14px\">${esc(loc)}</div><div class=\"k\">地理位置</div></div>\n      <div class=\"stat\"><div class=\"v\">${size}</div><div class=\"k\">矿证面积</div></div>\n      <div class=\"stat\"><div class=\"v\">${esc(a.commodity||'—')}</div><div class=\"k\">矿产品种</div></div>\n      <div class=\"stat\"><div class=\"v\"><select style=\"border:none;background:transparent;font-size:15px;font-weight:700;padding:0\" onchange=\"statusSet(this.value);renderAll()\">\n        ${[['prep','准备中'],['submitted','已递交'],['paid','已缴费'],['granted','已获批'],['rejected','被拒'],['abandoned','放弃']].map(([v0,t0])=>`<option value=\"${v0}\" ${(a.status||'prep')===v0?'selected':''}>${t0}</option>`).join('')}\n      </select></div><div class=\"k\">状态</div></div>\n    </div>\n    ${a.brief?`<div class=\"muted\" style=\"font-size:12px;margin-top:6px\">原始说明：${esc(a.brief.slice(0,200))}${a.brief.length>200?'…':''}</div>`:''}`;\n}\nfunction renderDocs(){\n  const a=curApp(), box=$('docList');\n  $('appListCard').style.display=a?'none':'';\n  $('appDetailWrap').style.display=a?'':'none';\n  renderAppList();\n  if(!a){ $('progTxt').textContent='0/0'; $('pfill').style.width='0'; return; }\n  renderAppSum(a);\n  const defs=DOC_DEFS[a.type]||[];\n  let req=defs.filter(d=>d[3]!=='C'), done=req.filter(d=>effDoc(a,d[0],d[3]).d.status>=1).length;\n  $('progTxt').textContent=`${done}/${req.length}`;\n  $('pfill').style.width=(req.length?done/req.length*100:0)+'%';\n  // 顺序：申请表（Form I）→ B 类支持性文件 → 公司基础资料 → 可选/兜底\n  const ord=d=>d[0]==='form'?0:d[3]==='B'?1:d[3]==='A'?2:3;\n  const catTitle={0:'申请表（Form I 打印签署后上传）',1:'B 类 · 支持性文件（AI 可生成文稿）',2:a.companyId?'公司基础资料（公司档自动引用，不用重复传）':'基础资料',3:'C · 可选/兜底'};\n  const sorted=[...defs].sort((x,y)=>ord(x)-ord(y));\n  let html='', lastOrd=-1;\n  for(const d of sorted){\n    const [key,en,cn,cat,exp]=d;\n    if(ord(d)!==lastOrd){ lastOrd=ord(d); html+=`<h3 class=\"grp\">${catTitle[lastOrd]}</h3>`; }\n    const eff=effDoc(a,key,cat), st=eff.d;\n    const selCoRec=a.companyId?S.companies.find(c=>c.id===a.companyId):null;\n    const isPers=selCoRec&&selCoRec.kind==='person';\n    const canUp=cat!=='A'||key==='form'||!a.companyId||isPers; // 公司档A类只读；个人档A类可在申请页上传（写回个人档）\n    html+=`<div class=\"doc\" ${canUp?`ondragover=\"event.preventDefault()\" ondrop=\"docDrop(event,'${key}','${cat==='A'&&isPers?'coApp':'app'}',${isPers?`'${a.companyId}'`:''})\"`:''}>\n      <button class=\"chip s${st.status}\" onclick=\"cycleStatus('${key}')\">${ST_TXT[st.status]}</button>\n      <div class=\"doc-body\">\n        <div class=\"doc-name\">${en} ${eff.src==='co'?'<span style=\"font-size:11px;color:var(--primary);font-weight:700\">公司档</span>':''}</div>\n        <div class=\"doc-cn\">${cn}</div>\n        <div class=\"doc-meta\">\n          ${!DOC_PDF[d[5]]&&canUp?`<label for=\"filePick\" style=\"cursor:pointer\" onclick=\"uploadDocKey='${key}';uploadScope='${cat==='A'&&isPers?'coApp':'app'}';window.uploadCoId='${isPers?a.companyId:''}'\">📎 ${st.mediaKey?'替换':'上传文件'}</label>`:''}\n          ${st.mediaKey?`<a href=\"javascript:void(0)\" onclick=\"viewFile('${st.mediaKey}','${jsq(st.fileName||'文件')}')\" title=\"${esc(st.fileName||'')}\">${esc(st.fileName||'查看')}</a>`:''}\n          ${st.srcPath?`<a href=\"javascript:void(0)\" onclick=\"openSrcDir('${jsq(st.srcPath)}')\" title=\"打开来源文件夹\">${'📁'}</a>`:''}\n          ${docDate(st)?`<span class=\"muted\" style=\"font-size:11px\">传于 ${docDate(st)}</span>`:''}\n          ${key==='form'?`<a class=\"green\" href=\"javascript:void(0)\" onclick=\"genForm1()\">🧾 生成 Form I</a><a class=\"green\" href=\"javascript:void(0)\" onclick=\"genForm1Pdf()\">📄 PDF</a>`:''}\n          ${d[5]&&!DOC_PDF[d[5]]?`<a href=\"javascript:void(0)\" onclick=\"jumpWrite('${d[5]}')\" ${(a.drafts[d[5]]||'').trim()?'class=\"green\"':'style=\"color:var(--muted);background:var(--light)\"'}>${(a.drafts[d[5]]||'').trim()?'✍️ 文稿✓':'✍️ 编写'}</a>`:''}\n          ${DOC_PDF[d[5]]?`<a class=\"green\" href=\"javascript:void(0)\" onclick=\"genDocPdf('${d[5]}')\">📄 正式版 PDF</a>`:''}\n          ${exp?`到期 <input type=\"date\" value=\"${st.expiry||''}\" onchange=\"setDoc('${key}','expiry',this.value)\">`:''}\n        </div>\n      </div></div>`;\n  }\n  box.innerHTML=html;\n  renderTl();\n}\n// JS 字符串字面量转义（路径含反斜杠，\\t \\n 会被吃掉）\nfunction jsq(s){ return String(s||'').replace(/\\\\/g,'\\\\\\\\').replace(/'/g,\"\\\\'\"); }\n// 公司源文件夹：从任一已记录 srcPath 反推「N 公司名」这一级目录\nfunction coSrcDir(c){\n  for(const d of [...Object.values(c.docs||{}),...(c.extraDocs||[])]){\n    const p=d.srcPath||''; if(!p) continue;\n    const m=p.match(/^(.+[\\\\/]\\d+[^\\\\/]*?)[\\\\/]/);          // …\\1 Ecobox Mining…\\…\n    return m?m[1]:p.replace(/[\\\\/][^\\\\/]+$/,'');\n  }\n  return '';\n}\n// 打开源文件夹：gofolder: 协议（装过一次 openfolder_setup.reg 的机器）+ 复制路径兜底\nfunction openSrcDir(srcPath){\n  const dir=String(srcPath).replace(/[\\\\/][^\\\\/]+$/,'');\n  const f=document.createElement('iframe'); f.style.display='none';\n  f.src='gofolder:'+dir; document.body.appendChild(f); setTimeout(()=>f.remove(),3000);\n  if(navigator.clipboard) navigator.clipboard.writeText(dir);\n  toast('路径已复制'+String.fromCharCode(10)+'文件夹未自动打开？先运行一次 openfolder_setup.reg 注册 gofolder 协议，或把路径粘到资源管理器地址栏');\n}\n// 文件上传日期：优先 d.at，其次从 mediaKey 自带毫秒时间戳解析\nfunction docDate(d){\n  if(d.at) return d.at;\n  const m=(d.mediaKey||'').match(/(\\d{10,13})/);\n  if(m) return new Date(+m[1]).toISOString().slice(0,10);\n  return '';\n}\n/* ---- 跟进时间线 ---- */\nconst STATUS_TXT={prep:'准备中',submitted:'已递交',paid:'已缴费',granted:'已获批',rejected:'被拒',abandoned:'放弃'};\nfunction renderTl(){\n  const a=curApp(), box=$('tlList'); if(!a){box.innerHTML='';return;}\n  if(!a.timeline) a.timeline=[];\n  box.innerHTML = a.timeline.length ? a.timeline.slice().reverse().map(e=>\n    `<div class=\"doc\" style=\"padding:8px 0\"><span class=\"chip ${e.type==='获批'?'s2':e.type==='被拒'||e.type==='放弃'?'s3':e.type==='部里反馈'||e.type==='补充材料要求'?'s1':'s0'}\" style=\"min-width:92px\">${esc(e.type)}</span>\n    <div class=\"doc-body\"><div class=\"doc-name\" style=\"font-weight:400\">${esc(e.note)}</div><div class=\"doc-cn\">${e.t||''}</div></div></div>`\n  ).join('') : '<div class=\"muted\">暂无记录</div>';\n}\nfunction addTl(){\n  const a=curApp(); if(!a) return;\n  const note=$('tlNote').value.trim(); if(!note) return toast('写点内容');\n  const type=$('tlType').value;\n  a.timeline.push({t:new Date().toISOString().slice(0,10),type,note});\n  $('tlNote').value='';\n  // 时间线事件联动申请状态\n  const map={'递交':'submitted','缴费':'paid','获批':'granted','被拒':'rejected','放弃':'abandoned'};\n  if(map[type]) a.status=map[type];\n  persist(); renderTl(); toast('已记录');\n}\nfunction statusSet(v){\n  const a=curApp(); if(!a)return;\n  if(a.status!==v){ a.status=v; a.timeline=a.timeline||[]; a.timeline.push({t:new Date().toISOString().slice(0,10),type:'备注',note:'状态变更为「'+STATUS_TXT[v]+'」'}); }\n  persist();\n}\nfunction cycleStatus(key){\n  const a=curApp(); if(!a) return;\n  const st=a.docs[key]=a.docs[key]||{status:0};\n  st.status=(st.status+1)%4; persist(); renderDocs();\n}\nfunction setDoc(key,f,v){ const a=curApp(); if(!a) return; (a.docs[key]=a.docs[key]||{status:0})[f]=v; persist(); }\nlet uploadScope='app';\nfunction pickFile(key, scope){\n  uploadDocKey=key; uploadScope=scope||'app';\n  const fi=$('filePick');\n  if(!fi) return toast('文件选择器未就绪，请刷新页面');\n  try{ fi.click(); toast('文件选择框已弹出，若没看到请到任务栏找它（可能弹在窗口后面）'); }\n  catch(e){ toast('无法打开文件选择：'+e.message); }\n  if(/MicroMessenger/i.test(navigator.userAgent)) toast('微信内可能无法选文件，请用浏览器打开本页');\n}\n// 全局错误浮出来：任何静默 JS 错误都弹 toast，不再\"点了没反应\"\nwindow.addEventListener('error', e=>{ try{ toast('脚本错误：'+(e.message||e.type)); }catch(x){} });\nwindow.addEventListener('unhandledrejection', e=>{ try{ toast('异步错误：'+((e.reason&&e.reason.message)||e.reason||'promise')); }catch(x){} });\n$('filePick').addEventListener('change', e=>{\n  const f=e.target.files[0]; e.target.value=''; if(!f||!uploadDocKey) return;\n  handlePickedFile(f, uploadDocKey, uploadScope);\n});\n// 拖拽上传：把文件拖到某行 = 上传到该槽位（不依赖文件选择框，彻底解决弹不出来的环境）\nfunction docDrop(e, key, scope, coId){\n  e.preventDefault(); e.stopPropagation();\n  const f=e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0];\n  if(!f) return;\n  window.uploadCoId=coId||'';\n  handlePickedFile(f, key, scope||'co');\n}\nasync function handlePickedFile(f, uploadDocKey, uploadScope){\n  const a=curApp(), key=uploadDocKey;\n  const co=uploadScope==='coApp'?S.companies.find(c=>c.id===window.uploadCoId):curCo();\n  toast('上传中…');\n  try{\n    // 走 Worker /upload 代传 R2，避开 file:// 源被 R2 CORS 拦截\n    const fd=new FormData(); fd.append('file', f, f.name);\n    const r=await fetch(API+'/upload',{method:'POST',body:fd});\n    const j=await r.json();\n    if(!j.ok||!j.key) throw new Error(j.error||('HTTP '+r.status));\n    if((uploadScope==='co'||uploadScope==='coApp')&&co){\n      if(key.startsWith('x_')){\n        const xd=(co.extraDocs||[]).find(d=>('x_'+d.id)===key);\n        if(xd){ xd.fileName=f.name; xd.mediaKey=j.key; xd.at=new Date().toISOString().slice(0,10); }\n        persist(); renderCo(); toast('已上传'); return;\n      }\n      if(!co.docs) co.docs={};\n      co.docs[key]={...(co.docs[key]||{}),fileName:f.name,mediaKey:j.key,status:1,at:new Date().toISOString().slice(0,10)};\n      if(/\\.pdf$/i.test(f.name)){\n        try{ const t=await extractPdfText(f); mergeProfile(co,analyzeText(t,{people:key==='pacra'})); toast('已上传并解析字段'); }\n        catch(e2){ toast('已上传（PDF 文本解析失败，可能是扫描件）'); }\n      }else toast('已上传到公司档');\n      persist(); uploadScope==='coApp'?renderDocs():renderCo();\n    }else{\n      if(!a) return toast('先建立申请');\n      a.docs[key]=a.docs[key]||{status:0};\n      a.docs[key].fileName=f.name; a.docs[key].mediaKey=j.key; a.docs[key].at=new Date().toISOString().slice(0,10);\n      if(a.docs[key].status===0) a.docs[key].status=1;\n      persist(); renderDocs(); toast('已上传');\n    }\n  }catch(err){ toast('上传失败：'+err.message); }\n}\n\n/* ================= 文件解析（pdf.js 按需加载） ================= */\nlet _pdfjsReady=null;\nfunction ensurePdfjs(){\n  if(window.pdfjsLib) return Promise.resolve();\n  if(_pdfjsReady) return _pdfjsReady;\n  _pdfjsReady=new Promise((res,rej)=>{\n    const s=document.createElement('script');\n    s.src=API+'/media?key=lic/pdfjs.js';\n    s.onload=()=>{ pdfjsLib.GlobalWorkerOptions.workerSrc=API+'/media?key=lic/pdfjs.worker.js'; res(); };\n    s.onerror=()=>rej(new Error('pdf.js 加载失败'));\n    document.head.appendChild(s);\n  });\n  return _pdfjsReady;\n}\n// 页内文件查看器：PDF 用 pdf.js 渲染，图片直显，其他格式给下载（不走新标签页，微信里也能看）\nasync function viewFile(key,name){\n  name=name||'文件'; $('vtitle').textContent=name;\n  $('vdl').href=`${API}/media?key=${key}`; $('vdl').download=name;\n  const bd=$('viewerBd'); bd.innerHTML='<div style=\"color:#fff;text-align:center;padding:30px\">加载中…</div>';\n  $('viewer').classList.add('show');\n  try{\n    const ext=(name.split('.').pop()||'').toLowerCase();\n    const blob=await (await fetch(`${API}/media?key=${key}`)).blob();\n    const url=URL.createObjectURL(blob); $('vdl').href=url;\n    if(ext==='pdf'){\n      await ensurePdfjs();\n      const pdf=await pdfjsLib.getDocument({data:await blob.arrayBuffer()}).promise;\n      bd.innerHTML='';\n      for(let p=1;p<=pdf.numPages;p++){\n        const pg=await pdf.getPage(p);\n        const vp=pg.getViewport({scale:2});\n        const cv=document.createElement('canvas'); cv.width=vp.width; cv.height=vp.height;\n        await pg.render({canvasContext:cv.getContext('2d'),viewport:vp}).promise;\n        bd.appendChild(cv);\n      }\n      if(!pdf.numPages) bd.innerHTML='<div style=\"color:#fff;text-align:center;padding:30px\">空 PDF</div>';\n    }else if(['jpg','jpeg','png','gif','webp'].includes(ext)){\n      bd.innerHTML=''; const im=document.createElement('img'); im.src=url; bd.appendChild(im);\n    }else{\n      bd.innerHTML=`<div style=\"color:#fff;text-align:center;padding:40px\">此格式（.${ext}）不支持预览<br><br><a href=\"${url}\" download=\"${esc(name)}\" class=\"btn\" style=\"background:var(--primary);color:#fff;text-decoration:none;padding:10px 20px;border-radius:8px\">下载文件</a></div>`;\n    }\n  }catch(e){ bd.innerHTML=`<div style=\"color:#fff;text-align:center;padding:40px\">打开失败：${esc(e.message)}<br><br><a href=\"${API}/media?key=${key}\" target=\"_blank\" class=\"btn\" style=\"color:#fff\">尝试新窗口打开</a></div>`; }\n}\nfunction closeViewer(){ $('viewer').classList.remove('show'); $('viewerBd').innerHTML=''; }\nasync function extractPdfText(blob){\n  await ensurePdfjs();\n  const pdf=await pdfjsLib.getDocument({data:await blob.arrayBuffer()}).promise;\n  let t='';\n  for(let p=1;p<=pdf.numPages;p++){\n    const tc=await (await pdf.getPage(p)).getTextContent();\n    t+=tc.items.map(i=>i.str).join(' ')+'\\n';\n  }\n  return t;\n}\n// 从上传件全文提取字段；opt.people=true 才提股东/董事（章程里的法律套话会误匹配，只对 PACRA/身份件开）\nfunction analyzeText(t, opt){\n  opt=opt||{};\n  const v={shareholders:[],directors:[]};\n  let m;\n  if(m=t.match(/(?:company|entity|enterprise|registration)\\s*(?:no\\.?|number|#)[:.\\s]*([A-Z0-9\\-\\/]{4,})/i)) v.regNo=m[1];\n  if(!v.regNo&&(m=t.match(/\\b(\\d{9,})\\b/))) v.regNo=m[1]; // PACRA 号通常为 9+ 位\n  if(m=t.match(/date of incorporation[:.\\s]*(\\d{1,2}\\s*day of\\s*\\w+\\s*\\d{4}|\\d{1,2}[\\-\\/\\s](?:\\w{3,9}|\\d{1,2})[\\-\\/\\s]\\d{2,4})/i)) v.regDate=m[1].replace(/\\s*day of\\s*/,' ');\n  else if(m=t.match(/incorporated[^\\d]*(\\d{1,2}[\\-\\/\\s](?:\\w{3,9}|\\d{1,2})[\\-\\/\\s]\\d{2,4})/i)) v.regDate=m[1];\n  if(m=t.match(/registered office[^a-z]{0,10}([A-Z0-9][^\\n]{10,120}(?:plot|road|street|avenue|lusaka|ndola|kitwe|p\\.?\\s*o\\.?\\s*box)[^\\n]{0,40})/i)) v.address=m[1].replace(/\\s+/g,' ').trim();\n  if(m=t.match(/share capital[^\\dKk]{0,30}K?\\s*([\\d,]+(?:\\.\\d+)?)/i)) v.capital=m[1];\n  else if(m=t.match(/nominal capital[^\\d]{0,20}([\\d,]+)/i)) v.capital=m[1];\n  if(m=t.match(/Phone\\s+(\\+?\\d[\\d\\s\\-]{5,}\\d)/i)) v.phone=m[1].replace(/\\s+/g,'');\n  if(m=t.match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}/)) v.email=m[0];\n  // 税务清关证：ZRA 格式 \"Valid From DD/MM/YYYY To DD/MM/YYYY\" 或 Expiry\n  if(m=t.match(/(?:valid\\s*(?:to|until|thru)|expir\\w*)[^\\d]{0,20}(\\d{1,2}[\\/\\-\\.]\\d{1,2}[\\/\\-\\.]\\d{2,4})/i)) v.taxTo=m[1];\n  if(m=t.match(/clearance.*?to[^\\d]{0,10}(\\d{1,2}[\\/\\-\\.]\\d{1,2}[\\/\\-\\.]\\d{2,4})/i)) v.taxTo=m[1];\n  // NRC 号出现 → 视为赞比亚人证据\n  v.hasNrc=/\\b\\d{6}\\s*\\/\\s*\\d{2}\\s*\\/\\s*\\d\\b/.test(t)||/national registration card|zambian/i.test(t);\n  if(opt.people){\n    // 预处理：拼接跨行断开的金额（如 \"140,000.0\\n0 Ordinary\" → \"140,000.00 Ordinary\"）\n    t=t.replace(/(\\d+\\.\\d)\\s*\\n\\s*(\\d{1,2}(?!\\d))/g,'$1$2');\n    // PACRA 打印件 Individuals 表：行格式 \"NAME NATIONALITY [IDTYPE] IDNO Yes Yes [Yes] [AMOUNT CLASS]\"\n    // 有金额=股东（% = 金额/核定股本），无金额=董事/秘书\n    let totAuth=0;\n    const auth=t.match(/(?:ordinary|common|preference)[^\\d]{0,10}([\\d,]+(?:\\.\\d+)?)\\s+[\\d.]+/i);\n    if(auth) totAuth=parseFloat(auth[1].replace(/,/g,''));\n    const NATIONS='ZAMBIA|ZAMBIAN|CHINA|CHINESE|GRENADA|INDIA|INDIAN|CONGO|CONGOLESE|DRC|TANZANIA|KENYA|ZIMBABWE|BOTSWANA|NAMIBIA|ANGOLA|MOZAMBIQUE|MALAWI|SOUTH AFRICA|BRITISH|BRITAIN|USA|AMERICAN|LEBANON|LEBANESE|UAE|RUSSIA|RUSSIAN|KOREA|JAPAN|CANADA|AUSTRALIA|SWITZERLAND|SWISS|CYPRUS|MAURITIUS|SEYCHELLES|HONG KONG|NIGERIA|GHANA|EGYPT|PAKISTAN|TURKEY|BELGIUM|FRANCE|FRENCH|GERMANY|ITALY|SPAIN|PORTUGAL|NETHERLANDS|IRELAND|BRITISH VIRGIN';\n    // 行格式：NAME NAT IDNO Yes Yes [Yes] [AMOUNT CLASS]；旗标列=董事/秘书/股东，证件号如 EM9928571 / 168233/46/1\n    const rowRe=new RegExp(`([A-Z][A-Z'&.,\\\\- ]{2,}?)\\\\s+(${NATIONS}|[A-Z]{3,}(?=\\\\s+\\\\S*\\\\d))\\\\s+(.+?)\\\\s+((?:Yes|No)(?:\\\\s+(?:Yes|No)){1,2})(?:\\\\s+([\\\\d,]+(?:\\\\.\\\\d+)?)\\\\s+([A-Za-z]+))?`,'g');\n    let r;\n    while((r=rowRe.exec(t))){\n      const nm=r[1].replace(/\\s+/g,' ').trim(), nat=r[2];\n      if(/LIMITED|COMPANY|REGISTERED|ADDRESS|CERTIFICATE|PRINTED|FORENAMES|SURNAMES|BENEFICIARY|NATIONALITY|IDENTITY|MEMBER/i.test(nm)) continue;\n      const flags=r[4].trim().split(/\\s+/);\n      const idNo=(r[3]||'').replace(/\\s{2,}/g,' ').replace(/^(?:Passport|National ID|ID Card|NRC|Driving Licen[cs]e)\\s+/i,'').trim();\n      const amt=r[5]&&/ordinary|preference|common/i.test(r[6]||'')?parseFloat(r[5].replace(/,/g,'')):0;\n      const ent={name:nm,nationality:nat,idNo};\n      if(amt){ ent.amount=amt; v.shareholders.push(ent); }\n      // 旗标：3个Yes=兼秘书；≥1个Yes=董事\n      if(flags.filter(f=>f==='Yes').length>=3) v.secretary=ent;\n      if(!v.directors.some(d=>d.name===nm)) v.directors.push(ent);\n      if(/ZAMBIA/i.test(nat)) v.hasNrc=true;\n    }\n    // Beneficial Owners 表交叉校正：Individuals 股数与核定股本对不上时，用 BO 表金额修正\n    // BO 行格式: NAME - IDNO NATIONALITY IDNO Yes [SHNAME] [NATURE] AMOUNT CLASS\n    const boIdx=t.indexOf('Beneficial Owners');\n    if(boIdx>=0&&v.shareholders.length){\n      const boSec=t.slice(boIdx,boIdx+4000), bo={};\n      const boRe=new RegExp(`([A-Z][A-Z'&.,\\\\- ]{2,}?)\\\\s*-\\\\s*\\\\S+\\\\s+(${NATIONS}|[A-Z]{3,})\\\\s+\\\\S+\\\\s+Yes\\\\s+.*?([\\\\d,]+\\\\.\\\\d+)\\\\s+(?:Ordinary|Preference|Common)`,'g');\n      let b;\n      while((b=boRe.exec(boSec))){\n        bo[b[1].replace(/\\s+/g,' ').trim()]=parseFloat(b[3].replace(/,/g,''));\n      }\n      const norm=s=>s.replace(/\\s+/g,' ').trim().toUpperCase();\n      const sumI=v.shareholders.reduce((s,x)=>s+x.amount,0);\n      if(totAuth&&Math.abs(sumI-totAuth)>1&&Object.keys(bo).length){\n        const fixed=v.shareholders.map(x=>bo[norm(x.name)]!=null?{...x,amount:bo[norm(x.name)]}:x);\n        const sumF=fixed.reduce((s,x)=>s+x.amount,0);\n        if(Math.abs(sumF-totAuth)<Math.abs(sumI-totAuth)) v.shareholders=fixed;\n      }\n    }\n    const tot=totAuth||v.shareholders.reduce((s,x)=>s+x.amount,0);\n    if(tot) v.shareholders.forEach(x=>x.pct=+(x.amount*100/tot).toFixed(1));\n    v.zmPct=+v.shareholders.filter(x=>/ZAMBIA/i.test(x.nationality)).reduce((s,x)=>s+(x.pct||0),0).toFixed(1);\n    // 完整性校验：解析出的占比合计明显低于 100% 说明有漏（断行/公司股东等）\n    v.pctSum=+v.shareholders.reduce((s,x)=>s+(x.pct||0),0).toFixed(1);\n    if(v.shareholders.length&&Math.abs(v.pctSum-100)>1) v.pctWarn=true;\n  }\n  return v;\n}\n// 解析出的字段并入公司档案（已有字段不覆盖）\nfunction mergeProfile(c,v){\n  c.profile=c.profile||{};\n  for(const k of ['regNo','regDate','address','capital','taxTo','phone','email']) if(v[k]&&!c.profile[k]) c.profile[k]=v[k];\n  // 同步到顶层字段（Form I 直接引用）；已有值不覆盖人工填写\n  for(const k of ['regNo','regDate','address','capital','phone','email']) if(v[k]&&!c[k]) c[k]=v[k];\n  if((v.shareholders||[]).length) c.shareholders=v.shareholders;  // 股东以最新解析到的 PACRA 打印件为准，直接覆盖\n  if((v.directors||[]).length&&!(c.directors||[]).length) c.directors=v.directors;\n  if(v.secretary&&!c.secretary){ c.secretary=v.secretary.name; c.secNat=v.secretary.nationality; }\n  if(v.hasNrc) c.profile.hasNrc=true;\n  if(v.taxTo){ c.docs=c.docs||{}; (c.docs.tax=c.docs.tax||{}).expiry=normDate(v.taxTo)||c.docs.tax.expiry; }\n}\n// 解析某家公司全部已传文件 → 写入 co.profile（可重复跑）\nasync function analyzeCo(){\n  const c=curCo(); if(!c) return;\n  toast('解析中（逐份读 PDF 文本层）…');\n  c.profile={};\n  const notes=[];\n  for(const [key,en,cn] of CO_DOCS){\n    const d=(c.docs||{})[key]; if(!d||!d.mediaKey||!/pdf$/i.test(d.fileName||'')) continue;\n    try{\n      const r=await fetch(`${API}/media?key=${d.mediaKey}`);\n      if(!r.ok) throw 0;\n      const t=await extractPdfText(await r.blob());\n      mergeProfile(c,analyzeText(t,{people:key==='pacra'}));\n      notes.push(en+':ok');\n    }catch(e){ notes.push(en+':失败'); }\n  }\n  persist(); renderCo(); toast('解析完成：'+notes.join('，')||'无可解析文件');\n}\nfunction normDate(s){ // DD/MM/YYYY 或 DD-MM-YYYY → ISO\n  const m=String(s||'').match(/(\\d{1,2})[\\/\\-\\.](\\d{1,2})[\\/\\-\\.](\\d{2,4})/);\n  if(!m) return '';\n  let[,d,mo,y]=m; y=y.length===2?'20'+y:y;\n  return `${y}-${mo.padStart(2,'0')}-${d.padStart(2,'0')}`;\n}\n\n/* ================= 公司档案 ================= */\nfunction newCo(cb){\n  openSheet(`<h3>新建公司</h3><label>公司名称（英文全称）</label><input id=\"ncName\" placeholder=\"例：XXXX MINING ZAMBIA LIMITED\">\n    <div class=\"btnrow\"><button class=\"btn\" onclick=\"doNewCo()\">创建</button><button class=\"btn gray\" onclick=\"closeSheet()\">取消</button></div>`);\n  window._afterCo=cb||null;\n}\nfunction doNewCo(){\n  const n=$('ncName').value.trim(); if(!n) return toast('填公司名');\n  const c={id:uid(),name:n,regNo:'',regDate:'',address:'',shareCapital:'',directors:[],shareholders:[]};\n  S.companies.push(c); curCoId=c.id; persist(); closeSheet(); renderCo();\n  if(window._afterCo){ window._afterCo(); window._afterCo=null; }\n}\nfunction newPerson(){\n  openSheet(`<h3>新建个人（AMR 手工证申请人）</h3>\n    <label>姓名（与证件一致）</label><input id=\"npName\" placeholder=\"例：JOHN BANDA\">\n    <label>国籍</label><input id=\"npNat\" value=\"ZAMBIA\" placeholder=\"例：ZAMBIA\">\n    <label>证件号（NRC / 护照）</label><input id=\"npId\" placeholder=\"例：123456/78/1\">\n    <div class=\"btnrow\"><button class=\"btn\" onclick=\"doNewPerson()\">创建</button><button class=\"btn gray\" onclick=\"closeSheet()\">取消</button></div>`);\n}\nfunction doNewPerson(){\n  const n=$('npName').value.trim(); if(!n) return toast('填姓名');\n  const c={id:uid(),kind:'person',name:n,nat:$('npNat').value.trim()||'ZAMBIA',idNo:$('npId').value.trim(),dob:'',phone:'',email:'',address:'',docs:{}};\n  S.companies.push(c); curCoId=c.id; persist(); closeSheet(); renderCo();\n}\nfunction onCoSel(){ /* 公司选择改为列表点击进入（curCoId） */ }\nfunction renderCo(){\n  saveUI();\n  const f=$('coForm'), today=new Date().toISOString().slice(0,10);\n  // 列表模式\n  if(!curCoId){\n    const hasZm=c=>(c.shareholders||[]).some(s=>/zambia|赞/i.test(s.nationality||''));\n    const row=c=>{\n      const sh=c.shareholders||[];\n      const shTxt=sh.map(s=>`<span style=\"${/zambia|赞/i.test(s.nationality||'')?'color:var(--success);font-weight:700':''}\">${esc(s.name)} ${s.pct!=null?Math.round(s.pct)+'%':''}</span>`).join('；');\n      return `<div class=\"doc\" style=\"cursor:pointer\" onclick=\"curCoId='${c.id}';renderCo()\">\n        <div class=\"doc-body\"><div class=\"doc-name\">${esc(c.name)}</div>\n        <div class=\"doc-cn\">${shTxt||'<span class=\"muted\">未解析</span>'}</div></div><span class=\"muted\">›</span></div>`;\n    };\n    const cos=S.companies.filter(c=>c.kind!=='person'), pers=S.companies.filter(c=>c.kind==='person');\n    const zl=cos.filter(hasZm), full=cos.filter(c=>!hasZm(c));\n    const prow=c=>`<div class=\"doc\" style=\"cursor:pointer\" onclick=\"curCoId='${c.id}';renderCo()\">\n      <div class=\"doc-body\"><div class=\"doc-name\">${esc(c.name)} <span style=\"font-size:11px;color:var(--warning);font-weight:700\">个人</span></div>\n      <div class=\"doc-cn\">${[c.nat,c.idNo].filter(Boolean).map(esc).join(' · ')||'<span class=\"muted\">未填证件</span>'}</div></div><span class=\"muted\">›</span></div>`;\n    f.innerHTML=`<div class=\"row\"><h2 style=\"flex:1\">公司档案（${S.companies.length} 个）</h2><button class=\"btn sm ghost\" onclick=\"newPerson()\">＋个人</button><button class=\"btn sm\" onclick=\"newCo()\">＋公司</button></div>`\n      +(S.companies.length?'':'<div class=\"empty\">还没有公司，点右上角「＋公司」新建</div>')\n      +(pers.length?`<h3 style=\"margin:12px 0 2px\">个人（AMR 手工证申请人）</h3>`+pers.map(prow).join(''):'')\n      +(zl.length?`<h3 style=\"margin:12px 0 2px\">有赞比亚当地人持股（${zl.length}）</h3>`+zl.map(row).join(''):'')\n      +(full.length?`<h3 style=\"margin:12px 0 2px\">全资公司（${full.length}）</h3>`+full.map(row).join(''):'');\n    return;\n  }\n  // 详情模式：全页一个「编辑/保存」总开关，编辑态下所有区块可改可删\n  const c=curCo();\n  if(!c){ curCoId=null; return renderCo(); }\n  const ed=window._coEdit===c.id;\n  const editBtn=`<button class=\"btn sm ${ed?'':'ghost'}\" onclick=\"coEditToggle('${c.id}')\">${ed?'✓ 保存':'✏️ 编辑'}</button>`;\n  const delRow=ed?`<div class=\"btnrow\" style=\"gap:8px;margin-bottom:8px\"><button class=\"btn sm danger\" onclick=\"delCo()\">🗑 删除档案</button></div>`:'';\n  if(c.kind==='person'){ // 个人档案详情：身份信息 + 证件文件\n    f.innerHTML=`<div class=\"muted\" style=\"font-size:13px;margin-bottom:6px\"><a href=\"javascript:void(0)\" onclick=\"curCoId=null;renderCo()\">‹ 返回列表</a></div>\n      <div class=\"row\"><h2 style=\"flex:1;font-size:1.05rem\">${esc(c.name)} <span style=\"font-size:12px;color:var(--warning)\">个人</span></h2>${editBtn}</div>\n      ${delRow}\n      ${ed?'<div class=\"tipbox\">编辑模式：改字段、删文件都行，改完点右上角「✓ 保存」</div>':''}\n      <h3 style=\"display:flex;align-items:center;gap:8px\">身份信息（Form I 自动引用）</h3>\n      <div class=\"card\" id=\"coInfo\" style=\"margin-bottom:6px\"></div>\n      <h3 style=\"display:flex;align-items:center;gap:8px\">证件文件（AMR 申请自动引用 Identity of Applicant）</h3>\n      <div class=\"muted\" style=\"font-size:11px;margin:-4px 0 4px\">点「缺/上传」选文件，或直接把文件拖到对应行上</div><div id=\"coDocs\"></div>\n      <h3 style=\"display:flex;align-items:center;gap:8px\">其他文件</h3>\n      <div id=\"coExtra\"></div>\n      ${ed?'<button class=\"btn sm ghost\" onclick=\"addExtraDoc()\">＋文件</button>':''}`;\n    renderCoInfo(); renderCoDocs(); renderCoExtra();\n    return;\n  }\n  const zm=(c.shareholders||[]).filter(s=>/zambia|赞/i.test(s.nationality||'')).reduce((t,s)=>t+(+s.pct||0),0);\n  f.innerHTML=`<div class=\"muted\" style=\"font-size:13px;margin-bottom:6px\"><a href=\"javascript:void(0)\" onclick=\"curCoId=null;renderCo()\">‹ 返回公司列表</a></div>\n    <div class=\"row\"><h2 style=\"flex:1;font-size:1.05rem\">${esc(c.name)}</h2>\n      ${coSrcDir(c)?`<button class=\"btn sm ghost\" onclick=\"openSrcDir('${jsq(coSrcDir(c)+'/x')}')\">📁 打开文件夹</button>`:''}\n      <button class=\"btn sm\" onclick=\"analyzeCo()\">解析文件提取股东</button>\n      ${editBtn}</div>\n    ${delRow}\n    ${ed?'<div class=\"tipbox\">编辑模式：改字段、增删股东/董事、删文件都行，改完点右上角「✓ 保存」</div>':''}\n    <h3 style=\"display:flex;align-items:center;gap:8px\">基础信息库（Form I 自动引用）\n      <span class=\"muted\" style=\"font-size:11px;font-weight:400\">${coInfoDone(c)}</span></h3>\n    <div class=\"card\" id=\"coInfo\" style=\"margin-bottom:6px\"></div>\n    <div style=\"display:flex;align-items:center;gap:8px\"><span style=\"font-size:13px;font-weight:700\">股东 Shareholders</span>\n      <span class=\"muted\" style=\"font-size:11px\">赞方合计 <b style=\"color:${Math.round(zm)>=5?'var(--success)':'var(--danger)'}\">${Math.round(zm)}%</b></span></div>\n    <div id=\"shList\"></div>\n    ${ed?'<button class=\"btn sm ghost\" onclick=\"shAdd()\">＋股东</button>':''}\n    <div style=\"display:flex;align-items:center;gap:8px;margin-top:4px\"><span style=\"font-size:13px;font-weight:700\">董事 Directors</span></div>\n    <div id=\"dirList\"></div>\n    ${ed?'<button class=\"btn sm ghost\" onclick=\"dirAdd()\">＋董事</button>':''}\n    <h3 style=\"display:flex;align-items:center;gap:8px\">基础文件（所有公司必备标准件）</h3>\n    <div class=\"muted\" style=\"font-size:11px;margin:-4px 0 4px\">点「缺/上传」选文件，或直接把文件拖到对应行上</div><div id=\"coDocs\"></div>\n    <h3 style=\"display:flex;align-items:center;gap:8px\">其他文件（本公司特有：矿证、出口许可证等）</h3>\n    <div id=\"coExtra\"></div>\n    ${ed?'<button class=\"btn sm ghost\" onclick=\"addExtraDoc()\">＋文件</button>':''}`;\n  renderCoInfo(); renderSh(); renderDirs(); renderCoDocs(); renderCoExtra();\n}\n// 编辑总开关：进入编辑态全页可改；退出=保存（字段 onchange 已实时入库）\nfunction coEditToggle(id){\n  if(window._coEdit===id){ window._coEdit=null; renderCo(); toast('已保存'); }\n  else { window._coEdit=id; renderCo(); }\n}\n// 基础信息库字段：Form I Q6/Q7 引用的公司证件与联系信息\nconst CO_INFO_FIELDS=[\n  ['name','公司名称',1],['regNo','PACRA 注册号',0],['regDate','注册日期',0],\n  ['capital','核定股本',0],['address','注册地址（physical & postal）',1],\n  ['tel','Tel',0],['phone','Mobile',0],['fax','Fax',0],['email','Email',0],\n  ['ceo','CEO 姓名',0],['ceoNat','CEO 国籍',0],['secretary','Company Secretary 姓名',0],['secNat','秘书国籍',0],\n];\nconst PERSON_INFO_FIELDS=[\n  ['name','姓名（与证件一致）',1],['nat','国籍',0],['idNo','证件号（NRC / 护照）',0],\n  ['dob','出生日期（dd/mm/yyyy）',0],['phone','Mobile',0],['email','Email',0],\n  ['address','住址（physical & postal）',1],\n];\nconst coVal=(c,k)=>k==='capital'?(c.capital||c.shareCapital||''):(c[k]||'');\nfunction coInfoDone(c){\n  const need=['regNo','regDate','address','phone','email','capital','ceo','secretary'];\n  const n=need.filter(k=>coVal(c,k)).length+((c.shareholders||[]).length?1:0);\n  return `${n}/${need.length+1} 项已填`;\n}\nfunction renderCoInfo(){\n  const c=curCo(); if(!c) return;\n  const ed=window._coEdit===c.id;\n  const FIELDS=c.kind==='person'?PERSON_INFO_FIELDS:CO_INFO_FIELDS;\n  $('coInfo').innerHTML='<div style=\"display:grid;grid-template-columns:1fr 1fr;gap:2px 14px\">'\n    +FIELDS.map(([k,label,full])=>{\n      const v=coVal(c,k);\n      if(ed) return `<div style=\"grid-column:${full?'1/-1':'auto'}\"><label style=\"margin:4px 0 2px\">${label}</label>\n        <input value=\"${esc(v)}\" onchange=\"cSet('${k}',this.value)\" ${k==='name'?'style=\"font-weight:700\"':''}></div>`;\n      return `<div style=\"grid-column:${full?'1/-1':'auto'};padding:3px 0;border-bottom:1px solid var(--light)\">\n        <span class=\"muted\" style=\"font-size:11.5px\">${label}</span><br>\n        <span style=\"font-size:13px;${v?'':'color:var(--danger)'}\">${v?esc(v):'缺'}</span></div>`;\n    }).join('')+'</div>'\n    +(ed?'':'<div class=\"muted\" style=\"font-size:11px;margin-top:6px\">留空的项在生成的 Form I 里也是空；董事缺省按股东表填</div>');\n}\n// 董事表（Form I 用）：只读列表 + 编辑态增删改\nfunction renderDirs(){\n  const c=curCo(); if(!c) return;\n  const dirs=(c.directors&&c.directors.length?c.directors:c.shareholders)||[];\n  const ed=window._coEdit===c.id;\n  $('dirList').innerHTML=dirs.length?dirs.map((p,i)=>{\n    if(!ed) return `<div class=\"doc\" style=\"padding:4px 0\"><span style=\"width:30px;font-size:14px;color:${/ZAMBIA/i.test(p.nationality||'')?'var(--success)':'var(--text)'}\">${/ZAMBIA/i.test(p.nationality||'')?'赞':'外'}</span>\n      <div class=\"doc-body\"><div class=\"doc-name\" style=\"font-weight:400\">${esc(p.name)}${p.nationality?`（${esc(p.nationality)}）`:''}${p.idNo?` <span class=\"muted\" style=\"font-size:11px\">${esc(p.idNo)}</span>`:''}</div></div></div>`;\n    return `<div class=\"doc\" style=\"padding:4px 0\"><span style=\"width:30px\"></span>\n      <div class=\"doc-body\" style=\"display:flex;gap:6px\">\n        <input style=\"flex:2\" value=\"${esc(p.name)}\" onchange=\"dirSet(${i},'name',this.value)\">\n        <input style=\"flex:1\" value=\"${esc(p.nationality||'')}\" onchange=\"dirSet(${i},'nationality',this.value)\" placeholder=\"国籍\">\n        <input style=\"flex:1.2\" value=\"${esc(p.idNo||'')}\" onchange=\"dirSet(${i},'idNo',this.value)\" placeholder=\"证件号\">\n        <input style=\"flex:1\" type=\"number\" value=\"${p.amount!=null?p.amount:''}\" onchange=\"dirSet(${i},'amount',this.value)\" placeholder=\"股数\">\n      </div><button class=\"del\" onclick=\"dirDel(${i})\">×</button></div>`;\n  }).join(''):'<div class=\"muted\" style=\"padding:2px 0\">缺省按股东表填；＋董事 可单独维护</div>';\n}\nfunction dirsEnsure(){ const c=curCo(); if(!(c.directors||[]).length) c.directors=(c.shareholders||[]).map(x=>({...x})); return c.directors; }\nfunction dirAdd(){ dirsEnsure().push({name:'',nationality:'',idNo:'',amount:0}); persist(); renderCo(); }\nfunction dirSet(i,f,v){ const d=dirsEnsure()[i]; if(!d) return; d[f]=f==='amount'?(+v||0):v; persist(); }\nfunction dirDel(i){ dirsEnsure().splice(i,1); persist(); renderCo(); }\n// 自定义文件：本公司特有的矿证、许可证等\nfunction addExtraDoc(){\n  const c=curCo(); if(!c) return;\n  const label=prompt('文件名称（如：矿证 42181-LEL、出口许可证）：');\n  if(!label||!label.trim()) return;\n  const d={id:uid(),label:label.trim()};\n  (c.extraDocs=c.extraDocs||[]).push(d); persist();\n  pickFile('x_'+d.id,'co');\n}\nfunction renderCoExtra(){\n  const c=curCo(); if(!c) return;\n  const list=c.extraDocs||[];\n  $('coExtra').innerHTML=list.map(d=>`<div class=\"doc\" ondragover=\"event.preventDefault()\" ondrop=\"docDrop(event,'x_${d.id}','co')\">\n    ${d.mediaKey\n      ?`<span class=\"chip s1\" style=\"cursor:pointer\" onclick=\"viewFile('${d.mediaKey}','${jsq(d.fileName||'文件')}')\">已收</span>`\n      :`<label class=\"chip s0\" for=\"filePick\" onclick=\"uploadDocKey='x_${d.id}';uploadScope='co'\">缺</label>`}\n    <div class=\"doc-body\"><div class=\"doc-name\">${esc(d.label)}</div>\n    <div class=\"doc-meta\">\n      ${!d.mediaKey?`<label for=\"filePick\" onclick=\"uploadDocKey='x_${d.id}';uploadScope='co'\">上传</label>`:''}\n      ${d.mediaKey&&window._coEdit===c.id?`<a class=\"red\" href=\"javascript:void(0)\" onclick=\"delCoDoc('x_${d.id}')\">删除文件</a>`:''}\n      ${d.mediaKey?`<a href=\"javascript:void(0)\" onclick=\"viewFile('${d.mediaKey}','${jsq(d.fileName||'文件')}')\" title=\"${esc(d.fileName||'')}\">${esc(d.fileName||'查看')}</a>`:''}\n      ${(d.srcPath||coSrcDir(c))?`<a href=\"javascript:void(0)\" onclick=\"openSrcDir('${jsq(d.srcPath||(coSrcDir(c)+'/x'))}')\" title=\"打开来源文件夹\">📁</a>`:''}\n      ${docDate(d)?`<span class=\"muted\" style=\"font-size:11px\">传于 ${docDate(d)}</span>`:''}\n    </div></div>\n    ${window._coEdit===c.id?`<button class=\"del\" onclick=\"delExtraDoc('${d.id}')\">×</button>`:''}</div>`).join('')\n    ||'<div class=\"muted\" style=\"padding:2px 0 6px\">暂无，点下方＋文件添加</div>';\n}\nfunction delExtraDoc(id){\n  const c=curCo(); if(!c) return;\n  c.extraDocs=(c.extraDocs||[]).filter(d=>d.id!==id); persist(); renderCo();\n}\nfunction renderSh(){\n  const c=curCo(); if(!c) return;\n  c.shareholders=c.shareholders||[];\n  if(!c.shareholders.length && c.profile && c.profile.shareholders && c.profile.shareholders.length){\n    c.shareholders=c.profile.shareholders; persist();\n  }\n  const sum=(c.shareholders||[]).reduce((s,x)=>s+(+x.pct||0),0);\n  const warn=c.shareholders.length&&Math.abs(sum-100)>1?`<div style=\"color:var(--danger);font-size:12px;padding:2px 0\">⚠ 占比合计 ${Math.round(sum)}% ≠100%，请核对股数</div>`:'';\n  const shEd=window._coEdit===c.id;\n  const hd=shEd?'<div class=\"doc\" style=\"padding:2px 0;color:var(--muted);font-size:11px\"><span style=\"width:30px\"></span><div class=\"doc-body\" style=\"display:flex;gap:6px\"><span style=\"flex:2.4\">姓名</span><span style=\"flex:1.2\">国籍</span><span style=\"flex:1.2\">证件号(NRC/护照)</span><span style=\"flex:1.2;text-align:right\">股份数</span><span style=\"width:56px;text-align:right\">占比</span></div><span style=\"width:26px\"></span></div>':'';\n  $('shList').innerHTML=hd+warn+(c.shareholders.map((p,i)=>{\n    const zm=/zambia|赞/i.test(p.nationality||'');\n    if(!shEd) return `<div class=\"doc\" style=\"padding:6px 0\">\n      <span style=\"font-size:14px;color:${zm?'var(--success)':'var(--text)'}\">${zm?'赞':'外'}</span>\n      <div class=\"doc-body\"><div class=\"doc-name\" style=\"font-weight:400\">${esc(p.name)}${p.nationality?`（${esc(p.nationality)}）`:''}</div></div>\n      <b style=\"color:${zm?'var(--success)':'var(--text)'}\">${p.pct!=null?Math.round(p.pct)+'%':''}</b></div>`;\n    return `<div class=\"doc\" style=\"padding:4px 0\">\n      <span style=\"font-size:14px;width:30px;color:${zm?'var(--success)':'var(--text)'}\">${zm?'赞':'外'}</span>\n      <div class=\"doc-body\" style=\"display:flex;gap:6px\">\n        <input style=\"flex:2.4\" value=\"${esc(p.name)}\" onchange=\"shSet(${i},'name',this.value)\">\n        <input style=\"flex:1.2\" value=\"${esc(p.nationality)}\" onchange=\"shSet(${i},'nationality',this.value)\">\n        <input style=\"flex:1.2\" value=\"${esc(p.idNo||'')}\" onchange=\"shSet(${i},'idNo',this.value)\" placeholder=\"NRC/护照\">\n        <input style=\"flex:1.2;text-align:right\" type=\"number\" value=\"${p.amount!=null?p.amount:''}\" onchange=\"shSet(${i},'amount',this.value)\">\n        <b style=\"width:56px;text-align:right;align-self:center;color:${zm?'var(--success)':'var(--text)'}\">${p.pct!=null?Math.round(p.pct)+'%':''}</b>\n      </div>\n      <button class=\"del\" onclick=\"shDel(${i})\">×</button></div>`;\n  }).join('')||'<div class=\"muted\" style=\"padding:4px 0\">还没有股东记录，＋股东手填 或 点「解析文件提取股东」从 PACRA Print Out 读取</div>')\n  +(shEd?'':'')\n  ;\n}\nfunction cSet(k,v){ const c=curCo(); if(!c) return; c[k]=v; persist(); }\nfunction shAdd(){ const c=curCo(); (c.shareholders=c.shareholders||[]).push({name:'',nationality:'',amount:0,pct:null}); persist(); renderCo(); }\nfunction shSet(i,f,v){\n  const c=curCo(); const p=c.shareholders[i];\n  p[f]= f==='amount' ? (+v||0) : v;\n  const tot=c.shareholders.reduce((s,x)=>s+(+x.amount||0),0);\n  if(tot) c.shareholders.forEach(x=>x.pct=+(x.amount*100/tot).toFixed(1));\n  persist(); renderCo();\n}\nfunction shDel(i){ curCo().shareholders.splice(i,1); persist(); renderCo(); }\nfunction delCo(){\n  const c=curCo(); if(!c) return;\n  if(!confirm(`删除「${c.name}」？云端已传文件保留，仅移除记录。`)) return;\n  S.companies=S.companies.filter(x=>x.id!==c.id);\n  S.apps.forEach(a=>{ if(a.companyId===c.id) a.companyId=null; });\n  curCoId=null; persist(); renderCo();\n}\nfunction renderCoDocs(){\n  const c=curCo(); if(!c) return;\n  if(!c.docs) c.docs={};\n  const DOC_LIST=c.kind==='person'?PERSON_DOCS:CO_DOCS;\n  $('coDocs').innerHTML=DOC_LIST.map(([key,en,cn,exp])=>{\n    const d=c.docs[key]||{};\n    const chipBtn=d.mediaKey\n      ?`<button class=\"chip s1\" onclick=\"viewFile('${d.mediaKey}','${jsq(d.fileName||'文件')}')\">已收</button>`\n      :`<label class=\"chip s0\" for=\"filePick\" onclick=\"uploadDocKey='${key}';uploadScope='co'\">缺</label>`;\n    return `<div class=\"doc\" ondragover=\"event.preventDefault()\" ondrop=\"docDrop(event,'${key}','co')\">${chipBtn}\n      <div class=\"doc-body\"><div class=\"doc-name\">${en}</div><div class=\"doc-cn\">${cn}</div>\n      <div class=\"doc-meta\">\n        ${!d.mediaKey?`<label for=\"filePick\" onclick=\"uploadDocKey='${key}';uploadScope='co'\">上传</label>`:''}\n        ${d.mediaKey&&window._coEdit===c.id?`<a class=\"red\" href=\"javascript:void(0)\" onclick=\"delCoDoc('${key}')\">删除</a>`:''}\n        ${d.mediaKey?`<a href=\"javascript:void(0)\" onclick=\"viewFile('${d.mediaKey}','${jsq(d.fileName||'文件')}')\" title=\"${esc(d.fileName||'')}\">${esc(d.fileName||'查看')}</a>`:''}\n        ${d.srcPath?`<a href=\"javascript:void(0)\" onclick=\"openSrcDir('${jsq(d.srcPath)}')\" title=\"打开来源文件夹\">${'📁'}</a>`:''}\n        ${docDate(d)?`<span class=\"muted\" style=\"font-size:11px\">传于 ${docDate(d)}</span>`:''}\n        ${exp?`到期 <input type=\"date\" value=\"${d.expiry||''}\" onchange=\"coDocSet('${key}','expiry',this.value)\">`:''}\n      </div></div></div>`;\n  }).join('');\n}\nfunction coDocSet(k,f,v){ const c=curCo(); if(!c.docs)c.docs={}; c.docs[k]={...(c.docs[k]||{}),[f]:v}; persist(); }\nfunction delCoDoc(k){\n  const c=curCo(), d=(c.docs||{})[k];\n  if(!d||!d.mediaKey) return;\n  if(!confirm('删除已上传的文件「'+(d.fileName||'')+'」？删后需重新上传')) return;\n  delete c.docs[k]; persist(); renderCo(); toast('已删除，点「缺」重新上传');\n}\nfunction coSet(k,v){ const c=curCo(); c[k]=v; persist(); if(k==='name')renderAppSel(); }\n/* ================= 区域与坐标 ================= */\nfunction renderArea(){\n  const a=curApp(), c=$('areaCard');\n  if(!a){ c.innerHTML='<div class=\"empty\">先建立申请</div>'; $('coordList').innerHTML=''; $('areaStats').innerHTML=''; return; }\n  const ar=a.area;\n  c.innerHTML=`<div class=\"row\"><h2 style=\"flex:1\">区域信息</h2>\n    <select style=\"max-width:130px\" onchange=\"statusSet(this.value)\" title=\"申请状态\">\n      ${[['prep','准备中'],['submitted','已递交'],['paid','已缴费'],['granted','已获批'],['rejected','被拒'],['abandoned','放弃']].map(([v,t])=>`<option value=\"${v}\" ${(a.status||'prep')===v?'selected':''}>${t}</option>`).join('')}\n    </select></div>\n    <label>区域/地块名称</label><input value=\"${esc(ar.name)}\" onchange=\"aSet('name',this.value)\">\n    <div class=\"row\"><div style=\"flex:1\"><label>省 Province</label><input value=\"${esc(ar.province)}\" onchange=\"aSet('province',this.value)\"></div>\n    <div style=\"flex:1\"><label>县 District</label><input value=\"${esc(ar.district)}\" onchange=\"aSet('district',this.value)\"></div></div>\n    <label>酋长地/地主 Chief / Landowner</label><input value=\"${esc(ar.chief)}\" onchange=\"aSet('chief',this.value)\">\n    <div class=\"row\"><div style=\"flex:1\"><label>矿证面积 km²（会折算成地籍单位）</label><input type=\"number\" step=\"0.01\" value=\"${ar.km2||''}\" onchange=\"aSet('km2',this.value?+this.value:null);if(this.value&&!ar.units){ar.units=Math.round(+this.value/3.34);}renderArea()\"></div>\n    <div style=\"flex:1\"><label>原矿证号（被取消的旧证）</label><input value=\"${esc(ar.prevLic||'')}\" onchange=\"aSet('prevLic',this.value)\" placeholder=\"例：12345-HQ-LEL\"></div>\n    <div style=\"flex:1\"><label>原证情况备注</label><input value=\"${esc(ar.prevNote||'')}\" onchange=\"aSet('prevNote',this.value)\" placeholder=\"例：2024 年因未缴费被注销\"></div></div>\n    <label>矿种 Commodity（门户必选）</label><input value=\"${esc(a.commodity)}\" onchange=\"appSet('commodity',this.value)\">\n    <label>申请主体类型</label>\n    <select onchange=\"appSet('applicantKind',this.value)\">\n      <option value=\"company\" ${a.applicantKind==='company'?'selected':''}>公司</option>\n      <option value=\"person\" ${a.applicantKind==='person'?'selected':''}>公民个人</option>\n      <option value=\"coop\" ${a.applicantKind==='coop'?'selected':''}>合作社</option>\n    </select>\n    ${a.applicantKind!=='company'?`<label>申请人姓名 / 合作社名称</label><input value=\"${esc(a.applicantName||'')}\" onchange=\"appSet('applicantName',this.value)\">`:''}\n    <label>区域背景描述（AI 写报告的依据：矿化线索、地形交通、历史勘查、周边社区等）</label>\n    <textarea onchange=\"aSet('desc',this.value)\" placeholder=\"例：区域位于绿片岩带边缘，地表见石英脉，沿走向断续出露约 2km；雨季部分低洼区积水；距最近公路 15km…\">${esc(ar.desc||'')}</textarea>`;\n  renderCoords(); renderAreaStats();\n}\nfunction aSet(k,v){ curApp().area[k]=v; persist(); }\nfunction appSet(k,v){ curApp()[k]=v; persist(); renderAppSel(); }\nfunction parseCoord(s){\n  s=String(s||'').trim(); if(!s) return null;\n  let m=s.match(/^(-?\\d+(?:\\.\\d+)?)\\s*([NSEW])?$/i);\n  if(m){ const dec=parseFloat(m[1]); const h=(m[2]||'').toUpperCase();\n    const sec=Math.round(Math.abs(dec)*3600); return {dec: h==='S'||h==='W'?-Math.abs(dec):dec, totSec:sec, ok: sec%6===0, raw:s}; }\n  m=s.match(/(\\d+)[°\\s]+(\\d+)?['\\s]*(\\d+(?:\\.\\d+)?)?[\"\\s]*([NSEW])?/i);\n  if(m){ const d=+m[1]||0,mi=+m[2]||0,se=+m[3]||0,h=(m[4]||'').toUpperCase();\n    const totSec=d*3600+mi*60+se;\n    if(se%1!==0) return null;\n    const dec=totSec/3600*(h==='S'||h==='W'?-1:1);\n    return {dec, totSec, ok: se%6===0, raw:s, dms:`${d}°${mi}'${se}\"${h}`}; }\n  return null;\n}\nfunction renderCoords(){\n  const a=curApp(), box=$('coordList'); if(!a){box.innerHTML='';return;}\n  box.innerHTML=a.area.coords.map((c,i)=>{\n    const p=parseCoord(c);\n    return `<div class=\"coord\"><span class=\"muted\" style=\"flex:0 0 20px\">${i+1}</span>\n      <input value=\"${esc(c)}\" onchange=\"coordSet(${i},this.value)\">\n      ${c?(p?`<span class=\"muted\" style=\"flex:0 0 auto;font-size:11px\">${p.ok?'✓6″':'✗不能被6整除'}</span>`:'<span class=\"bad\">无法解析</span>'):''}\n      <button class=\"del\" onclick=\"coordDel(${i})\">×</button></div>`;\n  }).join('')||'<div class=\"muted\">还没有角点</div>';\n}\nfunction addCoord(){ curApp().area.coords.push(''); persist(); renderCoords(); }\nfunction coordSet(i,v){ curApp().area.coords[i]=v; persist(); renderCoords(); renderAreaStats(); }\nfunction coordDel(i){ curApp().area.coords.splice(i,1); persist(); renderCoords(); renderAreaStats(); }\nfunction pasteCoords(){\n  openSheet(`<h3>批量粘贴坐标</h3>\n    <div class=\"muted\" style=\"margin-bottom:6px\">每行一个点：纬度 经度（同一行用空格或逗号分隔），或一行一个坐标值。</div>\n    <textarea id=\"pcText\" style=\"min-height:160px\" placeholder=\"13°24'36&quot;S  27°45'00&quot;E&#10;13°24'36&quot;S  27°50'00&quot;E\"></textarea>\n    <div class=\"btnrow\"><button class=\"btn\" onclick=\"doPasteCoords()\">导入</button><button class=\"btn gray\" onclick=\"closeSheet()\">取消</button></div>`);\n}\nfunction doPasteCoords(){\n  const t=$('pcText').value, a=curApp(), pts=[];\n  for(const line of t.split('\\n')){\n    const l=line.trim(); if(!l) continue;\n    // 尝试一行两个坐标：找 DMS 对或两个十进制数\n    const pair=l.match(/(\\d+\\s*°\\s*\\d+\\s*['′]?\\s*\\d+(?:\\.\\d+)?\\s*[\"″]?\\s*[NS])\\s*[,;\\s]+\\s*(\\d+\\s*°\\s*\\d+\\s*['′]?\\s*\\d+(?:\\.\\d+)?\\s*[\"″]?\\s*[EW])/i)\n      || l.match(/(-?\\d+\\.\\d+)\\s*[,;\\s]\\s*(-?\\d+\\.\\d+)/);\n    if(pair){ pts.push(pair[1].replace(/\\s+/g,''), pair[2].replace(/\\s+/g,'')); }\n    else if(l.split(/[,;\\s]+/).length===1) pts.push(l);\n    else { const half=l.split(/[,;]\\s*|\\s{2,}/); half.forEach(h=>h.trim()&&pts.push(h.trim())); }\n  }\n  if(pts.length){ a.area.coords=a.area.coords.filter(c=>c.trim()).concat(pts); persist(); renderCoords(); renderAreaStats(); closeSheet(); toast(`导入 ${pts.length} 个坐标值`); }\n  else toast('没解析到坐标');\n}\nfunction onUnits(){ curApp().area.units=$('unitsInput').value?+$('unitsInput').value:null; persist(); }\nfunction gridUnits(){\n  const a=curApp(); if(!a) return null;\n  const lats=[],lons=[];\n  a.area.coords.forEach(c=>{ const p=parseCoord(c); if(p){ if(p.dec<0||/[sS]/.test(c)) lats.push(p.totSec); else lons.push(p.totSec); }});\n  // 纬度为负（南半球）；经度为正（东经）。若解析不出半球，按绝对值分：13°<lat<18°范围→纬，22°<lon<34°→经\n  if(!lats.length||!lons.length){\n    const vals=a.area.coords.map(parseCoord).filter(Boolean).map(p=>p.totSec);\n    vals.forEach(s=>{ const d=s/3600; if(d>=7&&d<=19) lats.push(s); else if(d>=21&&d<=35) lons.push(s); });\n  }\n  if(!lats.length||!lons.length) return null;\n  const uLat=Math.round((Math.max(...lats)-Math.min(...lats))/6);\n  const uLon=Math.round((Math.max(...lons)-Math.min(...lons))/6);\n  return {uLat,uLon,units:uLat*uLon||Math.max(uLat,uLon)};\n}\nfunction renderAreaStats(){\n  const a=curApp(), box=$('areaStats'); if(!a){box.innerHTML='';return;}\n  const g=gridUnits(), lic=LIC[a.type];\n  const units=a.area.units ?? g?.units ?? null;\n  $('unitsInput').value=a.area.units??'';\n  box.innerHTML=`\n    <div class=\"stat\"><div class=\"v\">${a.area.coords.filter(c=>c.trim()).length}</div><div class=\"k\">坐标点</div></div>\n    <div class=\"stat\"><div class=\"v\">${units??'—'}</div><div class=\"k\">地籍单位（${g?`网格估算 ${g.units}`:'手填'}）</div></div>\n    <div class=\"stat\"><div class=\"v\">${units?(units*UNIT_HA).toFixed(1)+' ha':'—'}</div><div class=\"k\">面积（1 单位≈3.34 ha）</div></div>\n    <div class=\"stat\"><div class=\"v\" style=\"color:${units&&units>=lic.minU&&units<=lic.maxU?'var(--success)':'var(--danger)'}\">${lic.minU}–${lic.maxU}</div><div class=\"k\">${a.type} 允许范围（单位）</div></div>`;\n}\n\n/* ================= 审查 ================= */\nfunction runReview(){\n  const a=curApp(), box=$('reviewList'), vbox=$('verdict');\n  if(!a){ box.innerHTML='<div class=\"empty\">先建立申请</div>'; vbox.innerHTML=''; return; }\n  const lic=LIC[a.type], co=appCo(a), defs=DOC_DEFS[a.type], out=[];\n  const push=(ok,lv,t,d)=>out.push({lv,t,d});\n  // 1. 必传文件（含公司档继承）\n  const req=defs.filter(d=>d[3]!=='C');\n  const missing=req.filter(d=>effDoc(a,d[0],d[3]).d.status<1);\n  const problematic=req.filter(d=>effDoc(a,d[0],d[3]).d.status===3);\n  push(0, missing.length?'fail':'ok','必传文件齐备',\n    missing.length?`缺 ${missing.length} 项：${missing.map(d=>d[1]).join('、')}`:`${req.length} 项必传文件均已收到`);\n  if(problematic.length) push(0,'warn','存在标记\"问题\"的文件', problematic.map(d=>d[1]).join('、'));\n  // 2. 税务清关证有效期\n  const tax=effDoc(a,'tax','A').d;\n  if(tax){ if(!tax.expiry) push(0,'warn','税务清关证未填到期日','门户要求 Valid TCC，递交前确认在有效期内');\n    else if(tax.expiry<new Date().toISOString().slice(0,10)) push(0,'fail','税务清关证已过期',`到期 ${tax.expiry}`);\n    else push(0,'ok','税务清关证有效',`到期 ${tax.expiry}`); }\n  // 3. 资格\n  if(a.type==='SEL'){\n    const zm=co?(co.shareholders||[]).filter(s=>/赞|zambia/i.test(s.nationality||'')).reduce((t,s)=>t+(+s.pct||0),0):0;\n    if(!co) push(0,'fail','赞比亚人持股 ≥5%（SEL 门槛）','未关联公司档案');\n    else if((co.shareholders||[]).length) push(0, Math.round(zm)>=5?'ok':'fail','赞比亚人持股 ≥5%（SEL 门槛）',`当前赞方持股 ${Math.round(zm)}%：${co.shareholders.map(s=>s.name+' '+Math.round(s.pct)+'%').join('，')}`);\n    else if(co.profile&&co.profile.hasNrc) push(0,'warn','赞比亚人持股 ≥5%（SEL 门槛）','文件识别到 NRC/赞方材料，请人工确认持股比例 ≥5%');\n    else push(0,'fail','赞比亚人持股 ≥5%（SEL 门槛）','未识别到股东结构，上传 PACRA/股东文件后点「解析全部文件」');\n  }\n  if(a.type==='AMR'){\n    push(0, a.applicantKind!=='company'?'ok':'fail','AMR 仅限公民个人/纯公民合作社',\n      a.applicantKind==='company'?'当前主体为公司，按 2024 年新法不能持有手工采矿权':(a.applicantKind==='coop'?'合作社主体':'公民个人主体'));\n  }\n  // 3.5 面积-证型规则：≤10 km² 只能小型勘探证，>10 只能大型\n  if(a.area.km2&&['SEL','LEL'].includes(a.type)){\n    const want=typeForKm2(a.area.km2);\n    push(0, a.type===want?'ok':'fail','证型-面积匹配（≤10 km² 小证，>10 大证）',\n      a.type===want?`${a.area.km2} km² → ${LIC[want].name}`:`${a.area.km2} km² 应为 ${LIC[want].name}，当前选了 ${LIC[a.type].name}`);\n  }\n  // 4. 矿种\n  push(0, a.commodity?'ok':'fail','矿种 Commodity', a.commodity||'门户必选，未填');\n  if(a.commodity && RADIO_RE.test(a.commodity) && a.type!=='LEL')\n    push(0,'fail','放射性矿种限制','放射性矿产不得申请小规模/手工矿权，只能走大型勘探证');\n  // 4.5 获批矿权 ≤5（申请不限，获批数由人工维护：已批 − 被拒 − 放弃不缴费）\n  if(a.applicantKind==='company' && co){\n    const ext=+co.heldLicences||0, granted=S.apps.filter(x=>x.companyId===co.id&&x.status==='granted').length, held=ext+granted,\n      inProg=S.apps.filter(x=>x.companyId===co.id&&!['rejected','abandoned','granted'].includes(x.status)).length;\n    push(0, held>=5?'fail':held===4?'warn':'ok','同一主体获批矿权 ≤5 个',\n      `${co.name}：已获批 ${held} 个（存量 ${ext} + 本工具获批 ${granted}）${held>=5?'，已达上限，本申请获批将超额':held===4?'，仅剩 1 个获批额度':''}；在办 ${inProg} 个（不限）`);\n  }else if(a.applicantKind!=='company'){\n    const same=x=>x.applicantKind===a.applicantKind&&x.applicantName&&x.applicantName===a.applicantName;\n    const granted=S.apps.filter(x=>same(x)&&x.status==='granted').length,\n      inProg=S.apps.filter(x=>same(x)&&!['rejected','abandoned','granted'].includes(x.status)).length;\n    push(0, !a.applicantName?'warn':granted>=5?'fail':granted===4?'warn':'na','同一主体获批矿权 ≤5 个',\n      a.applicantName?`${a.applicantName}：本工具内已获批 ${granted} 个、在办 ${inProg} 个；工具外已获批数请手动核对，合计超 5 则本申请不可获批`:'未填申请人姓名，无法核对同主体数量');\n  }\n  // 5. 坐标\n  const pts=a.area.coords.filter(c=>c.trim());\n  if(pts.length<3) push(0,'fail','坐标角点数量',`只有 ${pts.length} 个，至少 3 个角点（门户要求闭合地块）`);\n  else{\n    const bad=pts.map((c,i)=>({c,i,p:parseCoord(c)})).filter(x=>!x.p||!x.p.ok);\n    push(0, bad.length?'fail':'ok','坐标格式（纬度/经度，秒÷6，Arc1950）',\n      bad.length?`第 ${bad.map(x=>x.i+1).join('、')} 点不合规（无法解析或秒不能被 6 整除）`:`${pts.length} 个点均可解析且秒数合规；请确认数据为 GCS_Arc1950 基准`);\n  }\n  const g=gridUnits(), units=a.area.units??g?.units??null;\n  if(units==null) push(0,'warn','地籍单位数','未能从坐标算出，请手填实际单位数');\n  else push(0, units>=lic.minU&&units<=lic.maxU?'ok':'fail','面积范围',\n    `${units} 单位 ≈ ${(units*UNIT_HA).toFixed(1)} ha；${a.type} 要求 ${lic.minU}–${lic.maxU} 单位`);\n  push(0,'warn','地块不重叠/不跨网格线','本工具无法查重叠——递交前在 Mining Cadastre Map 上核实，系统验证时也会自动检查');\n  // 6. 支持性文件文稿\n  const genKeys=req.map(d=>d[5]).filter(Boolean);\n  const genMissing=genKeys.filter(k=>!(a.drafts[k]||'').trim());\n  push(0, genMissing.length?'warn':'ok','支持性文件文稿已起草',\n    genMissing.length?`未起草：${genMissing.join('、')}（到「编写」页生成）`:'均已起草并存入申请');\n  // 7. 费用\n  push(0,'na','申请费参考',`${a.type} 申请费 K${lic.fee}（另加按 ha 计的年面积费，缴费后才锁定地块）`);\n  push(0,'na','有效期',`${lic.valid}`);\n  // 渲染\n  box.innerHTML=out.map(x=>`<div class=\"chk\"><div class=\"chk-ic ${x.lv}\">${x.lv==='ok'?'✓':x.lv==='fail'?'✕':x.lv==='warn'?'!':'i'}</div>\n    <div><div class=\"chk-t\">${x.t}</div><div class=\"chk-d\">${esc(x.d)}</div></div></div>`).join('');\n  const fails=out.filter(x=>x.lv==='fail').length, warns=out.filter(x=>x.lv==='warn').length;\n  vbox.innerHTML=`<div class=\"verdict ${fails?'fail':warns?'warn':'ok'}\">${fails?`不可递交：${fails} 项未通过`:warns?`可递交但请处理 ${warns} 项提醒`:'全部通过，可递交'}</div>`;\n}\n\n/* ================= 支持性文件编写 ================= */\nconst GEN_DOCS={\n  form:{name:'Application Form I — Information Sheet',cn:'Form I 申请信息页（辅助填官方表）'},\n  prog:{name:'Proposed Programme of Exploration Operations',cn:'勘探工作计划'},\n  progm:{name:'Proposed Programme of Mining Operations',cn:'采矿作业计划'},\n  env:{name:'Environmental Commitment Plan',cn:'环境承诺计划'},\n  emp:{name:'Proposals for Employment and Training of Citizens of Zambia',cn:'公民雇用与培训方案'},\n  local:{name:'Proposals for Promotion of Local Business Development',cn:'本地商业促进方案'},\n};\nfunction renderGen(){\n  const a=curApp(), sel=$('genSel'), box=$('genParams');\n  const keys=Object.keys(GEN_DOCS).filter(k=>!a||k!=='progm'||a.type==='AMR').filter(k=>!a||k!=='prog'||a.type!=='AMR');\n  sel.innerHTML=keys.map(k=>`<option value=\"${k}\">${GEN_DOCS[k].cn}（${GEN_DOCS[k].name}）</option>`).join('');\n  const p=a?a.params:{};\n  box.innerHTML=`\n    <div class=\"row\"><div style=\"flex:1\"><label>承诺投资额（ZMW）</label><input id=\"gpInvest\" value=\"${esc(p.investZmw||p.investUsd||'')}\" onchange=\"pSave('investZmw',this.value)\"></div>\n    <div style=\"flex:1\"><label>计划年限</label><input id=\"gpYears\" value=\"${esc(p.years||'4')}\" onchange=\"pSave('years',this.value)\"></div></div>\n    <div class=\"row\"><div style=\"flex:1\"><label>拟雇人数</label><input id=\"gpStaff\" value=\"${esc(p.staff||'')}\" onchange=\"pSave('staff',this.value)\"></div>\n    <div style=\"flex:1\"><label>其中赞比亚公民 %</label><input id=\"gpCit\" value=\"${esc(p.citizenPct||'90')}\" onchange=\"pSave('citizenPct',this.value)\"></div>\n    <div style=\"flex:1\"><label>计划钻探进尺（m）</label><input id=\"gpDrill\" value=\"${esc(p.drillM||'1500')}\" onchange=\"pSave('drillM',this.value)\"></div></div>\n    <label>工作阶段/方法说明（逗号分隔，可留空用默认）</label><input id=\"gpPhases\" value=\"${esc(p.phases||'')}\" onchange=\"pSave('phases',this.value)\" placeholder=\"desk study, geological mapping, soil sampling, trenching, drilling\">\n    <label>本地商业承诺要点（可留空）</label><input id=\"gpLocal\" value=\"${esc(p.localNote||'')}\" onchange=\"pSave('localNote',this.value)\">`;\n  $('genOut').value=a?(a.drafts[sel.value]||''):'';\n  $('genVia').textContent='';\n  $('progPdfBtn').style.display=DOC_PDF[sel.value]?'':'none';\n}\nfunction pSave(k,v){ const a=curApp(); if(!a)return; a.params[k]=v; persist(); }\nfunction genCtx(){\n  const a=curApp(), co=appCo(a), lic=a?LIC[a.type]:null;\n  const units=a?(a.area.units??gridUnits()?.units??null):null;\n  return {a,co,lic,units,\n    coName:co?co.name:(a?.applicantName||'[Applicant Name]'),\n    regNo:co?co.regNo||'[PACRA No.]':'', coAddr:co?co.address||'[Registered Office]':'',\n    licEn:lic?lic.en:'',\n    areaName:a?.area.name||'[Area Name]', prov:a?.area.province||'[Province]', dist:a?.area.district||'[District]', locRaw:a?.area.locRaw||'',\n    commodity:a?.commodity||'[Commodity]', desc:a?.area.desc||'',\n    prevLic:a?.area.prevLic||'', prevNote:a?.area.prevNote||'', brief:a?.brief||'',\n    coordsTxt:a&&a.area.coords.filter(c=>c.trim()).length?a.area.coords.filter(c=>c.trim()).join(' ; '):'[coordinates]',\n    areaTxt:a?.area.km2?`approx. ${a.area.km2} km² (≈ ${(a.area.km2*100).toFixed(0)} hectares, ${units||Math.round(a.area.km2/UNIT_HA)} cadastre units)`:(units?`${units} cadastre units (approx. ${(units*UNIT_HA).toFixed(0)} hectares)`:'[area]'),\n    invest:a?.params.investZmw||a?.params.investUsd||'[amount]',years:a?.params.years||'4',staff:a?.params.staff||'[number]',cit:a?.params.citizenPct||'90',\n    drill:a?.params.drillM||'1,500', ha:a?.area.km2?(a.area.km2*100).toFixed(0):null};\n}\nfunction tpl(key){\n  const x=genCtx(), D=new Date().toISOString().slice(0,10);\n  if(key==='form') return `FORM I — APPLICATION INFORMATION SHEET\n(for transfer to the official prescribed form)\n\nApplicant: ${x.coName}\n${x.regNo?`PACRA Registration No.: ${x.regNo}\\n`:''}${x.coAddr?`Registered Office: ${x.coAddr}\\n`:''}Licence type applied for: ${x.licEn}\nCommodity/ies applied for: ${x.commodity}\n\nAREA APPLIED FOR\nArea name: ${x.areaName}\nDistrict / Province: ${x.dist} / ${x.prov}\nChief / Landowner: ${x.a?.area.chief||'—'}\nSize: ${x.areaTxt}\nCoordinate datum: GCS Arc 1950\nCorner coordinates:\n${x.coordsTxt}\n\nDECLARATION\nThe applicant confirms that the information given herein is correct, that the area applied for does not overlap an existing mining right or mineral processing licence, and that the applicant has the financial resources and technical ability to carry out the proposed programme.\n\nName: ____________________  Title: ____________________\nSignature: ____________________  Date: ${D}`;\n  if(key==='prog'){\n    const inv=parseFloat(String(x.invest).replace(/[^\\d.]/g,''))||0;\n    const fmt=n=>'ZMW '+Math.round(n).toLocaleString('en-US');\n    const parts=inv?[.20,.25,.35,.12,.08].map(p=>fmt(inv*p)):Array(5).fill('ZMW ____________');\n    const tot=inv?fmt(inv):'ZMW ____________';\n    return `PROPOSED PROGRAMME OF EXPLORATION OPERATIONS\n${x.coName}\nDate: ${D}\n\n1. PROJECT BASIC INFORMATION\n- Applicant Name: ${x.coName}\n- Licence Area Location: ${x.locRaw||(`${x.dist} District, ${x.prov} Province`)}, Zambia\n- Target Commodity: ${x.commodity}\n- Applied Area: ${x.ha?x.ha+' hectares ('+x.a.area.km2+' km²)':x.areaTxt}\n- Exploration Period: ${x.years} years\n- Estimated Total Investment: ${tot}\n\n2. PHASED EXPLORATION PROGRAMME\nYear 1 — Desktop Study & Surface Mapping\n- Desktop work: collection and review of historical geological data; interpretation of satellite imagery (e.g. Sentinel-2) and regional aeromagnetic data.\n- Survey: high-precision UAV topographic mapping of the licence area; establishment of QGIS base layers.\n- Surface sampling: traverse geological surveys; grid soil and rock-outcrop sampling; preliminary assays by handheld XRF; delineation of anomalous target zones.\n\nYear 2 — Trenching, Pitting & Detailed Sampling\n- Trenching and pitting: excavation of trenches and shallow pits within the core target zones defined in Year 1, using excavators (e.g. JCB 3DX), to expose near-surface mineralised bodies.\n- Systematic sampling: channel sampling in trenches and pits; samples assayed by an accredited third-party laboratory.\n- Detailed mapping: production of detailed 1:2,000 or 1:5,000 scale geological maps of the licence area.\n\nYear 3 — Drilling Programme\n- Drilling: reverse circulation (RC) and/or diamond core drilling on high-grade targets; planned first-phase drilling of approximately ${x.drill} metres.\n- Data modelling: collation of drill-core data; updating of the geological database; preliminary 3D modelling of the mineralised bodies to establish strike and depth.\n\nYear 4 — Resource Estimation & Pre-Feasibility Study\n- Bulk sampling and metallurgical testing: extraction of large-volume bulk samples; preliminary beneficiation tests (physical gravity separation, e.g. jigs and shaking tables, or hydrometallurgical leaching) to determine ore recoverability.\n- Resource estimation: integration of all exploration data to produce a preliminary mineral resource estimate report.\n- Preparation for mining licence: completion of a Pre-Feasibility Study (PFS) and baseline data collection for the Environmental Impact Study (EIS), in preparation for a Mining Licence application.\n\n3. ESTIMATED EXPENDITURE\nStage          Main activities                                             Estimated expenditure\nYear 1         Satellite data, GIS survey, geological traversing, XRF assays   ${parts[0]}\nYear 2         Trenching, pitting, third-party laboratory assaying             ${parts[1]}\nYear 3         Drilling contract and operations, camp construction/maintenance ${parts[2]}\nYear 4         Metallurgical tests, 3D modelling, resource estimate report     ${parts[3]}\nOther          Environmental measures, community relations, Zambian staff training, administration   ${parts[4]}\nTOTAL          Total committed investment over ${x.years} years                 ${tot}\n\n4. ENVIRONMENTAL & COMPLIANCE STATEMENT\n- The Company undertakes that, upon completion of all trenching and drilling works, all sites will be backfilled and revegetated in strict compliance with the requirements of the Zambia Environmental Management Agency (ZEMA).\n- During exploration operations, priority will be given to employing members of the local community for line-cutting, sampling and camp support, ensuring a positive economic impact on surrounding communities.`;\n  }\n  if(key==='progm') return `PROPOSED PROGRAMME OF MINING OPERATIONS\n${x.coName}\nApplication for an Artisanal Mining Right — ${x.areaName}, ${x.dist} District, ${x.prov} Province, Zambia\nDate: ${D}\n\n1. INTRODUCTION\nThis programme sets out the intended artisanal mining operations for ${x.commodity} over an area of ${x.areaTxt}.\n\n2. CONSERVATION AND USE OF MINERAL RESOURCES\nMining will be carried out in an orderly manner so as to ensure the proper conservation and use of mineral resources in the national interest. Overburden and ore will be handled separately; no mineralised material will be selectively high-graded or wasted.\n\n3. MINING METHOD\nOpen-cast/pit mining by hand and light equipment. Excavation will proceed in benches; pit depth will be limited for safety. Ore will be sorted, bagged and sold to licensed mineral traders/processors.\n\n4. WORK SCHEDULE AND EXPENDITURE\nEstimated investment of US$${x.invest} over the 2-year licence period covering tools, safety equipment, site works and rehabilitation.\n\n5. SAFETY\nPit edges will be demarcated; workers will be provided with basic PPE (helmets, gloves, boots); no work will be conducted during heavy rain in unstable ground.\n\n6. ENVIRONMENTAL PROTECTION\nOperations will comply with the attached Environmental Commitment Plan including progressive backfilling and rehabilitation of worked-out pits.\n\nSigned: ____________________  Date: ${D}`;\n  if(key==='env') return `ENVIRONMENTAL COMMITMENT PLAN\n${x.coName} — ${x.areaName}, ${x.dist} District, ${x.prov} Province, Zambia\nDate: ${D}\n\nThe Company commits to the following environmental protection measures for its operations at ${x.areaName}:\n\n1. PREVENTION OF POLLUTION\n- No discharge of chemicals, fuels or process water to soils or watercourses.\n- Fuel and lubricants stored in bunded containers on impermeable surfaces.\n- Machinery maintained to prevent oil leaks; spill kits kept on site.\n\n2. WASTE MANAGEMENT\n- Domestic and general waste collected and removed to an approved disposal site; no open burning.\n- Scrap and used oil returned to suppliers or licensed recyclers.\n\n3. PROTECTION OF LAND AND WATER RESOURCES\n- Clearing limited to the footprint of approved workings; topsoil stripped and stockpiled separately for reuse in rehabilitation.\n- Buffer maintained from rivers and streams; no washing of equipment or materials in watercourses.\n- Dust suppression on access tracks during dry season.\n\n4. RECLAMATION AND REHABILITATION\n- Progressive rehabilitation: worked-out pits/trenches backfilled, re-profiled and topsoiled.\n- Disturbed areas re-vegetated with local grass/tree species.\n- On closure, all structures and waste removed and the site left safe.\n\n5. MONITORING AND REPORTING\n- A responsible person designated for environmental compliance; site inspections each field campaign.\n- Any incident (spill, land damage) reported to ZEMA and the Mines Safety Department as required.\n\nSigned for and on behalf of ${x.coName}\nName: ____________________  Title: ____________________  Signature: ____________________`;\n  if(key==='emp') return `PROPOSALS FOR EMPLOYMENT AND TRAINING OF CITIZENS OF ZAMBIA\n${x.coName} — ${x.areaName}\nDate: ${D}\n\n1. EMPLOYMENT\nThe Company intends to employ approximately ${x.staff} persons during the licence period, of whom not less than ${x.cit}% will be citizens of Zambia. Preference will be given to residents of ${x.dist} District and surrounding chiefdoms.\n\n2. POSITIONS\n- Field supervisor / senior geologist (expatriate or citizen, as available)\n- Geological technicians and samplers (citizens)\n- Field assistants, drivers and camp staff (citizens, recruited locally)\n- Security and casual labour (citizens, recruited locally)\n\n3. TRAINING\n- On-the-job training in sampling, surveying, GPS use, XRF operation and safety procedures for citizen employees.\n- Skills transfer: Zambian technicians will work alongside senior staff with a view to assuming supervisory roles.\n- Basic literacy, health & safety and first-aid instruction provided at the start of each campaign.\n- The Company will support at least one citizen employee per year in further studies relevant to mining/geology where operations continue.\n\n4. COMPLIANCE\nEmployment will comply with the Employment Code Act, 2019, including written contracts, minimum wages, and statutory contributions (NAPSA, workers' compensation).\n\nSigned: ____________________  Date: ${D}`;\n  if(key==='local') return `PROPOSALS FOR PROMOTION OF LOCAL BUSINESS DEVELOPMENT\n${x.coName} — ${x.areaName}\nDate: ${D}\n\nThe Company commits to promoting local business development in the area of its operations as follows:\n\n1. LOCAL PROCUREMENT\n- Preference to suppliers and contractors based in ${x.dist} District / ${x.prov} Province for: camp catering and food supplies, vehicle hire and fuel, building materials, borehole/water services, security and general labour.\n- Where goods are unavailable locally, preference to Zambian-registered suppliers in provincial or national markets.\n\n2. LOCAL CONTRACTING\n- Trenching, pitting, road maintenance and camp construction will be tendered first to local contractors and registered cooperatives.\n- Drilling and specialist services contracted to Zambian-registered service companies where capacity exists.\n\n3. ENTERPRISE SUPPORT\n- Advance notice of procurement needs shared with local suppliers via the ward councillors and the district administration.\n- Where feasible, the Company will mentor local contractors on safety, quoting and record-keeping so they can take on larger scopes of work.\n\n4. COMMUNITY\n- Engagement with the local Chief and community leadership before field campaigns.\n- The Company will give first consideration to community-recommended casual workers and local service providers.\n\nSigned: ____________________  Date: ${D}`;\n  return '';\n}\nfunction genFromTemplate(){ $('genOut').value=tpl($('genSel').value); $('genVia').textContent='模板生成'; }\nconst AI_SYS='You are a professional mining licence documentation writer familiar with Zambia\\'s Minerals Regulation Commission requirements. Write formal English documents suitable for submission to the Zambia Ministry of Mines mining cadastre portal. Use clear numbered sections, be specific to the facts given, and keep it 400-800 words.';\nasync function genAI(key){\n  const x=genCtx();\n  const prompt=`Draft the document \"${GEN_DOCS[key].name}\" for a mining rights application in Zambia.\n\nFacts:\n- Applicant/company: ${x.coName}${x.regNo?(' (PACRA '+x.regNo+')'):''}${x.coAddr?(', registered office: '+x.coAddr):''}\n- Licence type: ${x.licEn}\n- Area: ${x.areaName}, ${x.dist} District, ${x.prov} Province, Zambia${x.locRaw?(' (as provided: '+x.locRaw+')'):''}\n- Area size: ${x.areaTxt}\n- Commodity: ${x.commodity}\n- Committed investment: ZMW ${x.invest} over ${x.years} years\n- Planned employment: ${x.staff} persons, ≥${x.cit}% Zambian citizens\n${x.a.params.localNote?('- Local business notes: '+x.a.params.localNote):''}\n${x.a.params.phases?('- Work phases: '+x.a.params.phases):''}\n${x.a.area.chief?('- Chief/landowner: '+x.a.area.chief):''}\n${x.prevLic?('- This area was previously held under licence No. '+x.prevLic+(x.prevNote?' ('+x.prevNote+')':'')+'; the licence has been surrendered/cancelled and the area is now open. Where appropriate, mention prior work on the area.'):''}\n${x.desc?('- Area background (use this to make the document specific, do NOT copy it verbatim): '+x.desc):''}\n${x.brief?('- Applicant brief (use to tailor specifics, do NOT copy verbatim): '+x.brief):''}\n\nRequirements: official tone, numbered sections, include a signature block, tailor content to the area facts above (do not produce a generic boilerplate), comply with the document's purpose under the Mines and Minerals framework (environmental documents must cover pollution prevention, waste, land & water protection and reclamation).\n${key==='prog'?`Use EXACTLY this structure for the Proposed Programme of Exploration Operations:\n1. PROJECT BASIC INFORMATION — applicant name, licence area location, target commodity, applied area in hectares, ${x.years}-year exploration period, estimated total investment in ZMW.\n2. PHASED EXPLORATION PROGRAMME — Year 1 Desktop Study & Surface Mapping (historical data, Sentinel-2/aeromagnetic interpretation, UAV topographic survey, QGIS base layers, traverse mapping, grid soil/rock sampling, handheld XRF, target delineation); Year 2 Trenching, Pitting & Detailed Sampling (excavators e.g. JCB 3DX, channel sampling to accredited labs, 1:2,000–1:5,000 mapping); Year 3 Drilling Programme (RC/diamond core drilling approx. ${x.drill} m, geological database and 3D model); Year 4 Resource Estimation & PFS (bulk sampling, gravity/leaching metallurgical tests, resource estimate report, PFS + EIS baseline for a future mining licence).\n3. ESTIMATED EXPENDITURE — a table in ZMW: Year 1-4 lines matching the phases above, an \"Other\" line (environmental measures, community relations, Zambian staff training, administration), and a TOTAL line equal to the committed investment.\n4. ENVIRONMENTAL & COMPLIANCE STATEMENT — commitment to backfill and revegetate all trench/drill sites per ZEMA requirements, and priority employment of local community members.`:''}`;\n  const r=await api({action:'draft',prompt,system:AI_SYS});\n  if(r&&r.ok&&r.text) return r.text;\n  return tpl(key); // AI 不可用回退模板\n}\nasync function genFromAI(){\n  const key=$('genSel').value;\n  if(!curApp()) return toast('先建立申请');\n  $('aiBtn').disabled=true; $('aiBtn').textContent='编写中…'; $('genVia').textContent='';\n  try{ $('genOut').value=await genAI(key); $('genVia').textContent='AI'; }\n  catch(e){ $('genOut').value=tpl(key); $('genVia').textContent='AI 失败，已用模板'; }\n  $('aiBtn').disabled=false; $('aiBtn').textContent='AI 编写';\n}\nfunction saveDraft(){ const a=curApp(); if(!a)return toast('先建立申请'); a.drafts[$('genSel').value]=$('genOut').value; persist(); toast('已存入申请'); }\n// 清单行「✍️编写」→ 跳到编写页并选中对应文件\nfunction jumpWrite(genKey){\n  const tb=document.querySelector('.tab[data-p=\"p-write\"]'); if(tb) go(tb);\n  const a=curApp(); renderGen(); $('genSel').value=genKey;\n  $('genOut').value=a?(a.drafts[genKey]||''):''; $('genVia').textContent='';\n}\n\n/* ================= 申请说明粘贴 → AI 解析/批量生成 ================= */\nfunction saveBrief(v){ const a=curApp(); if(!a) return; a.brief=v; persist(); }\nasync function parseBrief(){\n  const a=curApp(); if(!a) return toast('先建立申请');\n  const t=(a.brief||'').trim(); if(!t) return toast('先粘贴说明文字');\n  const bb=$('briefBtn'); if(bb){bb.disabled=true; bb.textContent='解析中…';}\n  try{\n    const prompt=`Extract mining licence application facts from the brief below. Reply with STRICT JSON ONLY (no prose), keys:\n{\"label\":\"application/area short name\",\"commodity\":\"\",\"areaName\":\"\",\"province\":\"\",\"district\":\"\",\"chief\":\"\",\"investUsd\":\"\",\"years\":\"\",\"staff\":\"\",\"citizenPct\":\"\",\"prevLic\":\"previous licence number if mentioned\",\"prevNote\":\"\",\"desc\":\"1-2 sentence English background of the area/application\",\"phases\":\"comma-separated work phases\",\"localNote\":\"\"}\nLeave keys empty if not stated. Brief:\\n${t}`;\n    const r=await api({action:'draft',prompt,system:'You output only valid JSON.'});\n    const txt=(r&&r.text)||'';\n    const jm=txt.match(/\\{[\\s\\S]*\\}/);\n    if(!jm) throw new Error('AI 未返回 JSON');\n    const f=JSON.parse(jm[0]); const ar=a.area, pr=a.params;\n    if(f.label) a.label=f.label;\n    if(f.commodity) a.commodity=f.commodity;\n    if(f.areaName) ar.name=f.areaName;\n    if(f.province) ar.province=f.province;\n    if(f.district) ar.district=f.district;\n    if(f.chief) ar.chief=f.chief;\n    if(f.prevLic) ar.prevLic=f.prevLic;\n    if(f.prevNote) ar.prevNote=f.prevNote;\n    if(f.desc) ar.desc=f.desc;\n    if(f.investUsd) pr.investUsd=String(f.investUsd).replace(/[^\\d.]/g,'');\n    if(f.years) pr.years=String(f.years).replace(/[^\\d.]/g,'');\n    if(f.staff) pr.staff=String(f.staff).replace(/[^\\d]/g,'');\n    if(f.citizenPct) pr.citizenPct=String(f.citizenPct).replace(/[^\\d.]/g,'');\n    if(f.phases) pr.phases=f.phases;\n    if(f.localNote) pr.localNote=f.localNote;\n    persist(); renderAll();\n    toast('已解析并填入申请：'+[f.label&&'名称',f.commodity&&'矿种',f.areaName&&'地块',f.province&&'省份',f.investUsd&&'投资额',f.staff&&'人数',f.prevLic&&'原证号'].filter(Boolean).join('、'));\n  }catch(e){ toast('解析失败：'+e.message); }\n  if(bb){bb.disabled=false; bb.textContent='AI 解析要点';}\n}\n// 一键生成该证型全部 B 类支持性文件 → 存入 drafts（生成后可去「编写」页逐份润色）\nasync function genAllDocs(){\n  const a=curApp(); if(!a) return toast('先建立申请');\n  const keys=(DOC_DEFS[a.type]||[]).map(d=>d[5]).filter(Boolean);\n  if(!keys.length) return toast('本证型没有可生成文件');\n  $('genAllBtn').disabled=true;\n  for(const k of keys){\n    $('genAllBtn').textContent=`生成中 ${GEN_DOCS[k].cn}…`;\n    try{ a.drafts[k]=await genAI(k); }catch(e){ a.drafts[k]=a.drafts[k]||tpl(k); }\n    persist(); renderDocs();\n  }\n  $('genAllBtn').disabled=false; $('genAllBtn').textContent='AI 生成全部支持性文件';\n  toast('B 类文件已全部生成，到「编写」页逐份核对润色');\n}\nfunction copyDraft(){ navigator.clipboard.writeText($('genOut').value).then(()=>toast('已复制')); }\nfunction printDraft(){\n  const key=$('genSel').value, text=$('genOut').value;\n  if(!text.trim()) return toast('文稿为空');\n  const w=window.open('','_blank');\n  if(!w) return toast('浏览器拦截了弹窗，请允许弹窗后重试');\n  w.document.write(`<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>${esc(GEN_DOCS[key].name)}</title>\n<style>@page{size:A4;margin:2.2cm 2.4cm}\nbody{font-family:'Times New Roman',Georgia,serif;font-size:12pt;line-height:1.65;color:#000}\npre{white-space:pre-wrap;word-wrap:break-word;font-family:inherit;font-size:12pt;margin:0}</style></head>\n<body><pre>${esc(text)}</pre><scr`+`ipt>window.onload=()=>setTimeout(()=>window.print(),300)</scr`+`ipt></body></html>`);\n  w.document.close();\n}\n/* ================= 递交包导出 ================= */\n// 极简文本→PDF（内置 Helvetica，不依赖外部库；官方文稿为英文，导出时剥离非 ASCII）\nfunction textToPdfBlob(text){\n  const clean=s=>String(s).replace(/[^\\x20-\\x7E]/g,' ').replace(/([\\\\()])/g,'\\\\$1');\n  const lines=String(text||'').split('\\n');\n  const perPage=50, segs=[];\n  for(let i=0;i<lines.length;i+=perPage) segs.push(lines.slice(i,i+perPage));\n  if(!segs.length) segs.push(['']);\n  const contents=segs.map(seg=>{\n    let ops='BT /F1 11 Tf 56 792 Td 16 TL\\n';\n    seg.forEach(l=>{ops+=`(${clean(l)}) Tj T*\\n`;});\n    return ops+'ET';\n  });\n  const objs=[],kids=[];\n  objs[0]='<< /Type /Catalog /Pages 2 0 R >>';\n  objs[2]='<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>';\n  contents.forEach((ops,i)=>{\n    const pid=4+i*2, cid=5+i*2;\n    kids.push(`${pid} 0 R`);\n    objs[pid-1]=`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents ${cid} 0 R >>`;\n    objs[cid-1]=`<< /Length ${ops.length} >>\\nstream\\n${ops}\\nendstream`;\n  });\n  objs[1]=`<< /Type /Pages /Kids [${kids.join(' ')}] /Count ${contents.length} >>`;\n  let pdf='%PDF-1.4\\n'; const offs=[];\n  objs.forEach((o,i)=>{ offs.push(pdf.length); pdf+=`${i+1} 0 obj\\n${o}\\nendobj\\n`; });\n  const xp=pdf.length;\n  pdf+=`xref\\n0 ${objs.length+1}\\n0000000000 65535 f \\n`;\n  offs.forEach(o=>{pdf+=String(o).padStart(10,'0')+' 00000 n \\n';});\n  pdf+=`trailer\\n<< /Size ${objs.length+1} /Root 1 0 R >>\\nstartxref\\n${xp}\\n%%EOF`;\n  return new Blob([pdf],{type:'application/pdf'});\n}\nfunction downloadBlob(blob,name){const el=document.createElement('a');el.href=URL.createObjectURL(blob);el.download=name;el.click();}\n\n/* ================= 迷你 PDF 排版引擎（PDF 核心14字体，零依赖）================= */\n// F1-4=Times系 F5-8=Helvetica系；文字宽度用 canvas measureText 估算（px→pt ×0.75）\nconst PDF_XLAT={'\\u2022':'225','\\u2013':'226','\\u2014':'227','\\u2018':'221','\\u2019':'222','\\u201c':'223','\\u201d':'224','\\u00b0':'260','\\u00b2':'262','\\u00b3':'263','\\u00d7':'327'};\nfunction pdfEsc(s){let out='';for(const ch of String(s)){const c=ch.codePointAt(0);\n  if(ch==='\\\\'||ch==='('||ch===')')out+='\\\\'+ch;\n  else if(c<128)out+=ch;\n  else if(PDF_XLAT[ch])out+='\\\\'+PDF_XLAT[ch];\n  else if(c<256)out+='\\\\'+c.toString(8).padStart(3,'0');\n  else out+='?';}return out;}\nconst _mc=document.createElement('canvas').getContext('2d');\nconst PDF_CSSF={times:'\"Times New Roman\"',helv:'Arial'};\nfunction pdfFontId(fam,st){return 'F'+((fam==='times'?0:4)+{'':1,B:2,I:3,BI:4}[st||'']);}\nfunction pdfTw(s,fam,st,sz){_mc.font=`${st.includes('I')?'italic ':''}${st.includes('B')?'bold ':''}${sz*4/3}px ${PDF_CSSF[fam]}`;return _mc.measureText(s).width*0.75;}\nfunction pdfDoc(){\n  const PW=595.28,PH=841.89,ML=62.4,MT=56.7,MB=62.4,W=PW-ML-62.4,pages=[];\n  const o={pages,W,PW,PH,ML,MT,MB,cur:null,y:MT,font:{fam:'times',st:'',sz:11},tc:[0,0,0],fc:[240,240,240],dc:[0,0,0]};\n  const rgb=c=>c.map(v=>(v/255).toFixed(3)).join(' ');\n  o.addPage=()=>{o.cur=[];pages.push(o.cur);o.y=MT;};\n  o.emit=s=>o.cur.push(s);\n  o.setFont=(fam,st,sz)=>{o.font={fam,st:st||'',sz};};\n  o.setTC=c=>o.tc=c;o.setFC=c=>o.fc=c;o.setDC=c=>o.dc=c;\n  o.tw=s=>pdfTw(s,o.font.fam,o.font.st,o.font.sz);\n  o.text=(x,yTop,s,al='l',w=0,tsp=0)=>{ // tsp=字距(pt)\n    let xx=x;\n    if(al!=='l'){const t=o.tw(s)+(String(s).length-1)*tsp;xx=al==='c'?x+(w-t)/2:x+w-t;}\n    o.emit(`BT /${pdfFontId(o.font.fam,o.font.st)} ${o.font.sz} Tf ${tsp?tsp.toFixed(2)+' Tc ':''}${rgb(o.tc)} rg ${xx.toFixed(2)} ${(PH-yTop-o.font.sz*0.82).toFixed(2)} Td (${pdfEsc(s)}) Tj ET`);};\n  o.line=(x1,y1,x2,y2)=>o.emit(`${rgb(o.dc)} RG ${x1.toFixed(2)} ${(PH-y1).toFixed(2)} m ${x2.toFixed(2)} ${(PH-y2).toFixed(2)} l S`);\n  o.rect=(x,yTop,w,h,mode='S')=>{const f=mode.includes('F')?rgb(o.fc)+' rg ':'';o.emit(`${f}${rgb(o.dc)} RG ${x.toFixed(2)} ${(PH-yTop-h).toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)} re ${mode==='F'?'f':mode==='FD'?'B':'S'}`);};\n  o.wrap=(txt,w)=>{const words=String(txt).split(/\\s+/).filter(Boolean),lines=[];let cur='';\n    for(const wd of words){const t=cur?cur+' '+wd:wd;if(o.tw(t)<=w-2)cur=t;else{if(cur)lines.push(cur);cur=wd;}}\n    if(cur)lines.push(cur);return lines.length?lines:[''];};\n  o.mc=(x,w,txt,lh,align='J')=>{const lines=o.wrap(txt,w);let yy=o.y;\n    for(const ln of lines){o.text(x,yy,ln,align==='J'?'l':align.toLowerCase(),w);yy+=lh;}\n    o.y=yy;return lines.length*lh;};\n  o.need=h=>{if(o.y+h>PH-MB)o.addPage();};\n  o.output=(footerTxt)=>{\n    pages.forEach((pg,i)=>{o.cur=pg;o.setFont('times','I',9);o.tc=[120,120,120];\n      o.text(ML,PH-40,`${footerTxt}    |    Page ${i+1}`,'c',W);});\n    const FDEFS=['Times-Roman','Times-Bold','Times-Italic','Times-BoldItalic','Helvetica','Helvetica-Bold','Helvetica-Oblique','Helvetica-BoldOblique'];\n    const objs=[],kids=[];\n    objs[0]='<< /Type /Catalog /Pages 2 0 R >>';\n    FDEFS.forEach((f,i)=>objs[2+i]=`<< /Type /Font /Subtype /Type1 /BaseFont /${f} /Encoding /WinAnsiEncoding >>`);\n    const FR=FDEFS.map((f,i)=>`/F${i+1} ${3+i} 0 R`).join(' ');\n    pages.forEach((pg,i)=>{\n      const pid=11+i*2,cid=12+i*2;kids.push(`${pid} 0 R`);\n      const ops=pg.join('\\n');\n      objs[pid-1]=`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PW} ${PH}] /Resources << /Font << ${FR} >> >> /Contents ${cid} 0 R >>`;\n      objs[cid-1]=`<< /Length ${ops.length} >>\\nstream\\n${ops}\\nendstream`;\n    });\n    objs[1]=`<< /Type /Pages /Kids [${kids.join(' ')}] /Count ${pages.length} >>`;\n    let pdf='%PDF-1.4\\n';const offs=[];\n    objs.forEach((ob,i)=>{offs.push(pdf.length);pdf+=`${i+1} 0 obj\\n${ob}\\nendobj\\n`;});\n    const xp=pdf.length;\n    pdf+=`xref\\n0 ${objs.length+1}\\n0000000000 65535 f \\n`;\n    offs.forEach(x=>{pdf+=String(x).padStart(10,'0')+' 00000 n \\n';});\n    pdf+=`trailer\\n<< /Size ${objs.length+1} /Root 1 0 R >>\\nstartxref\\n${xp}\\n%%EOF`;\n    return new Blob([pdf],{type:'application/pdf'});\n  };\n  return o;\n}\n/* ================= 勘探工作计划正式 PDF（与 make_prog_pdf.py 同版式）================= */\nconst PROG_STYLES=[\n  {name:'classic',font:'times',accent:[0,0,0],sec:'line',hdr:[240,240,240],dot:true},\n  {name:'navy',font:'helv',accent:[31,78,121],sec:'band',hdr:[31,78,121],dot:false},\n  {name:'green',font:'times',accent:[0,90,50],sec:'left',hdr:[226,239,218],dot:true},\n  {name:'modern',font:'helv',accent:[84,44,90],sec:'line',hdr:[235,228,240],dot:false},\n];\nfunction progInvest(a){ // 证型+面积定区间，确定性抖动；手工填 investZmw 优先\n  const p=a.params.investZmw||a.params.investUsd;\n  if(p&&parseFloat(String(p).replace(/[^\\d.]/g,''))) return parseFloat(String(p).replace(/[^\\d.]/g,''));\n  const km2=a.area.km2||0;\n  const [lo,hi,span]=a.type==='LEL'?[5e6,1e7,2000]:a.type==='SEL'?[2e6,5e6,10]:[1e6,2e6,5];\n  const seed=parseInt(simpleHash((appCo(a)?.name||'')+ (a.area.locRaw||'')).slice(0,6),16);\n  const jit=(seed%21-10)/100;\n  return Math.round((lo+(hi-lo)*Math.min(Math.max(km2/span+jit,0),1))/5e4)*5e4;\n}\nfunction simpleHash(s){let h=0;for(const c of String(s))h=((h<<5)-h+c.charCodeAt(0))|0;return Math.abs(h).toString(16);}\n/* ===== 报告骨架：封面+目录+章节，所有正式版报告共用 ===== */\nfunction repShell(o,STY,secPages){\n  const F=STY.font,AC=STY.accent,W=o.W,ML=o.ML;\n  const R={o,W,ML,F,AC,STY};\n  R.sec=(num,txt)=>{secPages[num]=o.pages.length;o.need(50);o.y+=8;\n    o.setFont(F,'B',12);\n    if(STY.sec==='band'){o.setFC(AC);o.rect(ML,o.y,W,22,'F');o.setTC([255,255,255]);o.text(ML+6,o.y+4,`${num}.  ${txt}`);o.setTC([0,0,0]);o.y+=26;}\n    else if(STY.sec==='left'){o.setFC(AC);o.rect(ML,o.y,7,19,'F');o.setTC(AC);o.text(ML+12,o.y+4,`${num}.  ${txt}`);o.setTC([0,0,0]);o.y+=26;}\n    else{o.setTC(AC);o.text(ML,o.y,`${num}.  ${txt}`);o.setTC([0,0,0]);o.y+=20;o.setDC(AC);o.line(ML,o.y,ML+W,o.y);o.y+=6;}\n    o.y+=4;};\n  R.sub=(num,txt)=>{o.need(30);o.y+=4;o.setFont(F,'B',11);o.setTC(AC);o.text(ML,o.y,`${num}  ${txt}`);o.setTC([0,0,0]);o.y+=18;};\n  R.body=(t,ind=0)=>{o.setFont(F,'',11);o.mc(ML+ind,W-ind,t,15.7);o.y+=2;};\n  R.bullet=t=>{o.setFont(F,'',11);o.need(18);o.text(ML+16,o.y,'\\u2022');o.mc(ML+28,W-28,t,15.7);o.y+=1.5;};\n  R.trow=(k,v,kw=158.7,vw=311.8)=>{ // 键值行：超宽自动折行扩格（行高取左右栏较大者）\n    o.setFont(F,'',10);\n    const h=Math.max(17,o.wrap(v,vw-10).length*13.4+5,o.wrap(k,kw-8).length*13.4+5);\n    o.need(h);\n    const y0=o.y;\n    o.rect(ML,y0,kw,h);o.setFont(F,'B',10);const yy0=o.y;o.y=y0+3.5;o.mc(ML+4,kw-8,k,13.4,'L');o.y=yy0;\n    o.rect(ML+kw,y0,vw,h);o.setFont(F,'',10);o.y=y0+3.5;o.mc(ML+kw+4,vw-8,v,13.4,'L');o.y=y0+h;};\n  R.grid=(heads,cw,rows,fs=9.5)=>{ // 通用多列表格：行高自适应\n    o.need(24);o.setFont(F,'B',10);\n    o.setFC(STY.hdr);o.setTC(STY.sec==='band'?[255,255,255]:[0,0,0]);\n    let x=ML;\n    heads.forEach((c,i)=>{o.rect(x,o.y,cw[i],20,'FD');o.text(x,o.y+6.5,c,'c',cw[i]);x+=cw[i];});\n    o.setTC([0,0,0]);o.y+=20;\n    rows.forEach(row=>{\n      o.setFont(F,'',fs);\n      const h=Math.max(17,...row.map((c,i)=>o.wrap(c,cw[i]-10).length*13.6+4));\n      o.need(h);\n      const y0=o.y;x=ML;\n      row.forEach((c,i)=>{\n        o.rect(x,y0,cw[i],h);\n        const yy=o.y;o.y=y0+3.5;o.mc(x+4,cw[i]-8,String(c),13.6,'L');o.y=yy;\n        x+=cw[i];});\n      o.y=y0+h;});};\n  R.cover=(title,coName,co,licEn,DATE)=>{\n    o.addPage();o.y+=132;\n    o.setFont(F,'B',17);o.setTC(AC);\n    title.split('|').forEach(l=>{o.text(ML,o.y,l,'c',W,0.6);o.y+=26;});\n    o.setTC([0,0,0]);o.y+=10;\n    o.setDC(AC);o.emit('0.9 w');o.line(168,o.y,427,o.y);o.emit('0.4 w');o.y+=30;\n    o.setFont(F,'B',13.5);o.text(ML,o.y,coName,'c',W,0.3);o.y+=26;\n    o.setFont(F,'',10.5);o.setTC([60,60,60]);\n    o.text(ML,o.y,`PACRA Registration No. ${co.regNo||''}`,'c',W);o.y+=19;\n    o.text(ML,o.y,co.address||'','c',W);o.setTC([0,0,0]);\n    o.y+=34;\n    o.setFont(F,'B',12);o.text(ML,o.y,`Application for a ${licEn}`,'c',W);o.y+=24;\n    o.setFont(F,'',11);o.setTC([60,60,60]);o.text(ML,o.y,DATE,'c',W);o.setTC([0,0,0]);\n    o.setFont(F,'I',9.5);o.setTC([130,130,130]);\n    o.text(ML,755,'Submitted to the Minerals Regulation Commission · Mining Cadastre, Republic of Zambia','c',W);\n    o.setTC([0,0,0]);};\n  R.toc=(SECTIONS,toc)=>{\n    o.addPage();o.setFont(F,'B',14);o.setTC(AC);o.text(ML,o.y,'CONTENTS');o.setTC([0,0,0]);o.y+=26;o.setDC(AC);o.line(ML,o.y,ML+W,o.y);o.y+=16;\n    SECTIONS.forEach((s,i)=>{\n      const pg=String(toc[i+1]||'');\n      o.setFont(F,'B',11);o.text(ML,o.y,`${i+1}.  ${s}`);\n      o.setFont(F,'',10.5);\n      const xw=o.tw(`${i+1}.  ${s}`)+8, dotw=o.tw('.');\n      const rest=ML+W-xw-2-o.tw(pg);\n      if(STY.dot)for(let dx=xw;dx<xw+rest;dx+=dotw)o.text(dx,o.y,'.');\n      o.text(ML+W-2,o.y,pg,'r',0);\n      o.y+=20;});\n    o.y+=10;o.setFont(F,'I',9.5);o.setTC([110,110,110]);\n    o.mc(ML,W,'This document forms part of the application for a mining right submitted to the Minerals Regulation Commission / Mining Cadastre, Republic of Zambia.',14);\n    o.setTC([0,0,0]);};\n  return R;\n}\nfunction reportBase(a){ // 公共上下文\n  const co=appCo(a)||{}, lic=LIC[a.type]||{};\n  return {co, lic,\n    coName:co.name||a.applicantName||'[Applicant]',\n    km2:a.area.km2||0, ha:Math.round((a.area.km2||0)*100),\n    loc:(a.area.locRaw||`${a.area.district||''} District, ${a.area.province||''} Province`),\n    commodity:a.commodity||'Copper', licEn:lic.en||'',\n    DATE:new Date().toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'}),\n    zmw:n=>'ZMW '+Math.round(n).toLocaleString('en-US'),\n    STY:PROG_STYLES[parseInt(simpleHash(co.name||a.applicantName||'x').slice(0,4),16)%4]};\n}\nfunction progPdfBlob(a){\n  const B=reportBase(a),{co,coName,km2,ha,loc,commodity,licEn,DATE,zmw,STY}=B;\n  const invest=progInvest(a), years=+(a.params.years||4);\n  const rc=(a.params.drillRc||'2,000'), dd=(a.params.drillDd||'800');\n  const staff=a.params.staff||'26', cit=a.params.citizenPct||'92';\n  const SHARE=a.type==='LEL'?[.18,.27,.37,.12,.06]:a.type==='SEL'?[.20,.30,.34,.16]:[.45,.35,.20];\n  const BACT=[\n    'Remote sensing & structural interpretation, airborne geophysics reprocessing, regional mapping (1:20,000), first-pass soil geochemistry (400m x 100m grid), reconnaissance trenching',\n    'Infill soil sampling (100m x 50m), walk-mag and IP/resistivity ground geophysics, trenching & pitting, 1:2,000 mapping, accredited laboratory assaying',\n    `RC drilling (~${rc} m) and diamond core drilling (~${dd} m), downhole logging, camp construction and maintenance`,\n    'Bulk sampling & metallurgical tests, Leapfrog 3D resource modelling, mineral resource estimate report, PFS & EIS baseline studies',\n    'Environmental measures, community relations, Zambian staff training, administration and logistics'];\n  const BUDGET=BACT.slice(0,SHARE.length).map((t,i)=>[i<SHARE.length-1?`Year ${i+1}`:'Other',t,invest*SHARE[i]]);\n  const SECTIONS=['INTRODUCTION AND PROJECT OBJECTIVES','GEOLOGICAL SETTING AND EXPLORATION RATIONALE','PHASED EXPLORATION PROGRAMME','OPERATIONAL SCHEDULE AND SEASONAL WORK PLAN','ESTIMATED FINANCIAL INVESTMENT AND BUDGET BREAKDOWN','TECHNICAL MANAGEMENT AND OPERATIONAL TEAM','HEALTH, SAFETY, ENVIRONMENT AND COMMUNITY (HSEC) COMMITMENTS','STAGE-GATE GOVERNANCE AND GO/NO-GO DECISION THRESHOLDS'];\n  const secPages={};\n  function build(toc){\n    const o=pdfDoc(),{sec,sub,body,bullet,trow,grid,cover,toc:tocP,F,AC,W,ML}=repShell(o,STY,secPages);\n    cover('PROPOSED PROGRAMME OF|EXPLORATION OPERATIONS',coName,co,licEn,DATE);\n    if(toc) tocP(SECTIONS,toc);\n    o.addPage();\n    // ---- 1 ----\n    sec(1,SECTIONS[0]);\n    sub('1.1','Executive Summary');\n    body(`${coName} has formulated this ${years}-year Programme of Exploration Operations in support of an application for a ${licEn} covering approximately ${ha.toLocaleString('en-US')} hectares (${km2} km\\xb2) in ${loc}, Zambia. The programme is designed around the exploration of ${commodity.toLowerCase()} mineralisation, and follows a systematic, phased de-risking methodology that progresses from low-impact regional screening techniques to focused geophysical and drill testing, maximising capital efficiency while minimising environmental disturbance.`);\n    sub('1.2','Scope and Objectives');\n    body('The technical and commercial objectives of this programme are to:');\n    bullet('Systematically de-risk the licence area through integrated remote sensing, reprocessed airborne geophysical data, and regional soil geochemical surveys.');\n    bullet('Define, rank and delineate structural and lithological copper targets using ground-based induced polarization (IP), magnetics, infill geochemistry and detailed mapping.');\n    bullet(`Execute a focused drilling campaign (approximately ${rc} m of Reverse Circulation and ${dd} m of Diamond Core drilling) to test depth continuity, thickness and grade of prioritised targets.`);\n    bullet('Establish an initial exploration target inventory compliant with recognised reporting standards, while maintaining the highest standards of Health, Safety, Environmental and Community (HSEC) stewardship and maximising local Zambian participation.');\n    sub('1.3','Tenure Information and Location');\n    body(`The licence area comprises approximately ${ha.toLocaleString('en-US')} hectares within ${loc}, Zambia. Access is via the national trunk road network with local access by secondary and tertiary unpaved roads. Topography across the area is characterised by undulating plateau terrain interspersed with dissected river valleys and seasonal miombo woodland cover.`);\n    sub('1.4','Project Summary');\n    trow('Applicant',coName);trow('PACRA Registration No.',co.regNo||'');\n    trow('Registered Office',co.address||'');trow('Licence Type Applied For',licEn);\n    trow('Licence Area Location',loc+', Zambia');trow('Target Commodity',commodity);\n    trow('Applied Area',`${ha.toLocaleString('en-US')} hectares (${km2} km\\xb2)`);\n    trow('Exploration Period',`${years} years`);trow('Estimated Total Investment',zmw(invest));\n    trow('Planned Drilling',`approx. ${rc} m RC + ${dd} m diamond core`);\n    trow('Planned Employment',`approx. ${staff} persons, not less than ${cit}% Zambian citizens`);\n    // ---- 2 ----\n    sec(2,SECTIONS[1]);\n    sub('2.1','Regional Geological Framework');\n    body('The licence area occupies a critical geotectonic position within the Proterozoic architecture of Central and Northern Zambia. The regional geology is dominated by the northeast-trending Mesoproterozoic Irumide Belt (approximately 1.02-1.0 Ga), comprising deformed crystalline basement complexes, high-grade metasediments of the Muva Supergroup, and syn- to post-tectonic granitic to dioritic plutons, with margins adjacent to the Bangweulu Block and the northern Irumide foreland. Superimposed Pan-African structural corridors (Lufilian Arc foreland transfer zones) introduced crustal-scale shear systems, fluid circulation pathways and thermal overprints during the 550-500 Ma Pan-African orogenic cycle.');\n    sub('2.2','Local Geology and Mineralisation Model');\n    body('Locally, the licence footprint is expected to feature quartzites, pelitic to psammitic schists and amphibolites juxtaposed against gneissoid basement cores and altered intrusives. Ductile to brittle-ductile shear zones and cross-cutting northwest-to-northeast fault systems control the structural architecture and provided conduits for late hydrothermal fluids. The exploration model evaluates two complementary mineralisation styles: (1) structurally-controlled, shear-hosted hydrothermal copper in quartz-carbonate-sulphide veins and breccia matrices within high-strain zones; and (2) copper-iron associations of IOCG/metasomatic affinity along altered intrusive boundaries and regional fault intersections. Primary hypogene copper is anticipated as chalcopyrite and bornite, with supergene malachite, chrysocolla and azurite potential in the oxidised near-surface profile.');\n    sub('2.3','Exploration Rationale');\n    body(`Historical exploration across the district corridor focused largely on manganese and gemstones, leaving structurally controlled ${commodity.toLowerCase()} potential underexplored by modern geophysical and multi-element geochemical methods. The presence of regional-scale fault splays, amphibolitic rocks (efficient chemical traps for ${commodity.toLowerCase()}-bearing fluids) and proximity to deep crustal lineaments underscores the technical prospectivity of the ground. Systematic screening with modern geochemistry and targeted geophysics presents an outstanding discovery opportunity.`);\n    // ---- 3 ----\n    sec(3,SECTIONS[2]);\n    body('The exploration strategy follows a phased de-risking approach in which capital commitment scales proportionately with geoscientific confidence. Each stage has defined technical objectives that must be validated prior to initiating consecutive capital-intensive operations.');\n    const phases=[\n      ['3.1','Year 1 - Regional Screening, Geophysics and Baseline Geochemistry',[\n        'Satellite remote sensing: acquisition and multi-spectral processing of Sentinel-2 and Aster imagery to identify hydrothermally altered zones and structural lineaments.',\n        'Reprocessing of regional airborne magnetic and radiometric datasets to map basement fabrics, shear systems and potential intrusive contacts.',\n        'Regional geological mapping: field verification, regolith-landform mapping, structural measurements and lithological sampling at 1:20,000 scale.',\n        'First-pass regional soil geochemistry: systematic soil sampling on a 400 m line spacing with 100 m station intervals, assayed by handheld XRF and accredited laboratories.',\n        'UAV topographic survey and establishment of QGIS base layers.']],\n      ['3.2','Year 2 - Target Delineation, Trenching and Ground Geophysics',[\n        'High-density infill soil sampling: tightened grids of 100 m line spacing with 50 m station intervals over geochemical clusters identified in Year 1.',\n        'Trenching and pitting: excavation of trenches and shallow pits with excavators (e.g. JCB 3DX) over prioritised anomalies; systematic channel sampling.',\n        'Ground geophysical surveys: walk-mag profiling (50 m spacing) and induced polarization/resistivity surveys across anomalous zones to map chargeable sulphide bodies to ~200 m depth.',\n        'Detailed structural and alteration mapping at 1:2,000-1:5,000 scale to refine structural controls and kinematic indicators.']],\n      ['3.3','Year 3 - Subsurface Drill Testing',[\n        `Exploration drilling campaign of approximately ${(parseInt(rc.replace(/,/g,''))+parseInt(dd.replace(/,/g,''))).toLocaleString('en-US')} m across prioritised structural and IP-chargeability targets.`,\n        `Reverse Circulation (RC) drilling (~${rc} m): rapid initial testing of anomalous horizons and oxidised profiles to vertical depths of 80-120 m.`,\n        `Diamond Core (DD) drilling (~${dd} m): HQ/NQ core drilling to verify structural controls, mineralogy, downhole geometry and physical rock parameters of primary sulphide zones.`,\n        'Collation of drill-core data, updating of the geological database and preliminary 3D modelling of mineralised bodies.']],\n      ['3.4','Year 4 - Resource Estimation and Pre-Feasibility',[\n        'Integration of geochemical, geophysical and drilling datasets into a Leapfrog 3D environment to define a JORC-/NI 43-101-aligned exploration target inventory.',\n        'Bulk sampling and metallurgical testing (gravity separation and/or leaching) to determine ore recoverability.',\n        'Production of a preliminary mineral resource estimate report.',\n        'Completion of a Pre-Feasibility Study (PFS) and baseline data collection for the Environmental Impact Study (EIS), in preparation for a Mining Licence application.']]];\n    phases.forEach(([num,name,items])=>{o.need(70);sub(num,name);items.forEach(bullet);});\n    // ---- 4 ----\n    o.need(90);sec(4,SECTIONS[3]);\n    body('Exploration in Central and Northern Zambia is heavily affected by seasonal rainfall. Field schedules are structured to execute ground-intensive and earthmoving works during the dry and transitional seasons (April to November), while the peak wet season (December to March) is reserved for analytical processing, data synthesis, interpretation and subsequent programme planning.');\n    // ---- 5 预算表 ----\n    sec(5,SECTIONS[4]);\n    body(`The total ${years}-year financial commitment is ${zmw(invest)}. Expenditure scales progressively to match field activity intensity, and will be funded from the shareholders' committed capital contributions.`);\n    o.y+=3;\n    const cw=[62.4,300.7,107.4];\n    const hdr=(STY.sec==='band')?[255,255,255]:[0,0,0];\n    o.need(20);o.setFont(F,'B',10);o.setTC(hdr);o.setFC(STY.hdr);\n    let x=ML;['Stage','Main activities','Expenditure'].forEach((c,i)=>{o.rect(x,o.y,cw[i],20,'FD');o.text(x,o.y+6.5,c,'c',cw[i]);x+=cw[i];});\n    o.setTC([0,0,0]);o.y+=20;\n    BUDGET.forEach(([stage,act,amt])=>{\n      o.setFont(F,'',9.5);\n      const lines=o.wrap(act,cw[1]-10),h=Math.max(17,lines.length*13.6+4);\n      o.need(h);\n      const y0=o.y;\n      o.rect(ML,y0,cw[0],h);o.text(ML,y0+5.5,stage,'c',cw[0]);\n      o.rect(ML+cw[0],y0,cw[1],h);const yy=o.y;o.y=y0+4;o.mc(ML+cw[0]+5,cw[1]-10,act,13.6,'L');o.y=yy;\n      o.rect(ML+cw[0]+cw[1],y0,cw[2],h);o.text(ML+cw[0]+cw[1],y0+5.5,zmw(amt),'r',cw[2]-6);\n      o.y=y0+h;});\n    o.need(22);o.setFont(F,'B',10);\n    o.rect(ML,o.y,cw[0]+cw[1],19);o.text(ML+5,o.y+6,`TOTAL - committed investment over ${years} years`);\n    o.rect(ML+cw[0]+cw[1],o.y,cw[2],19);o.text(ML+cw[0]+cw[1],o.y+6,zmw(invest),'r',cw[2]-6);\n    o.y+=19+8;\n    // ---- 6 ----\n    sec(6,SECTIONS[5]);\n    body(`${coName} implements a lean, technically driven management structure. A qualified Project Geologist supervises all field operations, technical strategy and budget execution, reporting directly to the Board of Directors. The field organisation of approximately ${staff} persons will comprise:`);\n    bullet('Core technical team: project geologist, geological technicians, GIS/survey assistant.');\n    bullet('Field workforce: samplers, line-cutters, drill-site assistants, drivers and camp staff recruited locally.');\n    body(`Not less than ${cit}% of the workforce will be citizens of Zambia, with priority given to residents of the districts hosting the licence area. Skills transfer and safety induction will be provided to all citizen employees at the start of each field campaign.`);\n    // ---- 7 ----\n    sec(7,SECTIONS[6]);\n    body(`${coName} enforces a strict \"Zero Harm\" safety philosophy across all exploration operations, conducted in accordance with the Environmental Management Act No. 12 of 2011, the Mines and Minerals Development Act, and an approved Environmental Project Brief (EPB).`);\n    bullet('Upon completion of all trenching and drilling works, all sites will be backfilled and revegetated in strict compliance with Zambia Environmental Management Agency (ZEMA) requirements.');\n    bullet('Priority will be given to employing members of the local community for line-cutting, sampling and camp support, ensuring a positive economic impact on surrounding communities.');\n    bullet('All field work will be preceded by engagement with the local Chief and community leadership; any environmental incident will be reported to ZEMA and the Mines Safety Department as required.');\n    // ---- 8 ----\n    sec(8,SECTIONS[7]);\n    body('To ensure sound financial stewardship and avoid deploying high-cost drilling assets to low-potential targets, the Company employs a structured Stage-Gate decision framework at the conclusion of each operational year. Progression from one phase to the next is conditional upon the preceding phase meeting its defined technical criteria (e.g. drill testing proceeds only where coincident geochemical and geophysical anomalies are confirmed). This framework ensures capital is committed responsibly and exploration expenditure is governed by empirical geological data, operational transparency and strict statutory compliance.');\n    return o;\n  }\n  build(); // 第一遍取页码\n  const toc={};Object.keys(secPages).forEach(k=>toc[k]=secPages[k]+1);\n  const o=build(toc);\n  return o.output(`${coName} - Proposed Programme of Exploration Operations`);\n}\n/* ================= Environmental Commitment Plan 正式 PDF ================= */\nfunction envPdfBlob(a){\n  const B=reportBase(a),{co,coName,km2,ha,loc,commodity,licEn,DATE,STY}=B;\n  const SECTIONS=['EXECUTIVE SUMMARY AND POLICY STATEMENT','ANTICIPATED ENVIRONMENTAL IMPACTS','ENVIRONMENTAL MITIGATION AND MANAGEMENT MEASURES','WASTE MANAGEMENT PLAN','SITE REHABILITATION AND CLOSURE PLAN','HEALTH, SAFETY AND COMMUNITY RELATIONS'];\n  const MATRIX=[\n    ['Grid line cutting & camp clearing','Vegetation loss; habitat disturbance; soil exposure','Grid lines shall be cut to the minimum practical width; clearing restricted to the area immediately required for works; no felling within riparian zones; no burning of cleared vegetation on site.'],\n    ['Trenching & pitting','Topsoil loss; erosion; open excavation hazard to people and livestock','Topsoil shall be stripped and stockpiled separately from subsoil; open trenches demarcated with visible tape/fencing; trenches backfilled and re-contoured promptly after sampling is completed.'],\n    ['RC & diamond drilling','Drill mud spillage; noise; risk to groundwater','Drilling fluids contained in lined sumps or recirculated; only biodegradable additives used; all drill holes permanently capped within 7 days of completion; refuelling at least 50 m from watercourses.'],\n    ['Fuel & lubricant storage','Hydrocarbon spills; soil and groundwater contamination','All fuel and oil stored on spill trays or within bund walls of not less than 110% of container capacity; spill kits maintained at every storage and refuelling point; machinery inspected daily for leaks.'],\n    ['Camp operations','Sewage, greywater and litter','Pit latrines sited at least 100 m from any watercourse; greywater discharged to soakaway pits; no burning or unauthorised dumping of waste on site.'],\n    ['Vehicle movements','Dust generation; soil compaction; traffic hazards','Speed limits enforced on all access tracks; dust suppression applied near settlements during the dry season; vehicles confined to demarcated routes only.'],\n    ['Community interface','Land access; crop or property damage','Prior engagement with the local Chief and landholders before any entry; agreed access routes; lawful compensation paid for any damage to crops or property.'],\n  ];\n  const secPages={};\n  function build(toc){\n    const o=pdfDoc(),{sec,sub,body,bullet,trow,grid,cover,toc:tocP,F,AC}=repShell(o,STY,secPages);\n    cover('ENVIRONMENTAL COMMITMENT|PLAN',coName,co,licEn,DATE);\n    if(toc) tocP(SECTIONS,toc);\n    o.addPage();\n    // ---- 1 ----\n    sec(1,SECTIONS[0]);\n    body(`${coName} (\"the Company\") hereby presents this Environmental Commitment Plan in support of its application for a ${licEn} covering approximately ${ha.toLocaleString('en-US')} hectares (${km2} km\\xb2) in ${loc}, Zambia. The planned ${commodity.toLowerCase()} exploration programme comprises remote sensing and geological mapping, soil geochemical sampling, mechanical trenching and pitting, Reverse Circulation (RC) and diamond core drilling, and the establishment of a temporary exploration camp. In accordance with ZEMA screening criteria, the anticipated environmental impact of these activities is assessed as low to moderate and is fully manageable through the measures set out in this Plan.`);\n    sub('1.1','Policy Statement');\n    body('The Company shall conduct all exploration activities in strict compliance with the Environmental Management Act No. 12 of 2011, the Mines and Minerals Development Act, the Water Resources Management Act, and all applicable regulations of the Zambia Environmental Management Agency (ZEMA), operating under an approved Environmental Project Brief (EPB).');\n    body('The Company is committed to sustainable exploration practice, the prevention of pollution at source, the progressive rehabilitation of all disturbed areas, and full respect for the customary rights and interests of local communities and traditional leadership.');\n    // ---- 2 ----\n    sec(2,SECTIONS[1]);\n    sub('2.1','Land and Vegetation');\n    body('Line cutting for geophysical and geochemical grids, trench and pit excavation, drill-pad construction and camp clearing will result in localised removal of vegetation cover and disturbance of topsoil within the licence area. The affected footprint will be kept to the minimum required for safe and effective operations.');\n    sub('2.2','Water and Soil');\n    body('Drilling muds and cuttings, accidental hydrocarbon leakage from machinery (excavators, drill rigs, generators and vehicles), and camp wastewater present a potential risk of soil and shallow groundwater contamination if not properly contained and managed.');\n    sub('2.3','Air and Noise');\n    body('Vehicle movement on unpaved tracks and earthmoving works will generate dust, while drilling rigs, generators and compressors will produce noise that may disturb nearby residents and wildlife during field seasons.');\n    sub('2.4','Waste Generation');\n    body('The programme will generate domestic refuse at the camp, used oils and filters from machinery servicing, scrap materials, drill cuttings and used sample packaging. In the absence of controls, such waste could accumulate and contaminate the site and surrounding areas.');\n    // ---- 3 矩阵 ----\n    sec(3,SECTIONS[2]);\n    body('The Company shall implement the mitigation and management measures set out in the matrix below. For every identified environmental aspect, a corresponding preventive or remedial control is defined and will be enforced by the site supervisor.');\n    o.y+=3;\n    grid(['Activity / Aspect','Potential Impact','Mitigation and Management Measure'],[118,140,212],MATRIX,9);\n    // ---- 4 ----\n    sec(4,SECTIONS[3]);\n    body('All waste generated during the exploration programme shall be segregated at source, securely stored, and disposed of only through lawful channels:');\n    bullet('Segregation at source. Waste shall be separated into general/domestic waste, recyclable materials, and hazardous waste (used engine oil, oil filters, batteries, contaminated rags and soil, and chemical containers).');\n    bullet('Storage. General waste shall be held in lidded bins; hazardous waste shall be stored in labelled, sealed drums on bunded pallets under cover, pending removal.');\n    bullet('Disposal. General waste shall be removed to an authorised disposal site or a designated on-site pit which is covered, compacted and clearly marked; hazardous waste shall be transported to a licensed waste contractor in Lusaka or Kabwe, and disposal records shall be retained for inspection.');\n    bullet('Drill cuttings and spent muds. Non-toxic drill cuttings and water-based muds shall be dried in lined sumps and buried with a topsoil cover, or spread and re-contoured on site; any additive suspected of toxicity shall be removed off-site for licensed disposal.');\n    // ---- 5 恢复 ----\n    sec(5,SECTIONS[4]);\n    body('The Company is committed to progressive rehabilitation of every disturbed site, with the objective of returning the land to a condition capable of supporting its original vegetation and land use:');\n    sub('5.1','Topsoil Management');\n    body('Prior to any trenching, pitting or pad construction, topsoil shall be stripped and stockpiled separately from subsoil, in low heaps not exceeding 2 m in height and positioned clear of drainage lines. During backfilling, subsoil shall be replaced first and the conserved topsoil spread as the final surface layer, so that the seed bank and soil fertility are preserved for natural revegetation.');\n    sub('5.2','Trench, Pit and Pad Restoration');\n    body('All trenches and pits shall be backfilled and compacted in layers, re-contoured to match natural drainage, and covered with the conserved topsoil, within 30 days of completion of sampling at each site. No open excavation shall be left unattended without fencing and warning signs.');\n    sub('5.3','Drill Hole Capping');\n    body('Every drill hole shall be permanently sealed within 7 days of completion using a cement plug or secure locking cap, so that no open hole can injure livestock or wildlife or provide a pathway for surface contamination to reach groundwater. Collar positions and capping records shall be maintained and made available to ZEMA or the Mines Safety Department on request.');\n    sub('5.4','Hydrocarbon and Chemical Control');\n    body('All fuel storage areas shall be equipped with spill trays or bund walls providing containment of not less than 110% of the largest container volume, and spill kits (absorbent pads, booms, gloves and disposal bags) shall be maintained at each storage and refuelling point. Any contaminated soil shall be excavated, drummed and removed to licensed disposal.');\n    sub('5.5','Camp Demobilisation and Revegetation');\n    body('Upon demobilisation, all equipment, fuels, reagents and waste shall be removed from site; the camp area shall be ripped or loosened where compacted and covered with topsoil. Revegetation shall rely on natural regrowth assisted, where necessary, by planting of native grass and tree species, and shall be monitored through the following rainy season. Before-and-after photographic records shall be kept for each site.');\n    // ---- 6 ----\n    sec(6,SECTIONS[5]);\n    body('The Company shall protect the health and safety of its employees and host communities throughout the programme:');\n    bullet('PPE. Personal protective equipment (helmets, safety boots, high-visibility clothing, and hearing and eye protection for drilling crews) shall be provided free of charge to all employees, with mandatory safety induction before commencement of field work.');\n    bullet('First aid and emergency response. A first-aid station shall be maintained at the camp, first-aid kits carried in all field vehicles, a trained first-aider present on each shift, and an evacuation plan established to the nearest clinic.');\n    bullet('Community relations. All field work shall be preceded by engagement with the local Chief and community leadership; a grievance register shall be maintained at site; priority for non-technical employment shall be given to residents of the surrounding communities; and customary land, crops, graves and cultural sites shall be respected with appropriate buffer zones.');\n    bullet('Incident reporting. Any environmental incident (spill, fire, injury, community complaint) shall be recorded and reported to ZEMA and the Mines Safety Department as required by law.');\n    return o;\n  }\n  build();\n  const toc={};Object.keys(secPages).forEach(k=>toc[k]=secPages[k]+1);\n  return build(toc).output(`${coName} - Environmental Commitment Plan`);\n}\n/* ================= Employment & Training of Zambian Citizens 正式 PDF ================= */\nfunction empPdfBlob(a){\n  const B=reportBase(a),{co,coName,km2,ha,loc,commodity,licEn,DATE,zmw,STY}=B;\n  const years=+(a.params.years||4), staff=+(String(a.params.staff||'26').replace(/\\D/g,''))||26;\n  const cit=+(String(a.params.citizenPct||'92').replace(/\\D/g,''))||92;\n  const invest=progInvest(a);\n  // 人力结构（峰值=staff）：管理3/技术6/技能8/普工9 的比例\n  const mix=[.12,.23,.30,.35];\n  const ramp=[.60,.85,1.0,.90]; // Y1..Y4 用工爬坡\n  const CATS=[\n    ['Management & Senior Technical','Exploration Manager, Senior Geologist, GIS Specialist',mix[0]],\n    ['Technical & Supervisory','Field Geologists, Drill Supervisors, Surveyors, Sampling Leads',mix[1]],\n    ['Skilled & Semi-Skilled Trades','Excavator/Backhoe Operators, Mechanics, Core Cutters, Camp Drivers, Electricians',mix[2]],\n    ['Unskilled / General Labour','Trenching workers, line cutters, sample porters, camp support and security',mix[3]],\n  ];\n  const WROWS=CATS.map(([n,eg,m])=>[n,...ramp.slice(0,years).map(r=>Math.max(1,Math.round(staff*m*r)))]);\n  const totalY=ramp.slice(0,years).map(r=>Math.round(staff*r));\n  // 公民化率目标（按年）\n  const citY=years>=4?[75,82,88,92]:[70,80,90];\n  // 培训预算 = 总投资的1%分年（凑整千）\n  const tAll=Math.round(invest*0.012/1000)*1000;\n  const TROWS=[\n    ['Induction & OHS training (all employees, annual refresher)',Math.round(tAll*.28/1000)*1000],\n    ['Technical skills transfer (GPS, geological logging, pXRF, core cutting)',Math.round(tAll*.34/1000)*1000],\n    ['Machinery operation & maintenance (JCB operators, mechanics)',Math.round(tAll*.20/1000)*1000],\n    ['Graduate mentorship & professional development sponsorship',Math.round(tAll*.18/1000)*1000],\n  ];\n  const SECTIONS=['EXECUTIVE SUMMARY AND POLICY COMMITMENT','EMPLOYMENT FORECAST AND WORKFORCE LOCALIZATION PLAN','STRUCTURED TRAINING AND SKILLS DEVELOPMENT PROGRAMME','SKILLS TRANSFER AND SUCCESSION PLANNING','HEALTH, SAFETY, EQUAL OPPORTUNITY AND WELFARE COMMITMENTS','IMPLEMENTATION SCHEDULE AND MONITORING FRAMEWORK'];\n  const secPages={};\n  function build(toc){\n    const o=pdfDoc(),{sec,sub,body,bullet,trow,grid,cover,toc:tocP,F,AC,W,ML}=repShell(o,STY,secPages);\n    cover('PROPOSALS FOR THE EMPLOYMENT AND|TRAINING OF CITIZENS OF ZAMBIA',coName,co,licEn,DATE);\n    if(toc) tocP(SECTIONS,toc);\n    o.addPage();\n    // ---- 1 ----\n    sec(1,SECTIONS[0]);\n    body(`${coName} (\"the Company\") submits these Proposals for the Employment and Training of Citizens of Zambia in support of its application for a ${licEn} covering approximately ${ha.toLocaleString('en-US')} hectares (${km2} km\\xb2) in ${loc}, Zambia. The exploration programme covers desktop studies, UAV topographic surveys, geochemical soil sampling, pitting and trenching (using backhoe loaders such as the JCB 3DX), RC and diamond drilling campaigns, bulk sampling and temporary camp logistics.`);\n    sub('1.1','Policy Commitment');\n    body('In compliance with the Mines and Minerals Development Act No. 11 of 2015 and national local-content policy, the Company shall guarantee priority of employment to citizens of Zambia across all organisational tiers — unskilled, semi-skilled, technical and managerial — and shall implement a structured programme for skills development, mentorship and succession planning throughout the tenure of the licence.');\n    bullet('100% Zambian representation in unskilled and semi-skilled roles from commencement of operations.');\n    bullet('A targeted path toward at least 85-90% Zambian representation in technical and supervisory roles by the later years of the programme.');\n    bullet('Priority sourcing of unskilled and support labour directly from the surrounding chiefdoms and villages hosting the licence area.');\n    // ---- 2 ----\n    sec(2,SECTIONS[1]);\n    body('The manpower projection below reflects the phased ramp-up of field activity over the exploration tenure. Headcounts represent peak field-season strength in each year.');\n    o.y+=3;\n    grid(['Workforce Category / Roles',...Array.from({length:years},(_,i)=>`Year ${i+1}`)], [250,...Array(years).fill(55.1)],\n         [...WROWS,['Total headcount (peak field season)',...totalY]],9.3);\n    o.y+=4;\n    body(`Localization trajectory: unskilled and semi-skilled categories shall be staffed 100% by Zambian citizens from the outset; overall citizen representation across the total workforce shall not fall below ${cit}%, rising from approximately ${citY[0]}% in Year 1 to ${citY[citY.length-1]}% by Year ${years} as trained Zambian staff take over technical and supervisory functions.`);\n    // ---- 3 ----\n    sec(3,SECTIONS[2]);\n    sub('3.1','Basic Operational & Safety Training (Induction and OHS)');\n    bullet('Mandatory field safety induction, hazard identification, First Aid training and PPE compliance for every employee before site deployment.');\n    bullet('Environmental protection awareness covering topsoil preservation, hydrocarbon spill prevention and drill-hole capping standards.');\n    sub('3.2','Technical and Specialized Skills Transfer');\n    bullet('Modern exploration methodologies: GPS navigation, geological logging, portable XRF analyzer operation, and core orientation and cutting procedures.');\n    bullet('Heavy machinery operation and daily maintenance protocols, including JCB 3DX backhoe loader pre-start inspections and hydraulic safety.');\n    sub('3.3','Mentorship and Professional Development');\n    bullet('Junior Zambian graduate geologists and mining engineers shall be sponsored through continuous field mentorship under senior professionals, with structured progress reviews each field season.');\n    // ---- 4 ----\n    sec(4,SECTIONS[3]);\n    body('The Company\\'s policy is that expatriate specialists are engaged strictly for specialized technical oversight and knowledge transfer, and not as permanent staffing. Each expatriate technical expert shall be formally paired with a Zambian understudy or deputy, with documented annual performance benchmarks, such that operational control is transferred to Zambian personnel within 24 to 36 months of commencement of each function.');\n    bullet('Succession plans shall be documented for every expatriate-held position, reviewed annually against measurable competency milestones.');\n    bullet('Where a suitably qualified Zambian candidate exists for any position, that candidate shall be given preference in recruitment.');\n    // ---- 5 ----\n    sec(5,SECTIONS[4]);\n    bullet('Fair remuneration aligned with Zambian labour law and applicable National Joint Negotiating Council standards, paid promptly and documented.');\n    bullet('Gender diversity: the Company shall actively encourage the recruitment and technical training of female professionals and local women in field operations.');\n    bullet('Worker welfare: supply of complete PPE at no cost, potable water at all work sites, medical emergency protocols including first-aid stations and evacuation plans, and hygienic on-site sanitation facilities.');\n    bullet('Equal opportunity: recruitment, promotion and training selection shall be conducted without discrimination on grounds of tribe, religion, gender or disability.');\n    // ---- 6 ----\n    sec(6,SECTIONS[5]);\n    body('The Company shall allocate a dedicated annual training budget of approximately ' + zmw(tAll) + ' across the exploration tenure, distributed as follows:');\n    o.y+=3;\n    grid(['Training Module','Annual Allocation (ZMW)'],[330,140],[...TROWS.map(([m,v])=>[m,zmw(v)]),['Total annual training budget',zmw(TROWS.reduce((s,[,v])=>s+v,0))]],9.3);\n    o.y+=4;\n    bullet('The Company shall submit annual employment and training audit returns to the Director of Mines and the Mining Cadastre, documenting workforce composition, localization ratios, training delivered and expenditure incurred.');\n    bullet('Training records, certification and succession progress shall be maintained at site level and made available for inspection by officers of the Ministry.');\n    return o;\n  }\n  build();\n  const toc={};Object.keys(secPages).forEach(k=>toc[k]=secPages[k]+1);\n  return build(toc).output(`${coName} - Proposals for Employment and Training of Citizens of Zambia`);\n}\n/* ================= 通用导出入口 ================= */\n/* ================= Promotion of Local Business Development 正式 PDF ================= */\nfunction localPdfBlob(a){\n  const B=reportBase(a),{co,coName,km2,ha,loc,commodity,licEn,DATE,zmw,STY}=B;\n  const invest=progInvest(a);\n  const SECTIONS=['EXECUTIVE SUMMARY AND CORPORATE POLICY STATEMENT','CATEGORIZED PROCUREMENT STRATEGY FOR GOODS','SERVICES AND CONTRACTING STRATEGY','SUPPLIER CAPACITY BUILDING AND ENTERPRISE DEVELOPMENT','MONITORING, AUDITING AND REPORTING FRAMEWORK'];\n  const GROWS=[\n    ['Camp & Sustenance Supplies','Fresh food, agricultural produce and daily consumables','100% local — sourced directly from local farmers and markets in the districts hosting the licence area'],\n    ['Construction & Field Materials','Cement, timber, fencing materials and basic hardware for camp construction','Zambian suppliers preferred — district hardware merchants first, provincial suppliers where unavailable'],\n    ['Operational Consumables','Standard PPE (uniforms, boots, hard hats), fuel, basic mechanical spares','Zambian-owned distributors and fuel stations prioritized for all routine consumables'],\n  ];\n  const SROWS=[\n    ['Logistics & Transport','Material haulage and personnel movement','Contracted to local and national Zambian transport companies'],\n    ['Earthmoving & Plant Hire','Excavator/backhoe loader (e.g. JCB 3DX) rental for trenching','Zambian plant-hire vendors contracted wherever technically feasible'],\n    ['Ancillary Services','Security services, camp catering and site cleaning','Awarded to community-based SMEs in the surrounding chiefdoms'],\n    ['Technical Services','Environmental compliance consulting (ZEMA), drilling contractors','Zambian environmental consultants and local drilling contractors prioritized where technically feasible'],\n  ];\n  const secPages={};\n  function build(toc){\n    const o=pdfDoc(),{sec,sub,body,bullet,trow,grid,cover,toc:tocP,F,AC,W,ML}=repShell(o,STY,secPages);\n    cover('PROPOSALS FOR THE PROMOTION OF|LOCAL BUSINESS DEVELOPMENT',coName,co,licEn,DATE);\n    if(toc) tocP(SECTIONS,toc);\n    o.addPage();\n    // ---- 1 ----\n    sec(1,SECTIONS[0]);\n    body(`${coName} (\"the Company\") submits these Proposals for the Promotion of Local Business Development in support of its application for a ${licEn} covering approximately ${ha.toLocaleString('en-US')} hectares (${km2} km\\xb2) in ${loc}, Zambia. The document is prepared in accordance with the Mines and Minerals Development Act No. 11 of 2015 and the guidelines of the Citizens Economic Empowerment Commission (CEEC).`);\n    sub('1.1','Corporate Policy Statement');\n    body('The Company commits to prioritizing Zambian-owned enterprises for the supply of goods and services throughout the exploration phase. The objective is to integrate the local business community into the project supply chain, thereby stimulating the local economy and complying with national wealth-creation directives. Preference shall be granted, in descending order, to enterprises based in the districts hosting the licence area, then to Zambian-citizen-owned companies, and thereafter to companies registered in Zambia.');\n    // ---- 2 ----\n    sec(2,SECTIONS[1]);\n    body('The goods categories below will be sourced exclusively or preferentially from Zambian businesses:');\n    o.y+=3;\n    grid(['Category','Description','Sourcing Policy'],[150,160,160],GROWS,9.3);\n    // ---- 3 ----\n    sec(3,SECTIONS[2]);\n    body('The following services will be contracted to Zambian-owned companies:');\n    o.y+=3;\n    grid(['Service Area','Scope','Contracting Policy'],[140,160,170],SROWS,9.3);\n    // ---- 4 ----\n    sec(4,SECTIONS[3]);\n    body('The Company shall actively assist local small and medium enterprises in meeting mining industry standards:');\n    bullet('Payment terms shall be relaxed for micro-enterprises (shortened payment cycles or partial advance payment) to support their cash flow.');\n    bullet('Clear written specifications on quality, safety and delivery requirements shall be issued with every request for quotation directed at local suppliers.');\n    bullet('Constructive feedback shall be offered to unsuccessful local bidders to help them qualify for future procurement opportunities.');\n    bullet('Where feasible, larger contract packages shall be broken into smaller lots within the capacity of local SMEs.');\n    // ---- 5 ----\n    sec(5,SECTIONS[4]);\n    bullet('The Company shall maintain a Local Procurement Register recording every contract and purchase order placed, the supplier\\'s ownership status, and the value of Zambian content delivered.');\n    bullet('An annual report shall be submitted to the Director of Mines setting out the percentage of the exploration budget spent on Zambian goods and services, with a target of not less than 60% of addressable spend.');\n    bullet('The register and annual reports shall be made available for inspection by officers of the Ministry and the Citizens Economic Empowerment Commission.');\n    return o;\n  }\n  build();\n  const toc={};Object.keys(secPages).forEach(k=>toc[k]=secPages[k]+1);\n  return build(toc).output(`${coName} - Proposals for Promotion of Local Business Development`);\n}\n/* ================= 通用导出入口 ================= */\nconst DOC_PDF={prog:{fn:a=>progPdfBlob(a),en:'Proposed Programme of Exploration Operations'},\n               env:{fn:a=>envPdfBlob(a),en:'Environmental Commitment Plan'},\n               emp:{fn:a=>empPdfBlob(a),en:'Proposals for Employment and Training of Citizens of Zambia'},\n               local:{fn:a=>localPdfBlob(a),en:'Proposals for Promotion of Local Business Development'}};\nasync function genDocPdf(key){\n  const a=curApp(); if(!a) return toast('先选择申请');\n  const d=DOC_PDF[key]; if(!d) return toast('该文件暂无正式版式');\n  try{\n    const safe=s=>String(s||'').replace(/[^\\w\\s.-]/g,'').trim();\n    downloadBlob(d.fn(a),`${d.en} - ${safe(a.label||'app')}.pdf`);\n    toast('已导出正式 PDF');\n  }catch(e){ toast('生成失败：'+e.message); }\n}\nasync function genProgPdf(){ return genDocPdf('prog'); }\n// 导出递交包：公司目录/申请目录两层，文件名=门户槽位英文名\nasync function exportPackage(){\n  const a=curApp(); if(!a) return toast('先建立申请');\n  const co=appCo(a), defs=DOC_DEFS[a.type]||[];\n  const safe=s=>String(s||'').replace(/[\\\\/:*?\"<>|]/g,'-').trim();\n  const coDirName=safe(co?co.name:(a.applicantName||'_Applicant'));\n  const appDirName=safe(`${a.label||'未命名'}_${a.type}`);\n  const manifest=[`递交包：${coDirName} / ${appDirName}`,'生成时间：'+new Date().toISOString().slice(0,16).replace('T',' '),''];\n  const files=[],missing=[];\n  toast('正在打包…');\n  for(const d of defs){\n    const [key,en,cn,cat,,genKey]=d;\n    const name=safe(en);\n    const draftTxt=genKey&&(a.drafts[genKey]||'').trim();\n    const eff=effDoc(a,key,cat);\n    if(DOC_PDF[genKey]){\n      // 有正式版式的支持性文件 → 数据驱动生成 PDF（不依赖文稿）\n      try{ files.push({name:name+'.pdf',blob:DOC_PDF[genKey].fn(a)}); manifest.push(`[系统生成·正式版式] ${name}.pdf`); }\n      catch(e){ missing.push(en+'（生成失败）'); manifest.push(`[生成失败] ${en}`); }\n    }else if(draftTxt){\n      files.push({name:name+'.pdf',blob:textToPdfBlob(a.drafts[genKey])});\n      manifest.push(`[生成文稿] ${en}.pdf`);\n    }else if(key==='form'&&!eff.d.mediaKey){\n      // 申请表槽位没传签署版 → 自动装一份系统生成的 Form I docx（版式=官方原件）\n      try{ files.push({name:name+'.docx',blob:await buildForm1Blob(a)}); manifest.push(`[系统生成] ${en}.docx（签字后转 PDF 上传）`); }\n      catch(e){ missing.push(en+'（Form I 生成失败）'); manifest.push(`[生成失败] ${en}`); }\n    }else if(eff.d.mediaKey){\n      try{\n        const r=await fetch(`${API}/media?key=${eff.d.mediaKey}`);\n        if(!r.ok) throw new Error('http '+r.status);\n        const ext=(eff.d.fileName||'').split('.').pop()||'bin';\n        files.push({name:name+'.'+safe(ext),blob:await r.blob()});\n        manifest.push(`[已收${eff.src==='co'?'·公司档':''}] ${name}.${safe(ext)}`);\n      }catch(e){ missing.push(en+'（文件取回失败）'); manifest.push(`[取回失败] ${en}`); }\n    }else if(cat!=='C'){\n      missing.push(en); manifest.push(`[缺] ${en}`);\n    }\n  }\n  manifest.push('','—— 缺失清单 ——', missing.length?missing.join('\\n'):'无');\n  files.push({name:'00_清单与缺口.txt',blob:new Blob([manifest.join('\\n')],{type:'text/plain;charset=utf-8'})});\n  // 打成 ZIP：内部路径 公司名/申请名/文件名，一键下载到本地\n  const entries=[];\n  for(const f of files) entries.push({name:`${coDirName}/${appDirName}/${f.name}`,data:new Uint8Array(await f.blob.arrayBuffer())});\n  const zip=makeZip(entries);\n  downloadBlob(zip,`${coDirName}__${appDirName}.zip`);\n  toast(`已导出 ${files.length} 个文件的递交包 ZIP`);\n}\n// 极简 ZIP 打包（store 不压缩，PDF/docx 本来就压不动）\nconst CRC_T=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c}return t})();\nfunction crc32(u8){let c=~0;for(let i=0;i<u8.length;i++)c=CRC_T[(c^u8[i])&255]^(c>>>8);return ~c>>>0}\nfunction makeZip(entries){\n  const enc=new TextEncoder(),parts=[],cds=[];let off=0;\n  const d=new Date(),dt=(d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>1),dd=((d.getFullYear()-1980)<<9)|((d.getMonth()+1)<<5)|d.getDate();\n  for(const e of entries){\n    const nb=enc.encode(e.name),crc=crc32(e.data);\n    const lh=new DataView(new ArrayBuffer(30));\n    lh.setUint32(0,0x04034b50,true);lh.setUint16(4,20,true);lh.setUint16(6,0x0800,true);\n    lh.setUint16(10,dt,true);lh.setUint16(12,dd,true);\n    lh.setUint32(14,crc,true);lh.setUint32(18,e.data.length,true);lh.setUint32(22,e.data.length,true);\n    lh.setUint16(26,nb.length,true);\n    parts.push(lh.buffer,nb,e.data);\n    const cd=new DataView(new ArrayBuffer(46));\n    cd.setUint32(0,0x02014b50,true);cd.setUint16(4,20,true);cd.setUint16(6,20,true);cd.setUint16(8,0x0800,true);\n    cd.setUint16(12,dt,true);cd.setUint16(14,dd,true);\n    cd.setUint32(16,crc,true);cd.setUint32(20,e.data.length,true);cd.setUint32(24,e.data.length,true);\n    cd.setUint16(28,nb.length,true);cd.setUint32(42,off,true);\n    cds.push(cd.buffer,nb);off+=30+nb.length+e.data.length;\n  }\n  const cdSize=cds.reduce((s,b)=>s+b.byteLength,0);\n  const eo=new DataView(new ArrayBuffer(22));\n  eo.setUint32(0,0x06054b50,true);eo.setUint16(8,cds.length/2,true);eo.setUint16(10,cds.length/2,true);\n  eo.setUint32(12,cdSize,true);eo.setUint32(16,off,true);\n  return new Blob([...parts,...cds,eo.buffer],{type:'application/zip'});\n}\n\n/* ================= Form I 申请表生成（docx 模板填充，版式=官方原件） ================= */\nconst FORM1_TPL='lic/form1.docx';\n// 解压 docx（zip 阅读器：store+deflate）\nasync function unzipDocx(buf){\n  const dv=new DataView(buf), u8=new Uint8Array(buf), dec=new TextDecoder();\n  let eocd=-1;\n  for(let i=u8.length-22;i>=0;i--){ if(dv.getUint32(i,true)===0x06054b50){eocd=i;break;} }\n  if(eocd<0) throw new Error('不是 zip/docx');\n  const n=dv.getUint16(eocd+10,true), cdOff=dv.getUint32(eocd+16,true);\n  const out={};\n  let p=cdOff;\n  for(let i=0;i<n;i++){\n    if(dv.getUint32(p,true)!==0x02014b50) break;\n    const method=dv.getUint16(p+10,true), csz=dv.getUint32(p+20,true), nl=dv.getUint16(p+28,true), el=dv.getUint16(p+30,true), cl=dv.getUint16(p+32,true), off=dv.getUint32(p+42,true);\n    const name=dec.decode(u8.slice(p+46,p+46+nl));\n    const lh=off, lnl=dv.getUint16(lh+26,true), lel=dv.getUint16(lh+28,true);\n    const comp=u8.slice(lh+30+lnl+lel, lh+30+lnl+lel+csz);\n    if(method===0) out[name]=comp;\n    else if(method===8){\n      const ds=new DecompressionStream('deflate-raw');\n      const st=new Blob([comp]).stream().pipeThrough(ds);\n      out[name]=new Uint8Array(await new Response(st).arrayBuffer());\n    }\n    p+=46+nl+el+cl;\n  }\n  return out;\n}\nconst xmlEsc2=s=>String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');\nfunction dmsParts(str){ // '13°24'36\"S' → {d,m,s}\n  const c=parseCoord(str); if(!c) return null;\n  const t=c.totSec; return {d:Math.floor(t/3600), m:Math.floor((t%3600)/60), s:t%60};\n}\n// Form I 省份：几个省写几个，分号分隔（优先从 locRaw \"Central, Serenje; Northern, Mpika\" 拆）\nfunction appProvinces(a){\n  const raw=(a.area&&a.area.locRaw||'').trim();\n  if(raw){\n    const ps=[...new Set(raw.split(';').map(s=>s.split(',')[0].trim()).filter(Boolean))];\n    if(ps.length) return ps.join('; ');\n  }\n  return [...new Set((a.area.province||'').split(',').map(s=>s.trim()).filter(Boolean))].join('; ');\n}\n// 占位符映射：公司档 + 申请数据\nfunction form1Values(a){\n  const co=appCo(a)||{};\n  const sh=(co.shareholders||[]);\n  const dir=(co.directors&&co.directors.length?co.directors:sh); // 董事缺省=股东\n  const zm=sh.find(s=>/ZAMBIA/i.test(s.nationality||''));\n  const v={\n    MINERALS:a.commodity||'Copper', APPLICANT:co.name||a.applicantName||'', ADDR:co.address||'',\n    TEL:co.tel||'/', MOBILE:co.phone||'/', FAX:co.fax||'/', EMAIL:'frankataix@gmail.com',\n    REGNO:co.regNo||'', DOB:co.dob||'', NAT:co.nat||'', IDNO:co.idNo||'',\n    PROVINCE:appProvinces(a), DISTRICT:a.area.district||'', LOCALITY:a.area.name||a.area.locRaw||'',\n    SIZEKM2:a.area.km2||'', FEE:'', SIGN_NAME:(co.ceo||sh[0]?.name||''),\n    ACT_SCALE:{LEL:'Large-scale',SEL:'Small-scale',AMR:'Artisanal'}[a.type]||'Large-scale',\n    Q12A:'No', Q12B:'No', Q13A:'No',\n  };\n  for(let i=1;i<=5;i++){ const s=sh[i-1]; v[`SH${i}_N`]=s?s.name:''; v[`SH${i}_S`]=s?s.amount:''; v[`SH${i}_NA`]=s?s.nationality:''; v[`SH${i}_ID`]=s?s.idNo||'':''; }\n  for(let i=1;i<=5;i++){ const s=dir[i-1]; v[`DIR${i}_N`]=s?s.name:''; v[`DIR${i}_S`]=s?(s.amount??''):''; v[`DIR${i}_NA`]=s?s.nationality:''; v[`DIR${i}_ID`]=s?s.idNo||'':''; }\n  v.CEO_N=co.ceo||sh[0]?.name||''; v.CEO_NA=co.ceoNat||sh[0]?.nationality||'';\n  v.SEC_N=co.secretary||zm?.name||''; v.SEC_NA=co.secNat||zm?.nationality||'';\n  for(let i=1;i<=6;i++){ ['CUR','PREV','SUB','FRN'].forEach(p=>{v[`${p}${i}_NO`]='';v[`${p}${i}_LOC`]='';v[`${p}${i}_AR`]='';}); }\n  if(a.area.prevLic){ v.PREV1_NO=a.area.prevLic; v.PREV1_LOC=a.area.locRaw||''; v.PREV1_AR=a.area.km2||''; }\n  else v.PREV1_NO='None';\n  v.CUR1_NO='None'; v.SUB1_NO='None'; v.FRN1_NO='None';\n  for(let i=1;i<=4;i++){['LIC','LOC','AR','DT'].forEach(s=>v[`HIST${i}_${s}`]='');}\n  // 角点：V1,V2=纬D; V3,V4=纬M; V5,V6=纬S; V7..V12=经DMS（每值只占首格）\n  // coords 存的是字符串数组，纬/经按 S-N / E-W 后缀（无后缀按数值域 5–20°=纬,21–35°=经）自动归位\n  for(let i=1;i<=12;i++){ for(let j=1;j<=12;j++) v[`C${i}_V${j}`]=''; }\n  let nL=0,nE=0;\n  (a.area.coords||[]).filter(c=>String(c).trim()).forEach(c=>{\n    if(typeof c==='object'&&c){ // {lat,lng} 对\n      const n=Math.min(nL++,11); const lat=dmsParts(c.lat),lng=dmsParts(c.lng);\n      if(lat){v[`C${n+1}_V1`]=lat.d;v[`C${n+1}_V3`]=lat.m;v[`C${n+1}_V5`]=lat.s;}\n      if(lng){v[`C${n+1}_V7`]=lng.d;v[`C${n+1}_V9`]=lng.m;v[`C${n+1}_V11`]=lng.s;}\n      nE=Math.max(nE,nL); return;\n    }\n    const p=dmsParts(c); if(!p) return;\n    const isLat=/[NS]/i.test(c)||(!/[EW]/i.test(c)&&p.d>=5&&p.d<=20);\n    if(isLat&&nL<12){const n=nL++;v[`C${n+1}_V1`]=p.d;v[`C${n+1}_V3`]=p.m;v[`C${n+1}_V5`]=p.s;}\n    else if(!isLat&&nE<12){const n=nE++;v[`C${n+1}_V7`]=p.d;v[`C${n+1}_V9`]=p.m;v[`C${n+1}_V11`]=p.s;}\n  });\n  return v;\n}\nfunction form1Checks(a){ // 勾选标记（规则：本系统一律申请勘探权 Exploration；规模按证型）\n  const T=a.type;\n  return {\n    CB_EXPLORE:true, CB_MINING:false,                    // 固定勾 Exploration\n    CB_EXPL_LARGE:T==='LEL', CB_EXPL_SMALL2:T==='SEL',   // 大型勘探证→Large scale；小型→Small-Scale（合并格）\n    CB_MINE_LARGE:false, CB_MINE_SMALL:false, CB_ARTISANAL:false,\n    CB_INDIV:a.applicantKind==='person', CB_COOP:a.applicantKind==='coop',\n    CB_GRANT:false, CB_REJECT:false,\n    CB_PENDING:!!((a.area.hist||[]).length),             // Q13 有历史申请才勾 Pending，否则不勾\n  };\n}\n// 填好占位符的 Form I document.xml（docx 和 PDF 渲染共用）\nasync function form1Xml(a){\n  const r=await fetch(`${API}/media?key=${FORM1_TPL}`);\n  if(!r.ok) throw new Error('模板下载失败 '+r.status);\n  const files=await unzipDocx(await r.arrayBuffer());\n  let xml=new TextDecoder().decode(files['word/document.xml']);\n  const vals=form1Values(a), chk=form1Checks(a);\n  // 填值 run 统一字体：样本原件所有填写内容 = 宋体/黑/sz18(9pt)；占位符 run 缺 rPr 时补齐\n  const FILL_RPR='<w:rPr><w:rFonts w:ascii=\"宋体\" w:eastAsia=\"宋体\" w:hAnsi=\"宋体\" w:cs=\"宋体\" w:hint=\"eastAsia\"/><w:color w:val=\"000000\"/><w:sz w:val=\"18\"/><w:szCs w:val=\"18\"/></w:rPr>';\n  xml=xml.replace(/<w:r>(?:(?!<\\/w:r>)[\\s\\S])*?<\\/w:r>/g,(run)=>{\n    if(!/\\{\\{(?!CB_)[A-Z0-9_]+\\}\\}/.test(run)||/<w:rPr>/.test(run)) return run;\n    return run.replace('<w:r>','<w:r>'+FILL_RPR);\n  });\n  // 勾选：整 run 替换成 Symbol F0D6（选中）或清空\n  xml=xml.replace(/<w:r>(?:(?!<\\/w:r>)[\\s\\S])*\\{\\{(CB_\\w+)\\}\\}(?:(?!<\\/w:r>)[\\s\\S])*<\\/w:r>/g,\n    (m,k)=>chk[k]?'<w:r><w:rPr><w:rFonts w:ascii=\"宋体\" w:eastAsia=\"宋体\" w:hAnsi=\"宋体\"/><w:b/><w:sz w:val=\"18\"/></w:rPr><w:sym w:font=\"Symbol\" w:char=\"F0D6\"/></w:r>':'<w:r><w:t></w:t></w:r>');\n  // 文本占位符\n  xml=xml.replace(/\\{\\{([A-Z0-9_]+)\\}\\}/g,(m,k)=>xmlEsc2(vals[k]??''));\n  files['word/document.xml']=new TextEncoder().encode(xml);\n  return {files,xml};\n}\n// 生成填好的 Form I blob（下载和打包共用）\nasync function buildForm1Blob(a){\n  const {files}=await form1Xml(a);\n  return makeZip(Object.entries(files).map(([name,data])=>({name,data})));\n}\n/* =============== Form I → PDF：按官方原件表格结构原样重画（列宽/合并格/勾选自 docx）=============== */\nasync function form1PdfBlob(a){\n  const {xml}=await form1Xml(a);\n  const dom=new DOMParser().parseFromString(xml,'application/xml');\n  const o=pdfDoc(),W=o.W,ML=o.ML;\n  const q=(el,tag)=>el?[...el.getElementsByTagName(tag)]:[];\n  const WNS='http://schemas.openxmlformats.org/wordprocessingml/2006/main';\n  const gav=(el,n)=>el?(el.getAttribute('w:'+n)??el.getAttributeNS(WNS,n)??el.getAttribute(n)):null;\n  const readCell=tc=>{ // 单元格 → {text,ck,bold,shade}\n    let s='',ck=false,bold=false;\n    q(tc,'w:t').forEach(t=>s+=t.textContent);\n    q(tc,'w:sym').forEach(sm=>{if((gav(sm,'char')||'').toUpperCase()==='F0D6')ck=true;});\n    if(q(tc,'w:b').length)bold=true;\n    const shd=q(tc,'w:shd')[0];\n    const shade=shd&&gav(shd,'fill')&&!/auto|ffffff/i.test(gav(shd,'fill'));\n    return {text:s.trim(),ck,bold,shade};\n  };\n  const drawChk=(x,y)=>{o.rect(x,y,8.5,8.5,'S');o.setFont('times','B',9.5);o.text(x+1.3,y-0.4,'\\u00d7');};\n  o.addPage();\n  const body=dom.getElementsByTagName('w:body')[0];\n  for(const el of [...body.children]){\n    // ---- 普通段落（标题等）----\n    if(el.tagName==='w:p'){\n      const {text,ck,bold}=readCell(el);\n      if(!text&&!ck){o.y+=7;continue;}\n      const jc=q(el,'w:jc')[0],center=gav(jc,'val')==='center';\n      o.need(16);o.setFont('times',bold?'B':'',10);\n      o.mc(ML,W,text,13,center?'c':'l');\n      if(ck)drawChk(ML+W-12,o.y-12);\n      o.y+=2;\n      continue;\n    }\n    // ---- 表格 ----\n    if(el.tagName!=='w:tbl')continue;\n    const grid=q(el,'w:gridCol').map(g=>+gav(g,'w')||0);\n    const tot=grid.reduce((s,x)=>s+x,0)||1;\n    const cw=grid.map(g=>g/tot*W);           // 原件列宽(dxa)→按页宽等比\n    const xs=[0];cw.forEach(w=>xs.push(xs[xs.length-1]+w));\n    for(const tr of [...el.children].filter(c=>c.tagName==='w:tr')){\n      const tcs=[...tr.children].filter(c=>c.tagName==='w:tc');\n      let gi=0;const infos=[];\n      for(const tc of tcs){\n        const tcPr=q(tc,'w:tcPr')[0];\n        const span=+(gav(q(tcPr,'w:gridSpan')[0],'val')||1);\n        const w=Math.min(W,cw.slice(gi,gi+span).reduce((s,x)=>s+x,0)||cw[cw.length-1]);\n        infos.push({tc,x:ML+xs[Math.min(gi,xs.length-1)],w});\n        gi+=span;\n      }\n      // 先算行高（文字折行），整行放不开就换页\n      const LH=12;\n      o.setFont('times','',9);\n      let h=0;\n      infos.forEach(inf=>{\n        const {text}=readCell(inf.tc);\n        const n=Math.max(1,o.wrap(text,inf.w-8).length);\n        h=Math.max(h,n*LH+7);\n      });\n      h=Math.max(16,h);\n      o.need(h);\n      const y0=o.y;\n      infos.forEach(inf=>{\n        const {text,ck,bold,shade}=readCell(inf.tc);\n        if(shade){o.setFC([235,235,235]);o.rect(inf.x,y0,inf.w,h,'F');o.setFC([255,255,255]);}\n        o.rect(inf.x,y0,inf.w,h,'S');\n        if(ck)drawChk(inf.x+4,y0+(h-8.5)/2);\n        if(text){\n          o.setFont('times',bold?'B':'',9);\n          const yy=o.y;o.y=y0+3.5;\n          o.mc(inf.x+4,inf.w-8,text,LH,'l');\n          o.y=yy;\n        }\n      });\n      o.y=y0+h;\n    }\n  }\n  const v=form1Values(a);\n  return o.output(`${v.APPLICANT} - Form I`);\n}\nasync function genForm1Pdf(){\n  const a=curApp(); if(!a) return toast('先选择申请');\n  try{\n    const safe=s=>String(s||'').replace(/[^\\w\\s.-]/g,'').trim();\n    downloadBlob(await form1PdfBlob(a),`Duly Filled in Application Form - ${safe(a.label||'app')}.pdf`);\n    toast('已导出 PDF');\n  }catch(e){ toast('生成失败：'+e.message); }\n}\nasync function genForm1(){\n  const a=curApp(); if(!a) return toast('先选择申请');\n  toast('正在生成 Form I…');\n  try{\n    const blob=await buildForm1Blob(a);\n    downloadBlob(blob,`Duly Filled in Application Form - ${(a.label||'app').replace(/[^\\w\\s.-]/g,'')}.docx`);\n    toast('Form I 已生成（docx，版式与官方一致）。用 Word/WPS 打开另存为 PDF 即可递交');\n  }catch(e){ toast('生成失败：'+e.message); }\n}\nfunction exportDoc(){\n  const key=$('genSel').value, text=$('genOut').value;\n  if(!text.trim()) return toast('文稿为空');\n  const html=`<html xmlns:o=\"urn:schemas-microsoft-com:office:office\"><head><meta charset=\"UTF-8\"><style>body{font-family:'Times New Roman',serif;font-size:12pt;line-height:1.5}pre{white-space:pre-wrap;font-family:'Times New Roman',serif}</style></head><body><pre>${esc(text)}</pre></body></html>`;\n  const blob=new Blob(['﻿'+html],{type:'application/msword'});\n  const a=document.createElement('a'); a.href=URL.createObjectURL(blob);\n  a.download=GEN_DOCS[key].name.replace(/[^\\w ]/g,'').replace(/ +/g,'_')+'.doc'; a.click();\n}\n\n/* ================= 渲染 ================= */\nfunction renderAll(){ renderAppSel(); renderDocs(); renderCo(); renderArea(); renderGen(); }\n// 恢复上次的页面状态（页签/申请/公司），刷新不回到默认页\ntry{\n  const ui=JSON.parse(localStorage.getItem('lh_ui')||'{}');\n  if(ui.app&&S.apps.some(a=>a.id===ui.app)) curAppId=ui.app;\n  if(ui.co&&S.companies.some(c=>c.id===ui.co)) curCoId=ui.co;\n  if(ui.pane){ const tb=document.querySelector(`.tab[data-p=\"${ui.pane}\"]`); if(tb) go(tb); }\n}catch(e){}\nrenderAll();\nsyncPull();\n</script>\n</body>\n</html>\n";
 /* ecobox 日常经营管理 · 单 Worker（页面 + API + D1）
  * 一个账号体系、一个库、一个入口：多人各自登录，数据全公司共享。
  */
 
 const PAGE = globalThis.__OPS_PAGE__ || "<!doctype html><meta charset=utf-8><p>页面未构建，请运行 ops/build.py";
+const LIC_PAGE = globalThis.__LIC_PAGE__ || "";
 const BUILD = (() => { const m = String(globalThis.__OPS_PAGE__ || "").match(/const BUILD = "([^"]+)"/); return m ? m[1] : ""; })();
 const COOKIE = "ops_sess";
 /* 未登录时只返回这个最小登录页：不含任何框架 / 数据 */
+/* 手机「添加到主屏幕」：standalone 打开就没有顶部地址栏。图标内联，不占 KV/R2。 */
+const PWA_ICON_B64 = {
+  "icon-180.png": "iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAYAAAA9zQYyAAACW0lEQVR42u3dwQnDMBBFQRXg8lKF+7/bpAfDSo9ZePfwNbcEstbgXffvUbNVPY+r47F7NCVweyAlYHsQJWB7AGVgG10J1IZWBrZxlUFtVGVQG1MZ1EZUBrXxlEJtOGVAG00Z1MZSCrWhlAFtJKVQG0gZ0MZRCrVhlAFtFKVQG0RASzuCNoZSqA0hoCWgJaAloAW0dD5oIwhoCWgJaAloAS0BLQEtAS0BLaAloCWgJaAloAW0BLQEtAS0BLSAloCWgJaAloAW0BLQEtAS0BLQAno+N3NAAw000EADDbQDGmgHNNBAAw000EADDTTQew5/+ucE2vBAAw20XYEGGmiggQba8EADbXiggQbarkADDTTQQANteKCBBhpooP04yY+TgHZAA+2ABhpooIEGGmiggQbaAQ20A9oXAL5YARpooIEG2q5AAw000EADbXiggQYaaKCBtivQQAMNNNBAGx5ooIG2K9BA2xVooIEGGmigDQ800EDbFWiggQYaaKANDzTQhgcaaKDtCjTQQAMNNNCGBxpowwMNNNB2BRpooIEGGmjDAw000EADDbRdgQYaaKCBBtrwQAMNNNBA+9MgfxoEtAMaaAc00EADDTTQQAMNNNAOaKAd0BLQEtAS0AJaAloCWgJaAlpAS0BLQEtAS0ALaAloCWjpE9D/M4SAloCWgJaAFtAS0NJ2oKFWCjPQAlraGTTUSmEGWjnQUCuFGWjlQEOtFGaglQMNtVKYoVYOM9DKgYZaKcxQK4cZauUwQ60cZqiVwwy2cpChVhIz2MpBBltJyGArCRluTSN+ATncYhyTaMecAAAAAElFTkSuQmCC",
+  "icon-192.png": "iVBORw0KGgoAAAANSUhEUgAAAMAAAADACAYAAABS3GwHAAACpklEQVR42u3dsY2FMAAFQRdAeVRB/zmIBgiR7R1Lm5+ePREn/TEmOcd13mo1aselK4fDZSqHwaUpicEFKQnBhSgLwSUoicDwykIwtrIIjKwsAuMqi8CoyiIwprIIjKgsAuMpjcBwygIwmrIIjKU0AkMpC8BISiMwkLIAjKM0AsMIAKkIwChKIzCIAJCKAIyhNAJDCAAJAAkACQAJAGl3AEYQABIAEgASABIAEgASABIAEgASABIAEgASABIAEgASABIAEgASABIAEgASABIAEgASABIAEgASABIAEgASAJ85cx0AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAfgSw2t9uawAAsDUAANgaAABsDQAAtgYAAFsDAICtAQDA1gAAYGsAALA1AADYGgAAbA0AALYGwPHfoAA4AADgAACAAwAADgAAOAAA4AAAgAMAAA4AvgT7EuxLMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgEsBAACXAgAALgUAAFwKAAC4FAAAcCkAAOBSAADApQAAgEsBAACXAgAALgUAAFwKAAC4FAAAcCkAAOBSAADApQAAAAAAAAAAAAAAAAAAAAAAAAAAAACArQEAwNYAAGBrAACwNQAA2BoAAGwNAAC2BsCvRPqVSAAAAAAABwAAHAAAcAAAwAEAAAcAABwAAHAA2BuABIAEgASABIAEgASABIAEgASABIAEgASABIAEgAAwggCQogDeYwgBIAEgASABIAEgASBtDgACpR8/AALAICoDgEDpxw+AADCMygAgUPrxA6A8AAiUfvwAKA8AAqUfPwTKP34AlAcAgdKPHwLlHz8Eyj9+CJR//BAo//ghUP7xQ6D84wdB+YcPgTx+EOThgyAPHwZ59DBotUf/AGyIWA29bxO3AAAAAElFTkSuQmCC",
+  "icon-512.png": "iVBORw0KGgoAAAANSUhEUgAAAgAAAAIACAYAAAD0eNT6AAAMOklEQVR42u3WwQ2CUBBAQQqwPKqw/zuGu1EShYR9s8k04PqXtyzmsnk81w2Az3wtjA86AILB+NADIAyMDz4AgsD46AMgBoyPPgBiwPjoAyAGfPQBQAz48AOAEPDhBwAh4MMPAELAhx8AhIAPPwBCwPjwAyAEjI8/ACLA+PADIASMjz8AIsD48AMgBIw/DQAiwIcfAISAjz8AiAAffwAQAT7+ACACfPwBQAT4+AOACPDhBwAh4OMPACLAxx8ARICPPwCIAB9/ABABAgAABICPPwA0I8DyACAWAZYGALEIsCwAiEWAJQFALAIsBwCCEWAxABALAEsBgFgEWAYABCPAIgAgFgCWAACxCPDjA0AwAvzwABALAD86AMQiwI8NAMEI8EMDQCwA/MgAEIwAPzAAxALAjwsAwQjwwwJALAD8qAAQjAA/KADEAsCPCQDBCPBDAkAsAPyIABCMAD8gAMQCwI8HAMEI8MMBgAAAAKYHgB8NAIIR4AcDAAEAAEwPAD8WAAQjwA8FAAIAAJgeAH4kAAhGgB8IAAQAADA9APw4ABCMAD8MAAgAAEAAAADjAsCPAgDBCPCDAIAAAAAEAAAgAAAAAQAA3DAA/BgAEIwAPwQACAAAQAAAAAIAABAAAIAAAAAEAAAgAAAAAQAACAAAQAAAAKcFgB8BAAQAACAAAAABAAAIAABAAAAAAgAAEAAAgAAAAAQAACAAAAABAAAIAABAAAAAAgAAEAAAgAAAAAQAAAgAAEAAAAACAAAQAACAAAAABAAAIAAAAAEAAAgAAEAAAAACAAAQAACAAAAABAAAIAAAAAEAAAgAABAAAIAAAAAEAAAgAAAAAQAACAAAQAAAAAIAABAAAIAAAAAEAAAgAAAAAQAACAAAQAAAAAIAABAAACAAAAABAAAIAABAAAAAAgAAEAAAgAAAAAQAACAAAAABAAAIAABAAAAAAgAAEAAAgAAAAAQAACAAAEAA+CEAQAAAAAIAABAAAIAAAAAEAAAgAAAAAQAACAAAQAAAAAIAABAAAIAAAAAEAAAgAHjLGGO+jVspABAAxhgBgABAABhjBAACAAFgjBEACAAEgDFGACAAEADGGAGAAEAAGGMEAAIAAWCMEQAIAASAMUYAIAAQAMYYAYAAQAAYYwQAAgABYIwRAAgABIAxRgAgABAAxhgBgABAABhjBAACAJfNGCMAEAACwBhjBIAAQAAYY4wAEAAIAGOMAEAAIACMMQIAAYAAMMYIAAQAAsAYIwAQAAgAY4wAQAAQCQC/78yd+w29ZQQAjoajIQDwlhEAOBqOhgDAW0YA4Gj4fQUA3jICAEcDAYC3jADA0UAA4C0jAHA0EAB4ywgAHA0EAN4yAgBHAwGAt4wAwNFAAOAtIwBwNBAAeMsIABwNBIC9essIABwNBIC92jkCAEfDzu3VXu0cAYCjYef2aq92jgBwNBwNO7dXb9nOBQCOhqNh5/bqLdu5AMDRcDTs3F69ZQQAjoajIQDwlhEAOBqOhgDAW0YA4Gg4GgIAbxkBgKOBAMBbRgDgaCAA8JYRADgaCAC8ZQQAjgYCAG8ZAYCjgQDAW0YA4GggAPCWEQA4GggAvGUEAI4GAsBevWUEAI4GAsBe7RwBgKOBALBXO0cA4GjYub3aq50jABwNR8PO7dVbtnMB4IdwNBwNO7dXb9nOBQCOhjGmOm6lAEAAGGMEAAIAAWCMEQAIAASAMUYAIAAQAMYYAYAAQAAYYwQAAgABYIwRAAgABIAxRgAgABAAxhgBgABAABhjBAACAAFgjBEACAAEgDFGACAAEADGGAGAAEAAGGMEAAIAAWCMEQAIAFw2Y4wAQAAIAGOMEQACAAFgjDECQAAgAIwxAgABgAAwxggABAACwBgjABAACABjjABAACAAjDECAAFAJAD8vjN37jf0lhEAOBqOhgDAW0YA4Gg4GgIAbxkBgKPh9xUAeMsIABwNBADeMgIARwMBgLeMAMDRQADgLSMAcDQQAHjLCAAcDQQA3jICAEcDAYC3jADA0UAA4C0jAHA0EAD26i0jAHA0EAD2aucIABwNO7dXe7VzBACOhp3bq73aOQLA0XA07NxevWU7FwA4Go6Gndurt2znAgBHw9Gwc3v1lhEAOBqOhgDAW0YA4Gg4GgIAbxkBgKPhaAgAvGUEAI4GAgBvGQGAo4EAwFtGAOBoIADwlhEAOBoIALxlBACOBgIAbxkBgKOBAMBbRgDgaCAA8JYRADgaCAB79ZYRADgaCAB7tXMEAI4GAsBe7RwBgKNh5/Zqr3aOAHA0HA07t1dv2c4FgB/C0XA07NxevWU7FwA4Go6Gndurt4wAwNFwNAQA3jICAEfD0RAAeMsIABwNR0MA4C0jAHA0EAB4ywgAHA0EAN4yAgBHAwGAt4wAwNFAAOAtIwBwNBAAeMsIABwNBADeMgIARwMBgLeMAMDRQADYq7eMAMDRQADYq7eMAMDRQADYq50jAHA07Nxe7dXOEQCOhqNh5/bqLdu5APAjOBqOhp3bq7ds5wIAR8PRsHN79ZYRADgajoYAwFtGAOBoOBoCAG8ZAYCj4WgIALxlBACOBgIAbxkBgKOBAMBbRgDgaCAA8JYRADgaCAC8ZQQAjgYCAG8ZAYCjgQDAW0YA4GggAPCWEQA4GggAe/WWEQA4GggAe/WWEQA4GggAe7VzBACOhp3bq73aOQLA0XA07NxevWU7RwA4Go6Gndurt2znAgBHw9Gwc3v1lhEAOBqOhgDAW0YA4Gg4GgIAbxkBgKPhaAgAvGUEAI4GAgBvGQGAo4EAwFtGAOBoIADwlhEAOBoIALxlBACOBgIAbxkBgKOBAMBbRgDgaCAA8JYRADgaCAB79ZYRADgaCAB79ZYRADgaCAB7tXMEAI6Gndurvdo5AsDRcDTs3F7t1c4RAI6Go2Hn9uot27kAwNFwNOzcXr1lv68AwNFwNOzcb+gtIwBwNBwNAYC3jADA0XA0BADeMgIAR8PvKwDwlhEAOBoIALxlBACOBgIAbxkBgKOBAMBbRgDgaCAA8JYRADgaCAC8ZQQAjgYCAG8ZAYCjgQDAW0YA4GggAOzVW0YA4GggAOzVzhEAOBp2bq/2aucIABwNO7dXe7VzBICj4WjYub16y3YuAHA0jDFGAAgABIAxRgAgABAAxhgBgABAABhjBAACAAFgjBEACAAEgDFGACAAEADGGAGAAEAAGGMEAAIAAWCMEQAIAASAMUYAIAAQAMYYAYAAQAAYYwQAAgABYIwRAAgABIAxRgAgABAAxhgBgABAABhjBAACQAAYY4wAEAB+CAFgjDECQAAgAIwxAgABgAAwxggABAACwBgjABAACABjjABAACAAjDECAAEAAAgAAEAAAAACAAAQAACAAAAABAAAIAAAAAEAAAgAAEAAAIAA8CMAgAAAAAQAACAAAAABAAAIAABAAAAAAgAAEAAAgAAAAAQAACAAAAABAAAIAABAAAAAAgAAEAAAgAAAAAEAAAgAAEAAAAACAAAQAACAAAAABAAAIAAAAAEAAAgAAEAAAAACAAAQAACAAAAAjgTAPn4IABAAAIAAAAAEAAAgAAAAAQAACAAAQAAAAAIAABAAAIAAAAAEAADw3wAQAQAQ/PgLAAAQAACAAAAABAAAIAAAgBsHgAgAgODHXwAAgAAAAAQAADA2AEQAAAQ//gIAAAQAAFAJABEAAMGPvwAAAAEAAFQCQAQAQPDjLwAAQAAAAJUAEAEAEPz4CwAAEAAAQCUARAAABD/+AgAAogEgAgAg+PEXAAAQDQARAADBj78AAIBoAIgAAAh+/AUAAEQDQAQAQPDjLwAAIBoAIgAAgh9/AQAA0QAQAQAQ/PiLAACIfvwFAABEA0AEAEDw4y8CACD68RcAABANABEAAMGPvwgAgOjHXwAAQDQARAAABD/+IgAAoh9/EQAA0Y+/CACA6MdfBABA9OMvAgAg+vEXAAAQDQARAADBj78IAIDox18EAED04y8CACD68RcCABD98IsAAAh//EUAAD7+IsAfAgAffxEAAD7+IgAAfPyFAAD48IsAAPDxFwIA4MMvAgDAx18IAIAPvwgAAB9/IQAAPvxCAAB8+IUAAD78RggA4MNvhAAAPvxGCADgw2/EAAA++kYMAOCjb8QAAD76RgwA4KNvBAEAPvhGGADgQ//TvADg88wnjEayWAAAAABJRU5ErkJggg==",
+};
+const PWA_ICON_BYTES = {};
+function pwaIcon(name) {
+  if (!PWA_ICON_BYTES[name]) {
+    const bin = atob(PWA_ICON_B64[name]);
+    const u8 = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    PWA_ICON_BYTES[name] = u8;
+  }
+  return PWA_ICON_BYTES[name];
+}
+const PWA_MANIFEST = JSON.stringify({
+  name: "ECOBOX 工作台",
+  short_name: "ECOBOX",
+  description: "ecobox 日常经营管理：日报、费用、待办、产量",
+  start_url: "/",
+  scope: "/",
+  display: "standalone",
+  background_color: "#f4f5f6",
+  theme_color: "#0f766e",
+  lang: "zh-CN",
+  icons: [
+    { src: "/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
+    { src: "/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
+    { src: "/icon-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+  ],
+});
+/* 只为了让浏览器认这是可安装的 App：不注册任何缓存，账目永远走网络 */
+const PWA_SW = `self.addEventListener("install", () => self.skipWaiting());
+self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));
+self.addEventListener("fetch", () => {});
+`;
 const LOGIN_PAGE = `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ecobox 登录</title>
@@ -26,34 +65,38 @@ button:disabled{opacity:.6}
 .hide{display:none}
 </style></head><body>
 <div class="card">
-  <h1>ecobox 经营台账</h1>
-  <p class="mut" id="sub">赞比亚公司日常经营管理 · 每人一个账号</p>
+  <h1 data-en="ecobox books">ecobox 经营台账</h1>
+  <p class="mut" id="sub" data-en="Daily operations for the Zambia company · one account per person">赞比亚公司日常经营管理 · 每人一个账号</p>
   <form id="lf" autocomplete="on">
-    <label>账号</label><input id="l_login" type="text" autocomplete="username" required placeholder="邮箱 / 手机号 / 姓名">
-    <label>密码</label><input id="l_pass" type="password" autocomplete="current-password" required>
+    <label data-en="Login">账号</label><input id="l_login" type="text" autocomplete="username" required placeholder="邮箱 / 手机号 / 姓名" data-en-ph="Email / phone / name">
+    <label data-en="Password">密码</label><input id="l_pass" type="password" autocomplete="current-password" required>
     <div class="err" id="err"></div>
-    <button id="l_btn" type="submit">登录</button>
+    <button id="l_btn" type="submit" data-en="Sign in">登录</button>
   </form>
   <form id="sf" class="hide" autocomplete="on">
-    <label>初始化口令</label><input id="s_token" autocomplete="off" required>
-    <label>姓名</label><input id="s_name" required>
-    <label>账号（可留空，默认用姓名）</label><input id="s_login" autocomplete="username" placeholder="邮箱 / 手机号 / 姓名">
-    <label>密码（≥8 位）</label><input id="s_pass" type="password" autocomplete="new-password" required>
+    <label data-en="Setup code">初始化口令</label><input id="s_token" autocomplete="off" required>
+    <label data-en="Name">姓名</label><input id="s_name" required>
+    <label data-en="Login (optional — defaults to the name)">账号（可留空，默认用姓名）</label><input id="s_login" autocomplete="username" placeholder="邮箱 / 手机号 / 姓名" data-en-ph="Email / phone / name">
+    <label data-en="Password (≥8 characters)">密码（≥8 位）</label><input id="s_pass" type="password" autocomplete="new-password" required>
     <div class="err" id="err2"></div>
-    <button id="s_btn" type="submit">创建管理员</button>
+    <button id="s_btn" type="submit" data-en="Create admin">创建管理员</button>
   </form>
-  <p class="mut" style="margin:14px 0 0">还没有账号？找管理员开通。</p>
+  <p class="mut" style="margin:14px 0 0" data-en="No account yet? Ask an admin to set one up.">还没有账号？找管理员开通。</p>
 </div>
 <script>
 (function(){
   var q=function(s){return document.querySelector(s)};
-  var post=function(url,body,headers){return fetch(url,{method:"POST",credentials:"same-origin",headers:Object.assign({"content-type":"application/json"},headers||{}),body:JSON.stringify(body)}).then(function(r){return r.json().then(function(d){if(!r.ok)throw new Error(d.error||"操作失败");return d})})};
+  var EN=false;try{EN=localStorage.getItem("ops_lang")==="en"}catch(e){}
+  if(EN){document.documentElement.lang="en";document.title="ecobox sign in";
+    document.querySelectorAll("[data-en]").forEach(function(el){el.textContent=el.getAttribute("data-en")});
+    document.querySelectorAll("[data-en-ph]").forEach(function(el){el.placeholder=el.getAttribute("data-en-ph")});}
+  var post=function(url,body,headers){return fetch(url,{method:"POST",credentials:"same-origin",headers:Object.assign({"content-type":"application/json"},headers||{}),body:JSON.stringify(body)}).then(function(r){return r.json().then(function(d){if(!r.ok)throw new Error(d.error||(EN?"Request failed":"操作失败"));return d})})};
   q("#lf").onsubmit=function(e){e.preventDefault();q("#err").textContent="";q("#l_btn").disabled=true;
     post("/api/login",{login:q("#l_login").value,password:q("#l_pass").value}).then(function(){location.reload()}).catch(function(x){q("#err").textContent=x.message;q("#l_btn").disabled=false})};
   q("#sf").onsubmit=function(e){e.preventDefault();q("#err2").textContent="";q("#s_btn").disabled=true;
     post("/api/setup",{login:q("#s_login").value,name:q("#s_name").value,password:q("#s_pass").value},{"x-setup-token":q("#s_token").value.trim()}).then(function(){location.reload()}).catch(function(x){q("#err2").textContent=x.message;q("#s_btn").disabled=false})};
   fetch("/api/status").then(function(r){return r.json()}).then(function(st){
-    if(st.setup_needed){q("#lf").classList.add("hide");q("#sf").classList.remove("hide");q("#sub").textContent="第一次使用：用部署时给出的初始化口令建第一个管理员";q("#s_token").focus();}
+    if(st.setup_needed){q("#lf").classList.add("hide");q("#sf").classList.remove("hide");q("#sub").textContent=EN?"First run: use the setup code from deployment to create the first admin account.":"第一次使用：用部署时给出的初始化口令建第一个管理员";q("#s_token").focus();}
     else{q("#l_login").focus();}
   }).catch(function(){});
 })();
@@ -62,7 +105,9 @@ button:disabled{opacity:.6}
 
 const SESSION_DAYS = 30;
 const ITER = 100000; // Workers WebCrypto 上限就是 10 万，超过会直接抛错
-const ROLES = ["admin", "manager", "staff"];
+const ROLES = ["admin", "manager", "finance", "staff"];
+const LOGIN_MAX_FAIL = 5;      // 同一账号 + 同一 IP，窗口内最多失败几次
+const LOGIN_WINDOW_MIN = 10;   // 超过这个次数即锁定，锁定时长同此
 
 /* ---------- 小工具 ---------- */
 const enc = new TextEncoder();
@@ -70,8 +115,13 @@ const b64 = (u8) => btoa(String.fromCharCode(...u8));
 const b64url = (u8) => b64(u8).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 const b64dec = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
 const rndB64 = (n = 16) => b64(crypto.getRandomValues(new Uint8Array(n)));
-const nowISO = () => new Date().toISOString();
-const iso = (d) => d.toISOString().slice(0, 10);
+const nowISO = () => new Date().toISOString();   // 存库时间一律 UTC
+/* 业务日期（「今天」、默认期间、导出日期…）按赞比亚时间 CAT = UTC+2，无夏令时 */
+const TZ_OFF = 2 * 3600e3;
+const zISO = (d = new Date()) => new Date(d.getTime() + TZ_OFF).toISOString();
+const zDay = (d = new Date()) => zISO(d).slice(0, 10);
+const zMonth = (d = new Date()) => zDay(d).slice(0, 7);
+const iso = zDay;
 
 function json(body, status = 200, headers = {}) {
   return new Response(JSON.stringify(body), {
@@ -107,53 +157,626 @@ function cookieOf(req, name) {
 const sessCookie = (token, maxAge) =>
   `${COOKIE}=${token}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${maxAge}`;
 
-const publicUser = (u) => ({ id: u.id, login: u.login, name: u.name, phone: u.phone, role: u.role, site: u.site, active: u.active, last_login: u.last_login, modules: modsOf(u) });
+const publicUser = (u, env) => ({ id: u.id, login: u.login, name: u.name, phone: u.phone, role: u.role, site: u.site, active: u.active, last_login: u.last_login, lang: u.lang || "zh", modules: modsOf(u, env), shortcuts: pinsOf(u) });
+
+/* 快捷（置顶）：每人一份，存 users.shortcuts 的 JSON 数组，顺序即显示顺序 */
+const MAX_PINS = 8;
+function pinsOf(u) {
+  try {
+    const a = JSON.parse(u.shortcuts || "[]");
+    if (!Array.isArray(a)) return [];
+    return [...new Set(a.map(String))].filter((k) => MODULE_KEYS.includes(k)).slice(0, MAX_PINS);
+  } catch (e) { return []; }
+}
+
+/* ---------- 语言 / 翻译 ---------- */
+const LANGS = ["zh", "en"];
+const isCJK = (s) => /[\u4e00-\u9fff]/.test(String(s || ""));
+
+/* 用 Gemini 翻译一条文本；没配 key、超时或报错都返回空串，调用方保留原文 */
+async function trText(env, text, to) {
+  const key = env.GEMINI_API_KEY;
+  if (!key || !text) return "";
+  try {
+    const r = await fetch(
+      "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=" + encodeURIComponent(key),
+      {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text:
+            `Translate the user's text into ${to === "en" ? "English" : "Simplified Chinese"}. ` +
+            "Keep personal names, place names, units and numbers unchanged. " +
+            "Reply with the translation only — no quotes, no notes." }] },
+          contents: [{ role: "user", parts: [{ text }] }],
+          generationConfig: { temperature: 0, maxOutputTokens: 1024 },
+        }),
+        signal: AbortSignal.timeout(8000),
+      }
+    );
+    if (!r.ok) return "";
+    const j = await r.json();
+    const out = (j.candidates?.[0]?.content?.parts || []).map((p) => p.text || "").join("").trim();
+    return out.slice(0, 4000);
+  } catch (e) {
+    return "";
+  }
+}
+
+/* 原文 + 另一种语言，两边都存：{ zh, en } */
+async function trPair(env, text) {
+  text = String(text || "").trim();
+  if (!text) return { zh: "", en: "" };
+  const src = isCJK(text) ? "zh" : "en";
+  const other = src === "zh" ? "en" : "zh";
+  const out = await trText(env, text, other);
+  const pair = { zh: "", en: "" };
+  pair[src] = text;
+  pair[other] = out;
+  return pair;
+}
+
+/* ================= 打卡（考勤） =================
+ * 逻辑照搬 company-admin 的打卡：GPS 围栏 + 上班/下班两段 + 迟到早退统计。
+ * 时间一律由前端按本人所在时区给（d / hm），服务端只负责校验与存。
+ */
+let attOk = false;
+async function attSchema(env) {
+  if (attOk) return;
+  const ddl = [
+    `CREATE TABLE IF NOT EXISTS att_cfg (
+       id INTEGER PRIMARY KEY CHECK (id = 1),
+       site_name TEXT NOT NULL DEFAULT '',
+       lat REAL NOT NULL DEFAULT 0, lng REAL NOT NULL DEFAULT 0,
+       radius INTEGER NOT NULL DEFAULT 300,
+       start_t TEXT NOT NULL DEFAULT '08:00', end_t TEXT NOT NULL DEFAULT '17:00',
+       grace INTEGER NOT NULL DEFAULT 15,
+       updated_at TEXT NOT NULL DEFAULT '')`,
+    `CREATE TABLE IF NOT EXISTS attendance (
+       uid TEXT NOT NULL, d TEXT NOT NULL, name TEXT NOT NULL DEFAULT '',
+       in_at TEXT NOT NULL DEFAULT '', in_hm TEXT NOT NULL DEFAULT '',
+       out_at TEXT NOT NULL DEFAULT '', out_hm TEXT NOT NULL DEFAULT '',
+       in_lat REAL NOT NULL DEFAULT 0, in_lng REAL NOT NULL DEFAULT 0, in_dist INTEGER NOT NULL DEFAULT 0,
+       out_lat REAL NOT NULL DEFAULT 0, out_lng REAL NOT NULL DEFAULT 0, out_dist INTEGER NOT NULL DEFAULT 0,
+       acc REAL NOT NULL DEFAULT 0, site TEXT NOT NULL DEFAULT '', note TEXT NOT NULL DEFAULT '',
+       PRIMARY KEY (uid, d))`,
+    "CREATE INDEX IF NOT EXISTS attendance_d ON attendance(d)",
+  ];
+  for (const q of ddl) await env.DB.prepare(q).run();
+  attOk = true;
+}
+
+const ATT_DEF = { site_name: "", lat: 0, lng: 0, radius: 300, start: "08:00", end: "17:00", grace: 15 };
+async function attCfg(env) {
+  const r = await env.DB.prepare("SELECT * FROM att_cfg WHERE id=1").first();
+  if (!r) return { ...ATT_DEF };
+  return { site_name: r.site_name, lat: r.lat, lng: r.lng, radius: r.radius, start: r.start_t, end: r.end_t, grace: r.grace };
+}
+function attMeters(lat1, lng1, lat2, lng2) {
+  const R = 6371000, rad = Math.PI / 180;
+  const dLat = (lat2 - lat1) * rad, dLng = (lng2 - lng1) * rad;
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * rad) * Math.cos(lat2 * rad) * Math.sin(dLng / 2) ** 2;
+  return Math.round(2 * R * Math.asin(Math.min(1, Math.sqrt(a))));
+}
+function attMinutes(t) {
+  const m = /^(\d{1,2}):(\d{2})/.exec(String(t || ""));
+  return m ? +m[1] * 60 + +m[2] : 0;
+}
+const attIsDate = (s) => /^\d{4}-\d{2}-\d{2}$/.test(String(s || ""));
+const attRow = (r) => ({
+  uid: r.uid, d: r.d, name: r.name,
+  inAt: r.in_at, inHm: r.in_hm, outAt: r.out_at, outHm: r.out_hm,
+  inLat: r.in_lat, inLng: r.in_lng, inDist: r.in_dist,
+  outLat: r.out_lat, outLng: r.out_lng, outDist: r.out_dist,
+  acc: r.acc, site: r.site, note: r.note,
+});
+const attPhase = (r) => (!r || !r.in_at ? "in" : (!r.out_at ? "out" : "done"));
+function attStats(rows, cfg) {
+  let days = 0, late = 0, early = 0, miss = 0, mins = 0;
+  for (const r of rows) {
+    if (!r.in_at) continue;
+    days++;
+    if (r.in_hm && attMinutes(r.in_hm) > attMinutes(cfg.start) + (+cfg.grace || 0)) late++;
+    if (!r.out_at) { miss++; continue; }
+    const w = (new Date(r.out_at) - new Date(r.in_at)) / 60000;
+    if (w > 0) mins += w;
+    if (r.out_hm && attMinutes(r.out_hm) < attMinutes(cfg.end)) early++;
+  }
+  return { days, late, early, miss, hours: Math.round(mins / 6) / 10 };
+}
+
+async function attApi(req, env, me, seg, url, body) {
+  if (seg[1] === "cfg") {
+    if (req.method === "GET") return json({ cfg: await attCfg(env) });
+    if (me.role !== "admin") return err("只有管理员能改打卡设置", 403);
+    const b = await body();
+    const c = await attCfg(env);
+    const next = {
+      site_name: b.site_name !== undefined ? String(b.site_name).slice(0, 60) : c.site_name,
+      lat: b.lat !== undefined ? +b.lat : c.lat,
+      lng: b.lng !== undefined ? +b.lng : c.lng,
+      radius: b.radius !== undefined ? Math.round(+b.radius) : c.radius,
+      start: b.start !== undefined ? String(b.start) : c.start,
+      end: b.end !== undefined ? String(b.end) : c.end,
+      grace: b.grace !== undefined ? Math.round(+b.grace) : c.grace,
+    };
+    if (!isFinite(next.lat) || !isFinite(next.lng) || Math.abs(next.lat) > 90 || Math.abs(next.lng) > 180) return err("坐标不对");
+    if (!next.lat && !next.lng) return err("先填办公点坐标（或点「用当前位置」）");
+    if (!(next.radius >= 30 && next.radius <= 20000)) return err("打卡范围 30–20000 米");
+    if (!/^\d{2}:\d{2}$/.test(next.start) || !/^\d{2}:\d{2}$/.test(next.end)) return err("时间格式要 HH:MM");
+    if (!(next.grace >= 0 && next.grace <= 120)) return err("宽限分钟 0–120");
+    await env.DB.prepare(
+      `INSERT INTO att_cfg(id,site_name,lat,lng,radius,start_t,end_t,grace,updated_at) VALUES(1,?,?,?,?,?,?,?,?)
+       ON CONFLICT(id) DO UPDATE SET site_name=excluded.site_name, lat=excluded.lat, lng=excluded.lng,
+         radius=excluded.radius, start_t=excluded.start_t, end_t=excluded.end_t, grace=excluded.grace,
+         updated_at=excluded.updated_at`
+    ).bind(next.site_name, next.lat, next.lng, next.radius, next.start, next.end, next.grace, nowISO()).run();
+    await audit(env, me, "att.cfg", "1", JSON.stringify(next));
+    return json({ ok: true, cfg: next });
+  }
+
+  if (seg[1] === "punch" && req.method === "POST") {
+    const cfg = await attCfg(env);
+    if (!cfg.lat && !cfg.lng) return err("还没设置办公点位置，先让管理员在「打卡设置」里填写", 409);
+    const b = await body();
+    const d = attIsDate(b.d) ? b.d : zDay();
+    const hm = /^\d{2}:\d{2}$/.test(String(b.hm || "")) ? b.hm : "";
+    const lat = +b.lat, lng = +b.lng;
+    if (!isFinite(lat) || !isFinite(lng) || (!lat && !lng)) return err("定位失败：请开 GPS / 允许定位后再打卡");
+    const rec = await env.DB.prepare("SELECT * FROM attendance WHERE uid=? AND d=?").bind(me.login, d).first();
+    const phase = attPhase(rec);
+    if (phase === "done") return err("今天已经打完卡了", 409);
+    if (rec && phase === "out" && rec.in_at && Date.now() - new Date(rec.in_at).getTime() < 60000) {
+      return err("刚打过卡，等 1 分钟再试", 409);
+    }
+    const dist = attMeters(lat, lng, cfg.lat, cfg.lng);
+    if (dist > cfg.radius) return err(`不在公司范围：距离 ${dist} 米，需要在 ${cfg.radius} 米内`, 409);
+    const at = nowISO();
+    const acc = isFinite(+b.acc) ? Math.round(+b.acc) : 0;
+    if (phase === "in") {
+      await env.DB.prepare(
+        `INSERT INTO attendance(uid,d,name,in_at,in_hm,in_lat,in_lng,in_dist,acc,site) VALUES(?,?,?,?,?,?,?,?,?,?)
+         ON CONFLICT(uid,d) DO UPDATE SET in_at=excluded.in_at, in_hm=excluded.in_hm, in_lat=excluded.in_lat,
+           in_lng=excluded.in_lng, in_dist=excluded.in_dist, acc=excluded.acc, site=excluded.site`
+      ).bind(me.login, d, me.name || me.login, at, hm, lat, lng, dist, acc, cfg.site_name).run();
+    } else {
+      await env.DB.prepare(
+        "UPDATE attendance SET out_at=?, out_hm=?, out_lat=?, out_lng=?, out_dist=?, acc=?, site=? WHERE uid=? AND d=?"
+      ).bind(at, hm, lat, lng, dist, acc, cfg.site_name, me.login, d).run();
+    }
+    const row = await env.DB.prepare("SELECT * FROM attendance WHERE uid=? AND d=?").bind(me.login, d).first();
+    await audit(env, me, "att.punch." + phase, d, "dist=" + dist);
+    return json({ ok: true, phase, dist, record: attRow(row), cfg });
+  }
+
+  if (seg[1] === "cfg" || seg[1] === "punch") return err("不支持的打卡操作", 405);
+
+  const ymRaw = String(url.searchParams.get("ym") || "");
+  const ym = /^\d{4}-\d{2}$/.test(ymRaw) ? ymRaw : zMonth();
+  const today = attIsDate(url.searchParams.get("d")) ? url.searchParams.get("d") : zDay();
+  const all = url.searchParams.get("all") === "1" && me.role === "admin";
+  const rows = all
+    ? (await env.DB.prepare("SELECT * FROM attendance WHERE d LIKE ? ORDER BY d DESC, in_at DESC").bind(ym + "-%").all()).results
+    : (await env.DB.prepare("SELECT * FROM attendance WHERE uid=? AND d LIKE ? ORDER BY d DESC").bind(me.login, ym + "-%").all()).results;
+  const cfg = await attCfg(env);
+  const mine = await env.DB.prepare("SELECT * FROM attendance WHERE uid=? AND d=?").bind(me.login, today).first();
+  return json({
+    ok: true, cfg, ym, today, all, scope: all ? "all" : "me",
+    todayRec: mine ? attRow(mine) : null,
+    phase: attPhase(mine),
+    records: rows.map(attRow),
+    stats: attStats(rows, cfg),
+  });
+}
+
+/* ================= 客户 ================= */
+let custOk = false;
+async function custSchema(env) {
+  if (custOk) return;
+  await env.DB.prepare(
+    `CREATE TABLE IF NOT EXISTS customers (
+       id TEXT PRIMARY KEY, name TEXT NOT NULL,
+       contact TEXT NOT NULL DEFAULT '', phone TEXT NOT NULL DEFAULT '', email TEXT NOT NULL DEFAULT '',
+       wechat TEXT NOT NULL DEFAULT '', country TEXT NOT NULL DEFAULT '', addr TEXT NOT NULL DEFAULT '',
+       bank TEXT NOT NULL DEFAULT '', swift TEXT NOT NULL DEFAULT '', acc_no TEXT NOT NULL DEFAULT '',
+       currency TEXT NOT NULL DEFAULT '', note TEXT NOT NULL DEFAULT '',
+       by_name TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL DEFAULT '', updated_at TEXT NOT NULL DEFAULT '')`
+  ).run();
+  await env.DB.prepare("CREATE INDEX IF NOT EXISTS customers_name ON customers(name)").run();
+  custOk = true;
+}
+
+const CUST_FIELDS = ["name", "contact", "phone", "email", "wechat", "country", "addr", "bank", "swift", "accNo", "currency", "note"];
+const custRow = (r) => ({
+  id: r.id, name: r.name, contact: r.contact, phone: r.phone, email: r.email, wechat: r.wechat,
+  country: r.country, addr: r.addr, bank: r.bank, swift: r.swift, accNo: r.acc_no,
+  currency: r.currency, note: r.note, byName: r.by_name, updatedAt: r.updated_at,
+});
+const custClean = (b, base = {}) => {
+  const r = { ...base };
+  for (const k of CUST_FIELDS) {
+    if (b[k] !== undefined) r[k] = String(b[k] == null ? "" : b[k]).slice(0, k === "note" ? 1000 : 160).trim();
+  }
+  return r;
+};
+
+async function custApi(req, env, me, seg, url, body) {
+  const id = seg[1] || "";
+  if (!id && req.method === "GET") {
+    const q = String(url.searchParams.get("q") || "").trim().toLowerCase();
+    const rows = (await env.DB.prepare("SELECT * FROM customers ORDER BY updated_at DESC, name").all()).results;
+    const list = rows.map(custRow).filter((c) => !q ||
+      [c.name, c.contact, c.phone, c.email, c.country].some((v) => String(v || "").toLowerCase().includes(q)));
+    return json({ customers: list, total: rows.length });
+  }
+  if (!id && req.method === "POST") {
+    const b = await body();
+    const c = custClean(b, {});
+    if (!c.name) return err("客户名称必填");
+    const cid = "cu" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+    const at = nowISO();
+    await env.DB.prepare(
+      `INSERT INTO customers(id,name,contact,phone,email,wechat,country,addr,bank,swift,acc_no,currency,note,by_name,created_at,updated_at)
+       VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`
+    ).bind(cid, c.name, c.contact || "", c.phone || "", c.email || "", c.wechat || "", c.country || "", c.addr || "",
+      c.bank || "", c.swift || "", c.accNo || "", c.currency || "", c.note || "", me.name || me.login, at, at).run();
+    await audit(env, me, "customer.create", cid, c.name);
+    return json({ ok: true, id: cid }, 201);
+  }
+  const row = id ? await env.DB.prepare("SELECT * FROM customers WHERE id=?").bind(id).first() : null;
+  if (id && !row) return err("客户不存在", 404);
+  if (id && req.method === "PATCH") {
+    const b = await body();
+    const c = custClean(b, custRow(row));
+    if (!c.name) return err("客户名称必填");
+    await env.DB.prepare(
+      `UPDATE customers SET name=?,contact=?,phone=?,email=?,wechat=?,country=?,addr=?,bank=?,swift=?,acc_no=?,currency=?,note=?,updated_at=? WHERE id=?`
+    ).bind(c.name, c.contact || "", c.phone || "", c.email || "", c.wechat || "", c.country || "", c.addr || "",
+      c.bank || "", c.swift || "", c.accNo || "", c.currency || "", c.note || "", nowISO(), id).run();
+    await audit(env, me, "customer.update", id, c.name);
+    return json({ ok: true, customer: custRow(await env.DB.prepare("SELECT * FROM customers WHERE id=?").bind(id).first()) });
+  }
+  if (id && req.method === "DELETE") {
+    await env.DB.prepare("DELETE FROM customers WHERE id=?").bind(id).run();
+    await audit(env, me, "customer.delete", id, row.name);
+    return json({ ok: true });
+  }
+  return err("不支持的操作", 405);
+}
+
+/* ================= 勘探考察（现场踏勘记录） =================
+ * 一条 = 一次去矿点看现场：哪天、谁去的、看什么、看到什么、照片。
+ * 和「矿区考察记录本」（离线单页）互补：那边是现场随手记，这边是进了台账、能搜能对。
+ */
+let surveyOk = false;
+async function surveySchema(env) {
+  if (surveyOk) return;
+  await env.DB.prepare(
+    `CREATE TABLE IF NOT EXISTS surveys (
+       id TEXT PRIMARY KEY, date TEXT NOT NULL DEFAULT '',
+       site TEXT NOT NULL DEFAULT '', area TEXT NOT NULL DEFAULT '', gps TEXT NOT NULL DEFAULT '',
+       client TEXT NOT NULL DEFAULT '', purpose TEXT NOT NULL DEFAULT '', people TEXT NOT NULL DEFAULT '',
+       result TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'done',
+       photos TEXT NOT NULL DEFAULT '[]', note TEXT NOT NULL DEFAULT '',
+       by_login TEXT NOT NULL DEFAULT '', by_name TEXT NOT NULL DEFAULT '',
+       created_at TEXT NOT NULL DEFAULT '', updated_at TEXT NOT NULL DEFAULT '')`
+  ).run();
+  await env.DB.prepare("CREATE INDEX IF NOT EXISTS surveys_date ON surveys(date)").run();
+  surveyOk = true;
+}
+
+const SURVEY_STATUS = ["plan", "done", "hold"];
+const SURVEY_FIELDS = ["date", "site", "area", "gps", "client", "purpose", "people", "result", "note"];
+const surveyRow = (r) => ({
+  id: r.id, date: r.date, site: r.site, area: r.area, gps: r.gps, client: r.client,
+  purpose: r.purpose, people: r.people, result: r.result,
+  status: SURVEY_STATUS.includes(r.status) ? r.status : "done",
+  photos: (() => { try { const p = JSON.parse(r.photos || "[]"); return Array.isArray(p) ? p.filter((x) => typeof x === "string").slice(0, 12) : []; } catch (e) { return []; } })(),
+  note: r.note, byLogin: r.by_login, byName: r.by_name,
+  createdAt: r.created_at, updatedAt: r.updated_at,
+});
+const surveyClean = (b, base = {}) => {
+  const r = { ...base };
+  for (const k of SURVEY_FIELDS) {
+    if (b[k] !== undefined) r[k] = String(b[k] == null ? "" : b[k]).slice(0, k === "note" || k === "result" || k === "purpose" ? 2000 : 200).trim();
+  }
+  if (b.status !== undefined) r.status = SURVEY_STATUS.includes(b.status) ? b.status : "done";
+  if (Array.isArray(b.photos)) r.photos = b.photos.filter((x) => typeof x === "string" && x.length < 300).slice(0, 12);
+  return r;
+};
+
+async function surveyApi(req, env, me, seg, url, body) {
+  const id = seg[1] || "";
+  const admin = me.role === "admin" || me.role === "manager";
+  if (!id && req.method === "GET") {
+    const q = String(url.searchParams.get("q") || "").trim().toLowerCase();
+    const st = String(url.searchParams.get("status") || "").trim();
+    const rows = (await env.DB.prepare("SELECT * FROM surveys ORDER BY date DESC, created_at DESC LIMIT 500").all()).results;
+    const list = rows.map(surveyRow).filter((s) => {
+      if (st && s.status !== st) return false;
+      return !q || [s.site, s.area, s.client, s.people, s.result, s.purpose, s.note]
+        .some((v) => String(v || "").toLowerCase().includes(q));
+    });
+    return json({ surveys: list, total: rows.length });
+  }
+  if (!id && req.method === "POST") {
+    const b = await body();
+    const s = surveyClean(b, { status: "done", photos: [] });
+    if (!s.site) return err("矿点 / 靶区必填");
+    if (!s.date) s.date = new Date().toISOString().slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(s.date)) return err("日期要 YYYY-MM-DD");
+    const sid = "sv" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+    const at = nowISO();
+    await env.DB.prepare(
+      `INSERT INTO surveys(id,date,site,area,gps,client,purpose,people,result,status,photos,note,by_login,by_name,created_at,updated_at)
+       VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`
+    ).bind(sid, s.date, s.site, s.area || "", s.gps || "", s.client || "", s.purpose || "", s.people || "",
+      s.result || "", s.status || "done", JSON.stringify(s.photos || []), s.note || "", me.login, me.name || me.login, at, at).run();
+    await audit(env, me, "survey.create", sid, s.site);
+    return json({ ok: true, id: sid }, 201);
+  }
+  const row = id ? await env.DB.prepare("SELECT * FROM surveys WHERE id=?").bind(id).first() : null;
+  if (id && !row) return err("考察记录不存在", 404);
+  /* 谁记的谁能改；管理员 / 管理层可以校正别人的现场记录 */
+  const mine = !!row && row.by_login === me.login;
+  if (id && req.method === "PATCH") {
+    if (!mine && !admin) return err("只能改自己记的考察", 403);
+    const b = await body();
+    const s = surveyClean(b, surveyRow(row));
+    if (!s.site) return err("矿点 / 靶区必填");
+    if (!s.date) s.date = surveyRow(row).date;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(s.date)) return err("日期要 YYYY-MM-DD");
+    await env.DB.prepare(
+      `UPDATE surveys SET date=?,site=?,area=?,gps=?,client=?,purpose=?,people=?,result=?,status=?,photos=?,note=?,updated_at=? WHERE id=?`
+    ).bind(s.date, s.site, s.area || "", s.gps || "", s.client || "", s.purpose || "", s.people || "",
+      s.result || "", s.status || "done", JSON.stringify(s.photos || []), s.note || "", nowISO(), id).run();
+    await audit(env, me, "survey.update", id, s.site);
+    return json({ ok: true, survey: surveyRow(await env.DB.prepare("SELECT * FROM surveys WHERE id=?").bind(id).first()) });
+  }
+  if (id && req.method === "DELETE") {
+    if (!mine && !admin) return err("只能删自己记的考察", 403);
+    await env.DB.prepare("DELETE FROM surveys WHERE id=?").bind(id).run();
+    await audit(env, me, "survey.delete", id, row.site);
+    return json({ ok: true });
+  }
+  return err("不支持的操作", 405);
+}
+
+/* ================= 出口（批次跟踪） =================
+ * 阶段照搬 company-admin：applied → moses → analysis → valuation → royalty → permit → exported
+ */
+let expOk = false;
+async function expSchema(env) {
+  if (expOk) return;
+  await env.DB.prepare(
+    `CREATE TABLE IF NOT EXISTS exports (
+       id TEXT PRIMARY KEY, date TEXT NOT NULL DEFAULT '', co TEXT NOT NULL DEFAULT '',
+       mineral TEXT NOT NULL DEFAULT '', kind TEXT NOT NULL DEFAULT 'product',
+       qty REAL NOT NULL DEFAULT 0, unit TEXT NOT NULL DEFAULT 't',
+       importer TEXT NOT NULL DEFAULT '', dest TEXT NOT NULL DEFAULT '',
+       status TEXT NOT NULL DEFAULT 'applied', permit TEXT NOT NULL DEFAULT '',
+       hs TEXT NOT NULL DEFAULT '', elems TEXT NOT NULL DEFAULT '',
+       by_name TEXT NOT NULL DEFAULT '', note TEXT NOT NULL DEFAULT '',
+       stages TEXT NOT NULL DEFAULT '{}', files TEXT NOT NULL DEFAULT '[]',
+       created_at TEXT NOT NULL DEFAULT '', updated_at TEXT NOT NULL DEFAULT '')`
+  ).run();
+  await env.DB.prepare("CREATE INDEX IF NOT EXISTS exports_date ON exports(date)").run();
+  expOk = true;
+}
+
+const EXP_STAGES = ["applied", "moses", "analysis", "valuation", "royalty", "permit", "exported"];
+const EXP_LABEL = {
+  applied: "已申请", moses: "MOSES 申报", analysis: "化验", valuation: "估价",
+  royalty: "ZRA 清关", permit: "出口许可", exported: "已出运",
+};
+const EXP_FIELDS = ["date", "co", "mineral", "kind", "qty", "unit", "importer", "dest", "permit", "hs", "elems", "note"];
+const expParse = (s, d) => { try { const v = JSON.parse(s || ""); return v && typeof v === "object" ? v : d; } catch { return d; } };
+const expRow = (r) => ({
+  id: r.id, date: r.date, co: r.co, mineral: r.mineral, kind: r.kind,
+  qty: r.qty, unit: r.unit, importer: r.importer, dest: r.dest,
+  status: r.status, permit: r.permit, hs: r.hs, elems: r.elems,
+  byName: r.by_name, note: r.note,
+  stages: expParse(r.stages, {}), files: expParse(r.files, []),
+  createdAt: r.created_at, updatedAt: r.updated_at,
+});
+function expBaseClean(b, base) {
+  const r = { ...base };
+  for (const k of EXP_FIELDS) {
+    if (b[k] === undefined) continue;
+    if (k === "qty") r.qty = Math.max(0, +b.qty || 0);
+    else if (k === "kind") r.kind = b.kind === "sample" ? "sample" : "product";
+    else r[k] = String(b[k] == null ? "" : b[k]).slice(0, k === "note" ? 1000 : 120).trim();
+  }
+  if (r.date && !attIsDate(r.date)) throw new Error("日期格式要 YYYY-MM-DD");
+  return r;
+}
+
+async function expApi(req, env, me, seg, url, body) {
+  const id = seg[1] || "";
+  const sub = seg[2] || "";
+
+  if (!id && req.method === "GET") {
+    const q = String(url.searchParams.get("q") || "").trim().toLowerCase();
+    const rows = (await env.DB.prepare("SELECT * FROM exports ORDER BY date DESC, created_at DESC").all()).results;
+    const list = rows.map(expRow).filter((x) => !q ||
+      [x.co, x.mineral, x.importer, x.dest, x.permit, x.note].some((v) => String(v || "").toLowerCase().includes(q)));
+    return json({ exports: list, total: rows.length, stages: EXP_STAGES, labels: EXP_LABEL });
+  }
+  if (!id && req.method === "POST") {
+    const b = await body();
+    let base;
+    try { base = expBaseClean(b, { date: zDay(), co: "", mineral: "", kind: "product", qty: 0, unit: "t", importer: "", dest: "", permit: "", hs: "", elems: "", note: "" }); }
+    catch (e) { return err(e.message); }
+    if (!base.co && !base.mineral) return err("至少填公司或矿种");
+    const xid = "ex" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+    const at = nowISO();
+    const stages = { applied: { at } };
+    await env.DB.prepare(
+      `INSERT INTO exports(id,date,co,mineral,kind,qty,unit,importer,dest,status,permit,hs,elems,by_name,note,stages,files,created_at,updated_at)
+       VALUES(?,?,?,?,?,?,?,?,?,'applied',?,?,?,?,?,?, '[]', ?,?)`
+    ).bind(xid, base.date, base.co, base.mineral || "", base.kind, base.qty, base.unit, base.importer, base.dest,
+      base.permit, base.hs, base.elems, me.name || me.login, base.note, JSON.stringify(stages), at, at).run();
+    await audit(env, me, "export.create", xid, base.co + " " + base.mineral);
+    return json({ ok: true, id: xid }, 201);
+  }
+
+  const row = id ? await env.DB.prepare("SELECT * FROM exports WHERE id=?").bind(id).first() : null;
+  if (id && !row) return err("出口单不存在", 404);
+
+  if (id && !sub && req.method === "GET") return json({ export: expRow(row) });
+
+  if (id && !sub && req.method === "PATCH") {
+    const b = await body();
+    let next;
+    try { next = expBaseClean(b, expRow(row)); }
+    catch (e) { return err(e.message); }
+    await env.DB.prepare(
+      "UPDATE exports SET date=?,co=?,mineral=?,kind=?,qty=?,unit=?,importer=?,dest=?,permit=?,hs=?,elems=?,note=?,updated_at=? WHERE id=?"
+    ).bind(next.date, next.co, next.mineral, next.kind, next.qty, next.unit, next.importer, next.dest,
+      next.permit, next.hs, next.elems, next.note, nowISO(), id).run();
+    await audit(env, me, "export.update", id, next.co);
+    return json({ ok: true, export: expRow(await env.DB.prepare("SELECT * FROM exports WHERE id=?").bind(id).first()) });
+  }
+
+  if (id && !sub && req.method === "DELETE") {
+    const files = expParse(row.files, []);
+    if (env.PHOTOS) for (const f of files) { try { await env.PHOTOS.delete(f.key); } catch {} }
+    await env.DB.prepare("DELETE FROM exports WHERE id=?").bind(id).run();
+    await audit(env, me, "export.delete", id, row.co);
+    return json({ ok: true });
+  }
+
+  if (id && sub === "stage" && req.method === "POST") {
+    const b = await body();
+    const stage = String(b.stage || "");
+    if (!EXP_STAGES.includes(stage)) return err("阶段不认识");
+    const stages = expParse(row.stages, {});
+    const keep = stages[stage] || {};
+    const fields = b.fields && typeof b.fields === "object" ? b.fields : {};
+    const clean = { ...keep, at: nowISO(), by: me.name || me.login };
+    for (const [k, v] of Object.entries(fields)) {
+      if (!/^[a-zA-Z][\w]{0,20}$/.test(k)) continue;
+      clean[k] = String(v == null ? "" : v).slice(0, 300);
+    }
+    stages[stage] = clean;
+    const status = EXP_STAGES[Math.max(EXP_STAGES.indexOf(row.status), EXP_STAGES.indexOf(stage))] || stage;
+    await env.DB.prepare("UPDATE exports SET stages=?, status=?, updated_at=? WHERE id=?")
+      .bind(JSON.stringify(stages), status, nowISO(), id).run();
+    await audit(env, me, "export.stage", id, stage);
+    return json({ ok: true, export: expRow(await env.DB.prepare("SELECT * FROM exports WHERE id=?").bind(id).first()) });
+  }
+
+  if (id && sub === "file" && req.method === "GET") {
+    if (!env.PHOTOS) return err("未配置文件存储", 500);
+    const k = String(url.searchParams.get("k") || "");
+    const f = expParse(row.files, []).find((x) => x.k === k);
+    if (!f) return err("文件不存在", 404);
+    const obj = await env.PHOTOS.get(f.key);
+    if (!obj) return err("文件不存在", 404);
+    return new Response(obj.body, {
+      headers: {
+        "content-type": f.mime || "application/octet-stream",
+        "content-disposition": "inline; filename*=UTF-8''" + encodeURIComponent(f.name || k),
+        "cache-control": "private, max-age=86400",
+      },
+    });
+  }
+
+  if (id && sub === "file" && req.method === "POST") {
+    if (!env.PHOTOS) return err("未配置文件存储", 500);
+    const b = await body();
+    const stage = EXP_STAGES.includes(String(b.stage)) ? String(b.stage) : "moses";
+    const m = /^data:([a-z0-9.+/-]+);base64,([A-Za-z0-9+/=]+)$/i.exec(String(b.data || ""));
+    if (!m) return err("文件格式不对");
+    const mime = m[1].toLowerCase();
+    if (!/^(application\/pdf|image\/(png|jpeg|jpg|webp))$/.test(mime)) return err("只支持 PDF / 图片");
+    const bytes = Uint8Array.from(atob(m[2]), (ch) => ch.charCodeAt(0));
+    if (bytes.length > 25 * 1024 * 1024) return err("文件超过 25MB，请线下提供（U 盘 / 网盘 / 邮件）");
+    const files = expParse(row.files, []);
+    if (files.length >= 60) return err("每单最多 60 份文件");
+    const k = "f" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    const ext = mime === "application/pdf" ? "pdf" : mime.split("/")[1].replace("jpeg", "jpg");
+    const key = "export/" + id + "/" + stage + "/" + k + "." + ext;
+    await env.PHOTOS.put(key, bytes, { httpMetadata: { contentType: mime } });
+    const entry = {
+      k, stage, key, mime, size: bytes.length,
+      name: String(b.name || "").slice(0, 160) || k + "." + ext,
+      at: zDay(), by: me.name || me.login,
+    };
+    files.push(entry);
+    await env.DB.prepare("UPDATE exports SET files=?, updated_at=? WHERE id=?").bind(JSON.stringify(files), nowISO(), id).run();
+    await audit(env, me, "export.file.add", id, entry.name);
+    return json({ ok: true, file: entry, files }, 201);
+  }
+
+  if (id && sub === "file" && req.method === "DELETE") {
+    const k = String(url.searchParams.get("k") || "");
+    const files = expParse(row.files, []);
+    const f = files.find((x) => x.k === k);
+    if (!f) return err("文件不存在", 404);
+    if (env.PHOTOS) { try { await env.PHOTOS.delete(f.key); } catch {} }
+    const left = files.filter((x) => x.k !== k);
+    await env.DB.prepare("UPDATE exports SET files=?, updated_at=? WHERE id=?").bind(JSON.stringify(left), nowISO(), id).run();
+    await audit(env, me, "export.file.del", id, f.name);
+    return json({ ok: true, files: left });
+  }
+
+  return err("不支持的操作", 405);
+}
 
 /* ---------- 模块目录：目录页、导航、权限勾选都从这里来 ---------- */
 const MODULES = [
   /* 日常协同 */
-  { k: "todo", g: "日常协同", t: "待办", d: "派活 · 期限 · 完成情况", i: "✅", soon: true },
-  { k: "punch", g: "日常协同", t: "打卡", d: "每日出勤 · 班组 · 请假", i: "⏱️", soon: true },
+  { k: "todo", g: "日常协同", t: "待办", d: "派活 · 归谁 · 每天汇报", d_en: "Assign · owner · daily report", i: "✅", tab: "todo" },
+  { k: "punch", g: "日常协同", t: "打卡", d: "每日出勤 · GPS 围栏 · 迟到早退", d_en: "Daily attendance · GPS fence · late/early", i: "⏱️", tab: "punch" },
   /* 业务 */
-  { k: "log", g: "业务现场", t: "生产", d: "班次产量 · 油耗 · 停机", i: "🏭", tab: "log" },
-  { k: "board", g: "业务现场", t: "看板", d: "本月产量 · 人天 · 支出", i: "📊", tab: "board" },
-  { k: "xrf", g: "业务现场", t: "生产统计", d: "洗选厂产量 · XRF", i: "🧪", u: "https://mine-sync.frankataix.workers.dev/mine_production.html" },
-  { k: "project", g: "业务现场", t: "项目管理", d: "靶区 · 探槽 · 钻孔 · 进度", i: "🗺️", soon: true },
-  { k: "export", g: "业务现场", t: "出口", d: "批次 · 过磅 · 发运 · 回款", i: "🚢", soon: true },
-  { k: "customer", g: "业务现场", t: "客户", d: "买方档案 · 报价 · 合同", i: "🤝", soon: true },
+  { k: "log", g: "业务现场", t: "生产", d: "每日产量 · 品位 · 照片", d_en: "Daily output · grade · photos", i: "🏭", tab: "log" },
+  { k: "project", g: "业务现场", t: "项目管理", d: "靶区 · 探槽 · 钻孔 · 进度", d_en: "Targets · trenches · drilling · progress", i: "🗺️", soon: true },
+  { k: "survey", g: "业务现场", t: "勘探考察", d: "矿点踏勘 · 坐标 · 见闻 · 照片", d_en: "Site visits · GPS · findings · photos", i: "🔍", tab: "survey" },
+  { k: "export", g: "业务现场", t: "出口", d: "批次 · MOSES · 化验 · 估价 · 清关 · 许可", d_en: "Batches · MOSES · assay · valuation · ZRA · permit", i: "🚢", tab: "export" },
+  { k: "customer", g: "业务现场", t: "客户", d: "买方档案 · 联系 · 收款账户", d_en: "Buyers · contacts · bank details", i: "🤝", tab: "customer" },
   /* 现场 */
-  { k: "sampling", g: "业务现场", t: "矿区考察记录本", d: "离线可用 · 免登录", i: "🧭", u: "https://frankataix-gif.github.io/ecobox-sampling/sampling_helper.html" },
-  { k: "album", g: "业务现场", t: "现场相册", d: "照片视频共享", i: "📸", u: "https://mine-sync.frankataix.workers.dev/field_album.html" },
-  /* 项目资料 */
-  { k: "lic", g: "项目资料", t: "矿山项目介绍", d: "项目 · 地质 · 取样要点", i: "📚", u: "https://frankataix-gif.github.io/ecobox-sampling/licences.html" },
+  { k: "sampling", g: "业务现场", t: "矿区考察记录本", d: "离线可用 · 免登录", d_en: "Works offline · no login", i: "🧭", u: "https://frankataix-gif.github.io/ecobox-sampling/sampling_helper.html" },
   /* 资产与合规 */
-  { k: "permit", g: "资产", t: "矿证", d: "台账 · 到期 · 申请材料", i: "📜", u: "https://mine-sync.frankataix.workers.dev/license_helper.html" },
-  { k: "company", g: "资产", t: "公司", d: "主体 · 证照 · 文档", i: "🏛️", u: "https://ecobox-docs.frankataix.workers.dev/" },
-  { k: "employer", g: "资产", t: "雇主", d: "合同 · 日薪标准 · 社保工伤", i: "🧾", soon: true },
+  { k: "lic", g: "资产", t: "矿山项目介绍", d: "项目 · 地质 · 取样要点", d_en: "Project · geology · sampling tips", i: "📚", u: "https://frankataix-gif.github.io/ecobox-sampling/licences.html" },
+  { k: "permit", g: "资产", t: "矿证", d: "台账 · 到期 · 申请材料", d_en: "Register · expiry · applications", i: "📜", u: "/licence.html" },
+  { k: "company", g: "资产", t: "公司", d: "十几家公司 · 股东 · 董事 · 证照", d_en: "Zambian entities · shareholders · directors", i: "🏢", tab: "company" },
+  { k: "employer", g: "资产", t: "雇主", d: "合同 · 日薪标准 · 社保工伤", d_en: "Contracts · day rates · NSSF", i: "🧾", soon: true },
   /* 财务 */
-  { k: "finance", g: "财务", t: "财务", d: "收支 · 备用金 · 成本汇总", i: "💰", tab: "fin" },
+  { k: "finance", g: "财务", t: "费用记录", d: "收支 · 备用金 · 成本汇总", d_en: "Income & spend · float · costs", i: "💰", tab: "fin" },
+  { k: "bank", g: "财务", t: "银行数字账单", d: "原件数字化 · 核对进账出账 · 逐笔核销", d_en: "Digitized statements · check in/out · tick off lines", i: "🏦", tab: "bank" },
+  { k: "bankdoc", g: "财务", t: "银行原始单据", d: "按月归档 PDF 原件 · 下载 · 数字化", d_en: "Monthly PDF archive · download · digitize", i: "📄", tab: "bankdoc", adminOnly: true },
   /* 系统 */
-  { k: "users", g: "系统", t: "其它设置", d: "账号 · 权限 · 参数", i: "⚙️", tab: "users", adminOnly: true },
-  { k: "mine", g: "系统", t: "设置", d: "账号 · 密码 · 退出登录", i: "👤", tab: "mine", always: true, },
+  { k: "lang", g: "系统", t: "语言", d: "中文 / English", d_en: "Chinese / English", i: "🌐", tab: "lang", always: true },
+  { k: "users", g: "系统", t: "会员设置", d: "会员 · 权限 · 参数", d_en: "Members · permissions · settings", i: "⚙️", tab: "users", adminOnly: true },
+  { k: "finacct", g: "系统", t: "财务账目设置", d: "期初 · 对账基准 · 建删改", d_en: "Opening balances · reconciliation base · add / edit / remove", i: "🧮", tab: "finacct", adminOnly: true },
+  { k: "mine", g: "系统", t: "设置", d: "账号 · 密码 · 退出登录", d_en: "Account · password · sign out", i: "👤", tab: "mine", always: true, },
 ];
 const MODULE_KEYS = MODULES.map((m) => m.k);
-const MOD_ALIAS = { production: "xrf", docs: "company" }; // 旧键 → 新键
+const MOD_ALIAS = { production: "log", xrf: "log", docs: "company" }; // 旧键 → 新键
 const modOf = (k) => MODULES.find((m) => m.k === k);
 
-/* 实际可用模块：管理员全给；其他人按 users.modules，空 = 默认全部（除管理员专属） */
-function modsOf(u) {
+/* 实际可用模块：管理员全给；其他人按 users.modules，空 = 默认全部（除管理员专属）；
+   财务负责人（FIN_OWNER）额外拿到「财务账目设置」，不管他是什么角色 */
+function modsOf(u, env) {
   if (!u) return [];
-  if (u.role === "admin") return MODULE_KEYS.slice();
-  const raw = String(u.modules || "").trim();
-  const own = raw
-    ? raw.split(",").map((s) => s.trim()).map((k) => MOD_ALIAS[k] || k).filter((k) => MODULE_KEYS.includes(k))
-    : null;
-  return MODULE_KEYS.filter((k) => {
-    const m = modOf(k);
-    if (m.always) return true;
-    if (m.adminOnly) return false;
-    return own ? own.includes(k) : true;
-  });
+  const owner = !!(env && env.FIN_OWNER && u.login === env.FIN_OWNER);
+  const list = (() => {
+    if (u.role === "admin") return MODULE_KEYS.slice();
+    const raw = String(u.modules || "").trim();
+    const own = raw
+      ? raw.split(",").map((s) => s.trim()).map((k) => MOD_ALIAS[k] || k).filter((k) => MODULE_KEYS.includes(k))
+      : null;
+    return MODULE_KEYS.filter((k) => {
+      const m = modOf(k);
+      if (m.always) return true;
+      if (m.adminOnly) return false;
+      return own ? own.includes(k) : true;
+    });
+  })();
+  if (owner && !list.includes("finacct")) list.push("finacct");
+  if ((owner || u.role === "finance") && !list.includes("bankdoc")) list.push("bankdoc");
+  return list;
 }
 /* 存库前清洗：去掉管理员专属与未知键 */
 function cleanModules(list) {
@@ -170,8 +793,40 @@ async function ensureSchema(env) {
   } catch {
     try { await env.DB.prepare("ALTER TABLE users ADD COLUMN modules TEXT NOT NULL DEFAULT ''").run(); } catch {}
   }
+  try {
+    await env.DB.prepare("SELECT deleted FROM users LIMIT 1").first();
+  } catch {
+    try { await env.DB.prepare("ALTER TABLE users ADD COLUMN deleted INTEGER NOT NULL DEFAULT 0").run(); } catch {}
+  }
+  try {
+    await env.DB.prepare("SELECT lang FROM users LIMIT 1").first();
+  } catch {
+    try { await env.DB.prepare("ALTER TABLE users ADD COLUMN lang TEXT NOT NULL DEFAULT 'zh'").run(); } catch {}
+  }
+  try {
+    await env.DB.prepare("SELECT shortcuts FROM users LIMIT 1").first();
+  } catch {
+    try { await env.DB.prepare("ALTER TABLE users ADD COLUMN shortcuts TEXT NOT NULL DEFAULT ''").run(); } catch {}
+  }
+  for (const sql of [
+    "ALTER TABLE logs ADD COLUMN note_en TEXT NOT NULL DEFAULT ''",
+    "ALTER TABLE logs ADD COLUMN note_zh TEXT NOT NULL DEFAULT ''",
+    "ALTER TABLE logs ADD COLUMN product TEXT NOT NULL DEFAULT ''",
+    "ALTER TABLE logs ADD COLUMN qty REAL NOT NULL DEFAULT 0",
+    "ALTER TABLE logs ADD COLUMN unit TEXT NOT NULL DEFAULT 'kg'",
+    "ALTER TABLE logs ADD COLUMN ta REAL NOT NULL DEFAULT 0",
+    "ALTER TABLE logs ADD COLUMN nb REAL NOT NULL DEFAULT 0",
+    "ALTER TABLE logs ADD COLUMN photos TEXT NOT NULL DEFAULT ''",
+  ]) { try { await env.DB.prepare(sql).run(); } catch {} }
   await finSchema(env);
   await feedSchema(env);
+  await todoSchema(env);
+  await coSchema(env);
+  await attSchema(env);
+  await custSchema(env);
+  await surveySchema(env);
+  await expSchema(env);
+  await loginGuardSchema(env);
   schemaOk = true;
 }
 
@@ -186,6 +841,7 @@ async function finSchema(env) {
        ft TEXT NOT NULL DEFAULT 'life', ch TEXT NOT NULL DEFAULT 'cash',
        amount REAL NOT NULL DEFAULT 0, note TEXT NOT NULL DEFAULT '',
        photos TEXT NOT NULL DEFAULT '', to_uid TEXT NOT NULL DEFAULT '',
+       to_ch TEXT NOT NULL DEFAULT '', inv INTEGER NOT NULL DEFAULT 0,
        created_by INTEGER, created_at TEXT NOT NULL, legacy_id TEXT)`,
     `CREATE INDEX IF NOT EXISTS fin_entries_date ON fin_entries(date)`,
     `CREATE INDEX IF NOT EXISTS fin_entries_uid ON fin_entries(uid)`,
@@ -193,10 +849,99 @@ async function finSchema(env) {
        uid TEXT PRIMARY KEY, name TEXT NOT NULL DEFAULT '', bank TEXT NOT NULL DEFAULT '',
        card_no TEXT NOT NULL DEFAULT '', cash REAL NOT NULL DEFAULT 0,
        card REAL NOT NULL DEFAULT 0, since TEXT NOT NULL DEFAULT '',
-       updated_at TEXT NOT NULL DEFAULT '')`,
+       banks TEXT NOT NULL DEFAULT '[]', updated_at TEXT NOT NULL DEFAULT '')`,
     `CREATE TABLE IF NOT EXISTS fin_cfg (k TEXT PRIMARY KEY, v TEXT NOT NULL)`,
+    `CREATE TABLE IF NOT EXISTS fin_bank_stmt (
+       id TEXT PRIMARY KEY, uid TEXT NOT NULL DEFAULT '__company',
+       bank TEXT NOT NULL DEFAULT '', acct_no TEXT NOT NULL DEFAULT '', ccy TEXT NOT NULL DEFAULT 'ZMW',
+       pf TEXT NOT NULL DEFAULT '', pt TEXT NOT NULL DEFAULT '',
+       open_bal REAL NOT NULL DEFAULT 0, close_bal REAL NOT NULL DEFAULT 0,
+       total_in REAL NOT NULL DEFAULT 0, total_out REAL NOT NULL DEFAULT 0,
+       file_key TEXT NOT NULL DEFAULT '', file_name TEXT NOT NULL DEFAULT '',
+       pages INTEGER NOT NULL DEFAULT 0, txn_n INTEGER NOT NULL DEFAULT 0,
+       status TEXT NOT NULL DEFAULT 'open', note TEXT NOT NULL DEFAULT '',
+       parse_by TEXT NOT NULL DEFAULT '', created_by TEXT NOT NULL DEFAULT '',
+       created_at TEXT NOT NULL DEFAULT '', checked_by TEXT NOT NULL DEFAULT '',
+       checked_at TEXT NOT NULL DEFAULT '', old INTEGER NOT NULL DEFAULT 0,
+       deleted INTEGER NOT NULL DEFAULT 0)`,
+    `CREATE INDEX IF NOT EXISTS fin_bank_stmt_uid ON fin_bank_stmt(uid)`,
+    `CREATE TABLE IF NOT EXISTS fin_bank_tx (
+       id TEXT PRIMARY KEY, stmt_id TEXT NOT NULL, d TEXT NOT NULL DEFAULT '',
+       descr TEXT NOT NULL DEFAULT '', ref TEXT NOT NULL DEFAULT '',
+       debit REAL NOT NULL DEFAULT 0, credit REAL NOT NULL DEFAULT 0, bal REAL NOT NULL DEFAULT 0,
+       cat TEXT NOT NULL DEFAULT '', entry_id TEXT NOT NULL DEFAULT '',
+       state TEXT NOT NULL DEFAULT 'new', note TEXT NOT NULL DEFAULT '',
+       ord INTEGER NOT NULL DEFAULT 0)`,
+    `CREATE INDEX IF NOT EXISTS fin_bank_tx_stmt ON fin_bank_tx(stmt_id)`,
+    /* 银行原始单据：银行给的 PDF 原件按月归档，是「底片」；fin_bank_stmt 是冲出来的数字。
+       一份原件可以数字化成多张账单（同一份 PDF 里有几个账号），所以指针放在账单侧 doc_id。 */
+    `CREATE TABLE IF NOT EXISTS fin_bank_doc (
+       id TEXT PRIMARY KEY, uid TEXT NOT NULL DEFAULT '__company',
+       bank TEXT NOT NULL DEFAULT '', acct_no TEXT NOT NULL DEFAULT '', ccy TEXT NOT NULL DEFAULT 'ZMW',
+       period TEXT NOT NULL DEFAULT '', pf TEXT NOT NULL DEFAULT '', pt TEXT NOT NULL DEFAULT '',
+       file_key TEXT NOT NULL DEFAULT '', file_name TEXT NOT NULL DEFAULT '',
+       mime TEXT NOT NULL DEFAULT '', size INTEGER NOT NULL DEFAULT 0, pages INTEGER NOT NULL DEFAULT 0,
+       hash TEXT NOT NULL DEFAULT '', note TEXT NOT NULL DEFAULT '', created_by TEXT NOT NULL DEFAULT '',
+       uploaded_at TEXT NOT NULL DEFAULT '', replaced_by TEXT NOT NULL DEFAULT '',
+       old INTEGER NOT NULL DEFAULT 0, deleted INTEGER NOT NULL DEFAULT 0)`,
+    `CREATE INDEX IF NOT EXISTS fin_bank_doc_uid ON fin_bank_doc(uid, period)`,
+    `CREATE INDEX IF NOT EXISTS fin_bank_doc_hash ON fin_bank_doc(hash)`,
   ];
   for (const q of ddl) await env.DB.prepare(q).run();
+  /* 费用记录分两本账：现金（人录，唯一来源是人）/ 银行（账单为准）。
+     acct 是口径；card_id 只在银行账上用；state 走 已录→已对上→已确认→已核销。 */
+  for (const q of [
+    "ALTER TABLE fin_entries ADD COLUMN acct TEXT NOT NULL DEFAULT ''",
+    "ALTER TABLE fin_entries ADD COLUMN card_id TEXT NOT NULL DEFAULT ''",
+    "ALTER TABLE fin_entries ADD COLUMN state TEXT NOT NULL DEFAULT 'recorded'",
+    "ALTER TABLE fin_entries ADD COLUMN payee TEXT NOT NULL DEFAULT ''",
+    "ALTER TABLE fin_entries ADD COLUMN ref TEXT NOT NULL DEFAULT ''",
+    "ALTER TABLE fin_entries ADD COLUMN stmt_tx_id TEXT NOT NULL DEFAULT ''",
+    "ALTER TABLE fin_entries ADD COLUMN src TEXT NOT NULL DEFAULT 'manual'",
+    "ALTER TABLE fin_entries ADD COLUMN confirmed_by TEXT NOT NULL DEFAULT ''",
+    "ALTER TABLE fin_entries ADD COLUMN confirmed_at TEXT NOT NULL DEFAULT ''",
+    "ALTER TABLE fin_entries ADD COLUMN reconciled_by TEXT NOT NULL DEFAULT ''",
+    "ALTER TABLE fin_entries ADD COLUMN reconciled_at TEXT NOT NULL DEFAULT ''",
+  ]) { try { await env.DB.prepare(q).run(); } catch {} }
+  /* 老记录按渠道补口径，之后新记录写入时自己带 */
+  try { await env.DB.prepare("UPDATE fin_entries SET acct=CASE WHEN ch='card' THEN 'bank' ELSE 'cash' END WHERE acct=''").run(); } catch {}
+  try { await env.DB.prepare("CREATE INDEX IF NOT EXISTS fin_entries_card ON fin_entries(card_id,date)").run(); } catch {}
+  try { await env.DB.prepare("ALTER TABLE fin_entries ADD COLUMN to_ch TEXT NOT NULL DEFAULT ''").run(); } catch {}
+  try { await env.DB.prepare("ALTER TABLE fin_entries ADD COLUMN note_en TEXT NOT NULL DEFAULT ''").run(); } catch {}
+  try { await env.DB.prepare("ALTER TABLE fin_entries ADD COLUMN note_zh TEXT NOT NULL DEFAULT ''").run(); } catch {}
+  try {
+    await env.DB.prepare("ALTER TABLE fin_entries ADD COLUMN inv INTEGER NOT NULL DEFAULT 0").run();
+    // 老记录：已经带单据照片的支出/收入，视为有发票
+    await env.DB.prepare("UPDATE fin_entries SET inv=1 WHERE kind IN ('out','in') AND photos NOT IN ('','[]')").run();
+  } catch {}
+  try { await env.DB.prepare("ALTER TABLE fin_accounts ADD COLUMN banks TEXT NOT NULL DEFAULT '[]'").run(); } catch {}
+  /* 银行卡统一口径：账单 / 原件只存 card_id，银行、账号、币种都从卡上取 */
+  try { await env.DB.prepare("ALTER TABLE fin_bank_stmt ADD COLUMN card_id TEXT NOT NULL DEFAULT ''").run(); } catch {}
+  try { await env.DB.prepare("ALTER TABLE fin_bank_doc ADD COLUMN card_id TEXT NOT NULL DEFAULT ''").run(); } catch {}
+  /* 原件也要「几月到几月」：只记了月份的按整月补齐，之后上传都按实际起止存 */
+  try { await env.DB.prepare("ALTER TABLE fin_bank_doc ADD COLUMN pf TEXT NOT NULL DEFAULT ''").run(); } catch {}
+  try { await env.DB.prepare("ALTER TABLE fin_bank_doc ADD COLUMN pt TEXT NOT NULL DEFAULT ''").run(); } catch {}
+  try {
+    await env.DB.prepare("UPDATE fin_bank_doc SET pf=period||'-01', pt=date(period||'-01','+1 month','-1 day') WHERE pf='' AND period<>''").run();
+  } catch {}
+  try { await finBankCardFix(env); } catch (e) {}
+  /* 老水单身上挂着的原件，搬进「银行原始单据」档案：同 key 不复制文件，账单回指 doc_id */
+  try {
+    await env.DB.prepare("ALTER TABLE fin_bank_stmt ADD COLUMN doc_id TEXT NOT NULL DEFAULT ''").run();
+    const legacy = (await env.DB.prepare(
+      "SELECT id,uid,bank,acct_no,ccy,pf,pt,file_key,file_name,pages,created_by,created_at,doc_id FROM fin_bank_stmt WHERE file_key<>'' AND doc_id=''"
+    ).all()).results || [];
+    for (const s of legacy) {
+      const did = "d" + String(s.id).slice(-12);
+      const period = String(s.pf || s.pt || "").slice(0, 7);
+      await env.DB.prepare(
+        `INSERT OR IGNORE INTO fin_bank_doc(id,uid,bank,acct_no,ccy,period,file_key,file_name,mime,size,pages,hash,created_by,uploaded_at)
+         VALUES(?,?,?,?,?,?,?,?,'application/pdf',0,?,'',?,?)`
+      ).bind(did, s.uid || "__company", s.bank || "", s.acct_no || "", s.ccy || "ZMW", period,
+        s.file_key, s.file_name || "", Number(s.pages) || 0, s.created_by || "", s.created_at || nowISO()).run();
+      await env.DB.prepare("UPDATE fin_bank_stmt SET doc_id=? WHERE id=?").bind(did, s.id).run();
+    }
+  } catch (e) {}
   finOk = true;
 }
 
@@ -227,23 +972,74 @@ async function audit(env, user, action, target = "", detail = "") {
     .bind(nowISO(), user ? user.id : null, action, target, detail).run();
 }
 
+/* ---------- 登录限速：同一账号 + 同一 IP，10 分钟内错 5 次锁 10 分钟 ---------- */
+let loginGuardOk = false;
+async function loginGuardSchema(env) {
+  if (loginGuardOk) return;
+  await env.DB.prepare(
+    `CREATE TABLE IF NOT EXISTS login_fail (
+       id INTEGER PRIMARY KEY AUTOINCREMENT, k TEXT NOT NULL, at TEXT NOT NULL)`
+  ).run();
+  await env.DB.prepare("CREATE INDEX IF NOT EXISTS login_fail_k_at ON login_fail(k, at)").run();
+  loginGuardOk = true;
+}
+
+const loginIp = (req) => (req.headers.get("cf-connecting-ip") || "").slice(0, 45);
+const loginKey = (login, req) => String(login).toLowerCase() + "|" + loginIp(req);
+
+/* 还要等多少秒才能再试；0 = 没锁 */
+async function loginWait(env, key) {
+  const since = new Date(Date.now() - LOGIN_WINDOW_MIN * 60000).toISOString();
+  const r = await env.DB.prepare("SELECT COUNT(*) c, MAX(at) last FROM login_fail WHERE k=? AND at>?")
+    .bind(key, since).first();
+  if (!r || r.c < LOGIN_MAX_FAIL) return 0;
+  const left = Date.parse(r.last) + LOGIN_WINDOW_MIN * 60000 - Date.now();
+  return left > 0 ? Math.ceil(left / 1000) : 0;
+}
+
+async function loginFailAdd(env, key) {
+  const now = nowISO();
+  await env.DB.prepare("INSERT INTO login_fail(k,at) VALUES(?,?)").bind(key, now).run();
+  // 顺手清掉一天前的记录，表不会无限长
+  await env.DB.prepare("DELETE FROM login_fail WHERE at<?").bind(new Date(Date.now() - 864e5).toISOString()).run();
+}
+
 /* ---------- 校验 ---------- */
 const LOGIN_RE = /^[^\s]{2,60}$/;                 // 账号：邮箱 / 手机号 / 姓名，只要非空、无空格
 const loginOf = (b) => String(b.login || b.name || "").trim().toLowerCase(); // 不填账号就用姓名
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
 const num = (v, d = 0) => (v === "" || v == null || isNaN(+v) ? d : Math.max(0, +v));
 
+const PROD_UNITS = ["kg", "t", "bag", "truck"];
+const photoKeys = (v) => {
+  const a = Array.isArray(v) ? v : (() => { try { const p = JSON.parse(String(v || "")); return Array.isArray(p) ? p : []; } catch { return []; } })();
+  return a.filter((x) => typeof x === "string" && x).slice(0, 6).map((x) => x.slice(0, 200));
+};
+
 function logBody(b) {
   const day = String(b.day || "").trim();
   if (!DAY_RE.test(day)) return { e: "日期要 YYYY-MM-DD" };
+  const unit = PROD_UNITS.includes(String(b.unit || "")) ? String(b.unit) : "kg";
+  const qty = num(b.qty);
+  /* 产量按 kg/t 折算进 ore_t，汇总口径不用改；袋、车是现场估数，不折算。
+     老记录没有 qty，仍按原来的 ore_t 走，改备注时不会把它清零 */
+  const oreT = qty > 0
+    ? (unit === "t" ? qty : unit === "kg" ? +(qty / 1000).toFixed(3) : num(b.ore_t))
+    : num(b.ore_t);
   const out = {
     day,
     site: String(b.site || "").trim().slice(0, 60),
     shift: String(b.shift || "白班").trim().slice(0, 10),
     crew: String(b.crew || "").trim().slice(0, 60),
     headcount: Math.round(num(b.headcount)),
-    ore_t: num(b.ore_t),
+    ore_t: oreT,
     waste_t: num(b.waste_t),
+    product: String(b.product || "").trim().slice(0, 60),
+    qty,
+    unit,
+    ta: num(b.ta),
+    nb: num(b.nb),
+    photos: JSON.stringify(photoKeys(b.photos)),
     grade: String(b.grade || "").trim().slice(0, 80),
     cost_usd: num(b.cost_usd),
     note: String(b.note || "").trim().slice(0, 1000),
@@ -252,6 +1048,276 @@ function logBody(b) {
   return { v: out };
 }
 const canEdit = (user, row) => user.role === "admin" || user.role === "manager" || row.user_id === user.id;
+
+
+/* ---------- 公司资料库（赞比亚实体：PACRA · 股东 · 董事） ---------- */
+let coOk = false;
+async function coSchema(env) {
+  if (coOk) return;
+  await env.DB.prepare(
+    `CREATE TABLE IF NOT EXISTS companies (
+       id TEXT PRIMARY KEY,
+       name TEXT NOT NULL,
+       name_en TEXT NOT NULL DEFAULT '',
+       kind TEXT NOT NULL DEFAULT 'company',
+       reg_no TEXT NOT NULL DEFAULT '',
+       reg_date TEXT NOT NULL DEFAULT '',
+       tpin TEXT NOT NULL DEFAULT '',
+       address TEXT NOT NULL DEFAULT '',
+       phone TEXT NOT NULL DEFAULT '',
+       email TEXT NOT NULL DEFAULT '',
+       share_capital REAL NOT NULL DEFAULT 0,
+       currency TEXT NOT NULL DEFAULT 'ZMW',
+       shareholders TEXT NOT NULL DEFAULT '[]',
+       directors TEXT NOT NULL DEFAULT '[]',
+       notes TEXT NOT NULL DEFAULT '',
+       tags TEXT NOT NULL DEFAULT '',
+       docs TEXT NOT NULL DEFAULT '[]',
+       created_at TEXT NOT NULL DEFAULT '',
+       updated_at TEXT NOT NULL DEFAULT '',
+       created_by TEXT NOT NULL DEFAULT '',
+       updated_by TEXT NOT NULL DEFAULT ''
+     )`
+  ).run();
+  await env.DB.prepare("CREATE INDEX IF NOT EXISTS companies_name ON companies(name)").run();
+  /* 老库补 docs 列（CREATE TABLE IF NOT EXISTS 不会加列） */
+  try { await env.DB.prepare("ALTER TABLE companies ADD COLUMN docs TEXT NOT NULL DEFAULT '[]'").run(); } catch (e) {}
+  coOk = true;
+}
+
+const coNewId = () => "co" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const coParse = (v, d) => { try { const o = JSON.parse(v || ""); return o == null ? d : o; } catch (e) { return d; } };
+const coStr = (v, n = 200) => String(v == null ? "" : v).replace(/\s+/g, " ").trim().slice(0, n);
+const coZm = (nat) => /zambia|赞/i.test(String(nat || ""));
+const coMoney = (v) => Math.max(0, Number(v) || 0);
+
+/* 股东：比例按注册资本（或出资合计）折算，赞方合计另算 */
+function coHolders(list, cap) {
+  const rows = (Array.isArray(list) ? list.slice(0, 30) : []).map((p) => ({
+    name: coStr(p && p.name, 80),
+    nationality: coStr(p && (p.nationality || p.nat), 40),
+    id_no: coStr(p && (p.id_no || p.idNo), 60),
+    amount: coMoney(p && p.amount),
+  })).filter((p) => p.name);
+  const sum = rows.reduce((s, p) => s + p.amount, 0);
+  const total = Math.max(coMoney(cap), sum);
+  return rows.map((p) => ({ ...p, pct: total > 0 ? +(p.amount * 100 / total).toFixed(1) : 0 }));
+}
+
+function coDirectors(list) {
+  return (Array.isArray(list) ? list.slice(0, 30) : []).map((p) => ({
+    name: coStr(p && p.name, 80),
+    nationality: coStr(p && (p.nationality || p.nat), 40),
+    id_no: coStr(p && (p.id_no || p.idNo), 60),
+    role: coStr(p && p.role, 40),
+  })).filter((p) => p.name);
+}
+
+/* 资料条目：R2 对象 key + 展示名，最多 40 份 */
+function coDocs(list) {
+  return (Array.isArray(list) ? list.slice(0, 40) : []).map((d) => ({
+    k: coStr(d && (d.k || d.id), 40),
+    label: coStr(d && d.label, 40),
+    name: coStr(d && (d.name || d.fileName), 160),
+    key: coStr(d && d.key, 200),
+    mime: coStr(d && d.mime, 60),
+    size: coMoney(d && d.size),
+    at: coStr(d && d.at, 20),
+  })).filter((d) => d.k && d.key);
+}
+
+/* 入库前把 body 合到现有行上（PATCH 只改传上来的字段） */
+function coApply(row, b) {
+  const r = { ...row };
+  for (const [k, n] of [["name", 120], ["name_en", 160], ["kind", 20], ["reg_no", 60], ["reg_date", 20],
+    ["tpin", 40], ["address", 300], ["phone", 60], ["email", 120], ["notes", 2000], ["tags", 200], ["currency", 8]]) {
+    if (b[k] !== undefined) r[k] = coStr(b[k], n);
+  }
+  if (b.kind !== undefined && !["company", "person"].includes(r.kind)) r.kind = "company";
+  if (b.share_capital !== undefined) r.share_capital = coMoney(b.share_capital);
+  if (b.shareholders !== undefined) r.shareholders = JSON.stringify(coHolders(b.shareholders, r.share_capital));
+  else if (b.share_capital !== undefined) r.shareholders = JSON.stringify(coHolders(coParse(r.shareholders, []), r.share_capital));
+  if (b.directors !== undefined) r.directors = JSON.stringify(coDirectors(b.directors));
+  if (b.docs !== undefined) r.docs = JSON.stringify(coDocs(b.docs));
+  return r;
+}
+
+const coOut = (r) => {
+  const sh = coParse(r.shareholders, []);
+  return {
+    ...r,
+    shareholders: sh,
+    directors: coParse(r.directors, []),
+    docs: coParse(r.docs, []),
+    zm_pct: +sh.filter((s) => coZm(s.nationality)).reduce((s, x) => s + (Number(x.pct) || 0), 0).toFixed(1),
+  };
+};
+
+async function coSave(env, me, id, b) {
+  const now = nowISO();
+  if (!id) {
+    const base = {
+      id: coNewId(), name: "", name_en: "", kind: "company", reg_no: "", reg_date: "", tpin: "",
+      address: "", phone: "", email: "", share_capital: 0, currency: "ZMW",
+      shareholders: "[]", directors: "[]", notes: "", tags: "", docs: "[]",
+      created_at: now, updated_at: now, created_by: me.login, updated_by: me.login,
+    };
+    const row = coApply(base, b);
+    if (!row.name) return { e: "公司名必填", s: 400 };
+    await env.DB.prepare(
+      `INSERT INTO companies(id,name,name_en,kind,reg_no,reg_date,tpin,address,phone,email,share_capital,currency,shareholders,directors,notes,tags,docs,created_at,updated_at,created_by,updated_by)
+       VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`
+    ).bind(row.id, row.name, row.name_en, row.kind, row.reg_no, row.reg_date, row.tpin, row.address, row.phone,
+      row.email, row.share_capital, row.currency, row.shareholders, row.directors, row.notes, row.tags, row.docs,
+      row.created_at, row.updated_at, row.created_by, row.updated_by).run();
+    return { id: row.id };
+  }
+  const cur = await env.DB.prepare("SELECT * FROM companies WHERE id=?").bind(id).first();
+  if (!cur) return { e: "公司不存在", s: 404 };
+  const row = coApply(cur, b);
+  if (!row.name) return { e: "公司名必填", s: 400 };
+  await env.DB.prepare(
+    `UPDATE companies SET name=?,name_en=?,kind=?,reg_no=?,reg_date=?,tpin=?,address=?,phone=?,email=?,share_capital=?,currency=?,shareholders=?,directors=?,notes=?,tags=?,docs=?,updated_at=?,updated_by=? WHERE id=?`
+  ).bind(row.name, row.name_en, row.kind, row.reg_no, row.reg_date, row.tpin, row.address, row.phone, row.email,
+    row.share_capital, row.currency, row.shareholders, row.directors, row.notes, row.tags, row.docs, nowISO(), me.login, id).run();
+  return { id };
+}
+
+async function coApi(req, env, me, seg, url, body) {
+  await coSchema(env);
+  if (!modsOf(me).includes("company")) return err("没有公司资料的权限", 403);
+  const id = seg[1] || "";
+  const canWrite = me.role === "admin" || me.role === "manager";
+
+  if (!id && req.method === "GET") {
+    const q = String(url.searchParams.get("q") || "").trim();
+    if (q) {
+      const like = "%" + q + "%";
+      const r = await env.DB.prepare(
+        "SELECT * FROM companies WHERE name LIKE ? OR name_en LIKE ? OR reg_no LIKE ? OR tags LIKE ? OR address LIKE ? OR shareholders LIKE ? OR directors LIKE ? ORDER BY name LIMIT 300"
+      ).bind(like, like, like, like, like, like, like).all();
+      return json({ companies: r.results.map(coOut) });
+    }
+    const r = await env.DB.prepare("SELECT * FROM companies ORDER BY name LIMIT 300").all();
+    return json({ companies: r.results.map(coOut) });
+  }
+
+  if (id === "bulk" && req.method === "POST") {
+    if (!canWrite) return err("只有管理员和负责人能导入", 403);
+    const b = await body();
+    const list = Array.isArray(b.companies) ? b.companies.slice(0, 60) : [];
+    if (!list.length) return err("导入列表是空的");
+    let added = 0;
+    for (const item of list) {
+      const r = await coSave(env, me, "", item || {});
+      if (r.id) added++;
+    }
+    await audit(env, me, "company.bulk", String(added), "");
+    return json({ ok: true, added }, 201);
+  }
+
+  /* 资料：文件存 R2（company/<id>/<docKey>.<ext>），行里只留元数据 */
+  const sub = seg[2] || "";
+  if (id && sub === "doc" && seg[3] && req.method === "GET") {
+    const row = await env.DB.prepare("SELECT docs FROM companies WHERE id=?").bind(id).first();
+    if (!row) return err("公司不存在", 404);
+    const d = coParse(row.docs, []).find((x) => x.k === seg[3]);
+    if (!d) return err("资料不存在", 404);
+    if (!env.PHOTOS) return err("未配置文件存储", 500);
+    const obj = await env.PHOTOS.get(d.key);
+    if (!obj) return err("文件不存在", 404);
+    return new Response(obj.body, {
+      headers: {
+        "content-type": d.mime || (obj.httpMetadata && obj.httpMetadata.contentType) || "application/octet-stream",
+        "content-disposition": "inline; filename*=UTF-8''" + encodeURIComponent(d.name || d.k),
+        "cache-control": "private, max-age=86400",
+      },
+    });
+  }
+
+  if (id && sub === "doc" && req.method === "POST") {
+    if (!canWrite) return err("只有管理员和负责人能传资料", 403);
+    if (!env.PHOTOS) return err("未配置文件存储", 500);
+    const b = await body();
+    const m = /^data:([a-z0-9.+/-]+);base64,([A-Za-z0-9+/=]+)$/i.exec(String(b.data || ""));
+    if (!m) return err("文件格式不对");
+    const mime = m[1].toLowerCase();
+    if (!/^(application\/pdf|image\/(png|jpeg|jpg|webp))$/.test(mime)) return err("只支持 PDF / 图片");
+    const bytes = Uint8Array.from(atob(m[2]), (ch) => ch.charCodeAt(0));
+    if (bytes.length > 25 * 1024 * 1024) return err("文件超过 25MB，请线下提供（U 盘 / 网盘 / 邮件）");
+    const row = await env.DB.prepare("SELECT * FROM companies WHERE id=?").bind(id).first();
+    if (!row) return err("公司不存在", 404);
+    const docs = coParse(row.docs, []);
+    if (docs.length >= 40) return err("每家最多 40 份资料");
+    const k = "d" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    const ext = mime === "application/pdf" ? "pdf" : mime.split("/")[1].replace("jpeg", "jpg");
+    const key = "company/" + id + "/" + k + "." + ext;
+    await env.PHOTOS.put(key, bytes, { httpMetadata: { contentType: mime } });
+    const entry = {
+      k, label: coStr(b.label, 40), name: coStr(b.name, 160) || k + "." + ext,
+      key, mime, size: bytes.length, at: zDay(),
+    };
+    docs.push(entry);
+    await env.DB.prepare("UPDATE companies SET docs=?, updated_at=?, updated_by=? WHERE id=?")
+      .bind(JSON.stringify(docs), nowISO(), me.login, id).run();
+    await audit(env, me, "company.doc.add", id, entry.name);
+    return json({ doc: entry, docs }, 201);
+  }
+
+  if (id && sub === "doc" && req.method === "DELETE") {
+    if (!canWrite) return err("只有管理员和负责人能删资料", 403);
+    const k = String(url.searchParams.get("k") || "");
+    const row = await env.DB.prepare("SELECT * FROM companies WHERE id=?").bind(id).first();
+    if (!row) return err("公司不存在", 404);
+    const docs = coParse(row.docs, []);
+    const hit = docs.find((x) => x.k === k);
+    if (!hit) return err("资料不存在", 404);
+    const rest = docs.filter((x) => x.k !== k);
+    await env.DB.prepare("UPDATE companies SET docs=?, updated_at=?, updated_by=? WHERE id=?")
+      .bind(JSON.stringify(rest), nowISO(), me.login, id).run();
+    try { if (env.PHOTOS) await env.PHOTOS.delete(hit.key); } catch (e) {}
+    await audit(env, me, "company.doc.del", id, hit.name);
+    return json({ ok: true, docs: rest });
+  }
+
+  if (!id && req.method === "POST") {
+    if (!canWrite) return err("只有管理员和负责人能建公司", 403);
+    const r = await coSave(env, me, "", await body());
+    if (r.e) return err(r.e, r.s || 400);
+    const row = await env.DB.prepare("SELECT * FROM companies WHERE id=?").bind(r.id).first();
+    await audit(env, me, "company.create", r.id, row.name);
+    return json({ company: coOut(row) }, 201);
+  }
+
+  if (id && req.method === "GET") {
+    const row = await env.DB.prepare("SELECT * FROM companies WHERE id=?").bind(id).first();
+    if (!row) return err("公司不存在", 404);
+    return json({ company: coOut(row) });
+  }
+
+  if (id && req.method === "PATCH") {
+    if (!canWrite) return err("只有管理员和负责人能改公司", 403);
+    const r = await coSave(env, me, id, await body());
+    if (r.e) return err(r.e, r.s || 400);
+    const row = await env.DB.prepare("SELECT * FROM companies WHERE id=?").bind(id).first();
+    await audit(env, me, "company.update", id, row.name);
+    return json({ company: coOut(row) });
+  }
+
+  if (id && req.method === "DELETE") {
+    if (me.role !== "admin") return err("只有管理员能删公司", 403);
+    const row = await env.DB.prepare("SELECT name FROM companies WHERE id=?").bind(id).first();
+    if (!row) return err("公司不存在", 404);
+    const full = await env.DB.prepare("SELECT docs FROM companies WHERE id=?").bind(id).first();
+    await env.DB.prepare("DELETE FROM companies WHERE id=?").bind(id).run();
+    try {
+      if (env.PHOTOS) for (const d of coParse((full && full.docs) || "[]", [])) await env.PHOTOS.delete(d.key);
+    } catch (e) {}
+    await audit(env, me, "company.delete", id, row.name);
+    return json({ ok: true });
+  }
+  return err("不支持的操作", 405);
+}
 
 /* ---------- 路由 ---------- */
 
@@ -295,6 +1361,7 @@ function postOut(r) {
   const j = (v, d) => { try { const o = JSON.parse(v || ""); return o == null ? d : o; } catch (e) { return d; } };
   return {
     id: r.id, uid: r.uid, name: r.name, body: r.body,
+    body_en: r.body_en || "", body_zh: r.body_zh || "",
     photos: j(r.photos, []), kind: r.kind || "company",
     likes: j(r.likes, []), comments: j(r.comments, []),
     created_at: r.created_at,
@@ -328,6 +1395,8 @@ async function feedSchema(env) {
     "ALTER TABLE posts ADD COLUMN kind TEXT NOT NULL DEFAULT 'company'",
     "ALTER TABLE posts ADD COLUMN likes TEXT NOT NULL DEFAULT '[]'",
     "ALTER TABLE posts ADD COLUMN comments TEXT NOT NULL DEFAULT '[]'",
+    "ALTER TABLE posts ADD COLUMN body_en TEXT NOT NULL DEFAULT ''",
+    "ALTER TABLE posts ADD COLUMN body_zh TEXT NOT NULL DEFAULT ''",
   ]) { try { await env.DB.prepare(sql).run(); } catch (e) {} }
   await env.DB.prepare(`CREATE INDEX IF NOT EXISTS posts_time ON posts(created_at)`).run();
   await env.DB.prepare("DELETE FROM posts WHERE id LIKE 'legacy-%'").run();
@@ -361,6 +1430,122 @@ async function feedApi(req, env, me, seg, body) {
     return new Response(bytes, { headers: { "content-type": "image/jpeg", "cache-control": "private, max-age=31536000" } });
   }
 
+  /* 已经传上去哪几片：换设备、重开页面都能接着传 */
+  if (id === "v" && seg[2] === "status" && req.method === "GET") {
+    const q = feedVidQ(req);
+    const u = String(q.get("u") || "");
+    if (!/^[a-z0-9]{16,40}$/.test(u)) return err("上传号不对");
+    const objs = await feedVidParts(env, u);
+    const parts = objs.map((o) => Number(String(o.key).split("/").pop())).filter((x) => Number.isInteger(x)).sort((a, b) => a - b);
+    return json({ parts });
+  }
+
+  /* 分片上传（大视频走这条）：一片 4MB，断了只补那一片 */
+  if (id === "v" && seg[2] === "part" && req.method === "PUT") {
+    if (!env.PHOTOS) return err("未配置文件存储", 500);
+    const job = feedVidJob(feedVidQ(req));
+    if (job.bad) return job.bad;
+    const i = Number(feedVidQ(req).get("i"));
+    if (!(i >= 0 && i < job.n) || !Number.isInteger(i)) return err("分片号不对");
+    /* 不依赖 content-length：HTTP/2 或分块传输时它可能是空的 */
+    const buf = new Uint8Array(await req.arrayBuffer());
+    if (!buf.byteLength) return err("分片是空的");
+    if (buf.byteLength > FEED_VID_PART + 512 * 1024) return err("分片太大", 413);
+    try {
+      await env.PHOTOS.put(feedVidPartKey(job.u, i), buf, { httpMetadata: { contentType: "application/octet-stream" } });
+    } catch (e) {
+      return err(`第 ${i + 1} 片存不进 R2：` + ((e && e.message) || e), 500);
+    }
+    await feedVidGc(env);
+    return json({ ok: true, i }, 201);
+  }
+  /* 视频封面：前端解出第一帧（480 宽 JPEG）传上来，列表里就不用显示黑块 */
+  if (id === "v" && seg[2] === "poster" && req.method === "POST") {
+    if (!env.PHOTOS) return err("未配置文件存储", 500);
+    const b = await body();
+    const m = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/.exec(String(b.data || ""));
+    if (!m) return err("封面格式不对");
+    const bytes = Uint8Array.from(atob(m[2]), (c) => c.charCodeAt(0));
+    if (bytes.length > 512 * 1024) return err("封面太大", 413);
+    const ext = m[1] === "image/png" ? "png" : m[1] === "image/webp" ? "webp" : "jpg";
+    const key = `feed/${zMonth()}/${crypto.randomUUID()}.${ext}`;
+    try {
+      await env.PHOTOS.put(key, bytes, { httpMetadata: { contentType: m[1] } });
+    } catch (e) {
+      return err("封面存不进 R2：" + ((e && e.message) || e), 500);
+    }
+    return json({ key }, 201);
+  }
+
+  if (id === "v" && seg[2] === "finish" && req.method === "POST") {
+    if (!env.PHOTOS) return err("未配置文件存储", 500);
+    const q = feedVidQ(req);
+    const job = feedVidJob(q);
+    if (job.bad) return job.bad;
+    /* 同一个上传号只收一次：清单已存在就原样返回，客户端重发不会报缺片 */
+    const key = feedVidKey(job.u);
+    try {
+      const prev = await env.PHOTOS.get(key + "/m");
+      if (prev) return json({ key, again: true });
+    } catch (e) {}
+    const objs = await feedVidParts(env, job.u);
+    const have = new Map();
+    for (const o of objs) {
+      const m = /(\d+)$/.exec(String(o.key));
+      if (m) have.set(Number(m[1]), o);
+    }
+    const miss = [];
+    for (let i = 0; i < job.n; i++) if (!have.has(i)) miss.push(i + 1);
+    if (miss.length) return err(`还差第 ${miss.slice(0, 6).join("、")} 片，重试一下就能接着传`, 409);
+    let total = 0;
+    const sizes = [];
+    for (let i = 0; i < job.n; i++) { const s = Number(have.get(i).size) || 0; sizes.push(s); total += s; }
+    if (total !== job.sz) return err(`分片加起来 ${total} 字节，和文件对不上，重试一下`, 409);
+    /* 不合并：分片原地留作正片，读的时候按 Range 直接取对应那片（省一次整段拷贝，传完立刻能播） */
+    const mark = { v: 1, n: job.n, sz: total, ct: job.type, sizes, at: Date.now() };
+    try {
+      await env.PHOTOS.put(key + "/m", JSON.stringify(mark), { httpMetadata: { contentType: FEED_VID_MARK } });
+    } catch (e) {
+      return err("登记视频失败：" + ((e && e.message) || e), 500);
+    }
+    return json({ key }, 201);
+  }
+  if (id === "v" && seg[2] === "abort" && req.method === "POST") {
+    const u = String(feedVidQ(req).get("u") || "");
+    if (!/^[a-z0-9]{16,40}$/.test(u)) return err("上传号不对");
+    try {
+      const objs = await feedVidParts(env, u);
+      if (objs.length) await env.PHOTOS.delete(objs.map((o) => o.key));
+    } catch (e) {}
+    return json({ ok: true });
+  }
+
+  /* 小视频一次传完：请求体就是文件本身，落进 R2 再回 key */
+  if (id === "v" && !seg[2] && req.method === "POST") {
+    if (!env.PHOTOS) return err("未配置文件存储", 500);
+    const type = String(req.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
+    const ext = FEED_VID_TYPES[type];
+    if (!ext) return err("只收 MP4 / MOV / WEBM 视频", 415);
+    const lenH = req.headers.get("content-length");
+    const len = lenH === null ? -1 : Number(lenH);
+    if (len === 0) return err("视频是空的");
+    if (len > FEED_VID_MAX) return err("视频太大（限 90MB）", 413);
+    const key = `feed/${zMonth()}/${crypto.randomUUID()}.${ext}`;
+    try {
+      if (len >= 0 && len <= FEED_VID_BUF) {
+        const buf = await req.arrayBuffer();
+        if (!buf.byteLength) return err("视频是空的");
+        if (buf.byteLength > FEED_VID_BUF) return err("视频太大（限 90MB）", 413);
+        await env.PHOTOS.put(key, buf, { httpMetadata: { contentType: type } });
+      } else {
+        await env.PHOTOS.put(key, req.body, { httpMetadata: { contentType: type } });
+      }
+    } catch (e) {
+      return err("存不进 R2：" + ((e && e.message) || e), 500);
+    }
+    return json({ key }, 201);
+  }
+
   if (!id && req.method === "GET") {
     const rows = await env.DB.prepare("SELECT * FROM posts ORDER BY created_at DESC LIMIT 100").all();
     return json({ posts: rows.results.map(postOut) });
@@ -372,8 +1557,9 @@ async function feedApi(req, env, me, seg, body) {
     const photos = normMedia(b.photos);
     if (!text && !photos.length) return err("写点内容再发");
     const pid = crypto.randomUUID().replace(/-/g, "").slice(0, 20);
-    await env.DB.prepare("INSERT INTO posts(id,uid,name,body,photos,kind,likes,comments,created_at) VALUES(?,?,?,?,?,?,?,?,?)")
-      .bind(pid, meId, me.name || meId, text, JSON.stringify(photos), "company", "[]", "[]", nowISO()).run();
+    const tr = await trPair(env, text);
+    await env.DB.prepare("INSERT INTO posts(id,uid,name,body,body_en,body_zh,photos,kind,likes,comments,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)")
+      .bind(pid, meId, me.name || meId, text, tr.en, tr.zh, JSON.stringify(photos), "company", "[]", "[]", nowISO()).run();
     return json({ ok: true, id: pid }, 201);
   }
 
@@ -388,12 +1574,29 @@ async function feedApi(req, env, me, seg, body) {
     return json({ ok: true, likes });
   }
 
+  if (id && sub === "poster" && req.method === "POST") {
+    const b = await body();
+    const u = String(b.u || ""), p = String(b.p || "");
+    if (!u || !/^(feed|fin|prod)\//.test(p)) return err("参数不对");
+    const p0 = postOut(row);
+    const hit = p0.photos.find((m) => m && m.t === "v" && m.u === u);
+    if (!hit) return err("这条动态里没有这个视频", 404);
+    if (hit.p === p) return json({ ok: true, again: true });
+    const oldP = hit.p || "";
+    hit.p = p;
+    await env.DB.prepare("UPDATE posts SET photos=? WHERE id=?").bind(JSON.stringify(p0.photos), id).run();
+    /* 换封面时把旧的清掉（派生数据，没人引用就删） */
+    if (oldP && oldP !== p && env.PHOTOS) await feedMediaPurge(env, [oldP]);
+    return json({ ok: true, photos: p0.photos });
+  }
+
   if (id && sub === "comment" && !seg[3] && req.method === "POST") {
     const b = await body();
     const text = String(b.text || "").trim().slice(0, 300);
     if (!text) return err("写点留言");
     const p = postOut(row);
-    p.comments.push({ uid: meId, by: me.name || meId, text, at: nowISO() });
+    const tr = await trPair(env, text);
+    p.comments.push({ uid: meId, by: me.name || meId, text, text_en: tr.en, text_zh: tr.zh, at: nowISO() });
     await env.DB.prepare("UPDATE posts SET comments=? WHERE id=?").bind(JSON.stringify(p.comments), id).run();
     return json({ ok: true, comments: p.comments });
   }
@@ -413,31 +1616,567 @@ async function feedApi(req, env, me, seg, body) {
     const b = await body();
     const text = String(b.body || "").trim().slice(0, 2000);
     const photos = b.photos === undefined ? postOut(row).photos : normMedia(b.photos);
-    await env.DB.prepare("UPDATE posts SET body=?, photos=? WHERE id=?").bind(text, JSON.stringify(photos), id).run();
+    const tr = await trPair(env, text);
+    await env.DB.prepare("UPDATE posts SET body=?, body_en=?, body_zh=?, photos=? WHERE id=?")
+      .bind(text, tr.en, tr.zh, JSON.stringify(photos), id).run();
+    /* 编辑时把视频/照片删掉了，R2 里那份也别留着 */
+    const keep = new Set(photos.flatMap((m) => [String((m && m.u) || ""), String((m && m.p) || "")]));
+    const gone = postOut(row).photos.flatMap((m) => [String((m && m.u) || ""), String((m && m.p) || "")])
+      .filter((k) => k && !keep.has(k));
+    if (gone.length && env.PHOTOS) await feedMediaPurge(env, gone);
     return json({ ok: true });
   }
 
   if (id && !sub && req.method === "DELETE") {
     if (!own) return err("只能删自己发的", 403);
     await env.DB.prepare("DELETE FROM posts WHERE id=?").bind(id).run();
+    /* 动态带的图/视频是自己的，删动态就顺手清掉；老动态的 feed/old 是包内资源，不动 */
+    if (env.PHOTOS) await feedMediaPurge(env, postOut(row).photos.flatMap((m) => [(m && m.u) || "", (m && m.p) || ""]));
     return json({ ok: true });
   }
 
   return err("不支持的操作", 404);
 }
 
-function normMedia(list) {
-  if (!Array.isArray(list)) return [];
-  return list.slice(0, 9).map((m) => (typeof m === "string"
-    ? { t: "i", u: m }
-    : { t: m && m.t === "v" ? "v" : "i", u: String((m && m.u) || "") }))
-    .filter((m) => m.u);
+/* 删文件前先查全库引用：同一张图可能被动态和账目同时引用，别人也可能猜到 key。
+   只删"谁都不用了"的，宁可留垃圾也不误删。 */
+async function feedMediaPurge(env, keys) {
+  const cands = [...new Set(keys.map((k) => String(k || "")))]
+    .filter((k) => /^(feed|fin|prod)\//.test(k) && !k.startsWith("feed/old/"));
+  if (!cands.length || !env.PHOTOS) return 0;
+  const used = new Set();
+  try {
+    for (const t of ["posts", "fin_entries"]) {
+      const r = await env.DB.prepare(`SELECT photos FROM ${t}`).all();
+      for (const row of r.results || []) for (const m of coParse(row.photos, [])) {
+        used.add(String((m && m.u) || ""));
+        if (m && m.p) used.add(String(m.p));
+      }
+    }
+  } catch (e) {
+    return 0;
+  }
+  const drop = cands.filter((k) => !used.has(k));
+  for (const k of drop) {
+    try {
+      if (/^feed\/v\/[a-z0-9]{16,40}$/.test(k)) {
+        /* 分片式视频：key 只是清单地址，真正的文件是 <key>/* */
+        const r = await env.PHOTOS.list({ prefix: k + "/", limit: 100 });
+        if (r.objects && r.objects.length) await env.PHOTOS.delete(r.objects.map((o) => o.key));
+      } else {
+        await env.PHOTOS.delete(k);
+      }
+    } catch (e) {}
+  }
+  return drop.length;
 }
 
+function normMedia(list) {
+  if (!Array.isArray(list)) return [];
+  return list.slice(0, 9).map((m) => {
+    if (typeof m === "string") return { t: "i", u: m };
+    const out = { t: m && m.t === "v" ? "v" : "i", u: String((m && m.u) || "") };
+    /* 视频封面（第一帧截图）：列表里没它就是一格黑 */
+    const p = String((m && m.p) || "");
+    if (out.t === "v" && /^(feed|fin|prod)\//.test(p)) out.p = p;
+    return out;
+  }).filter((m) => m.u);
+}
+
+/* 动态视频：原文件直传 R2（不走 base64），播放要靠 Range，否则 iOS 上点开就是黑屏 */
+const FEED_VID_MAX = 90 * 1024 * 1024;
+/* 小视频先读进内存（稳），大的直接流进 R2（Worker 内存只有 128MB，别硬扛） */
+const FEED_VID_BUF = 8 * 1024 * 1024;
+/* 手机网络传几十兆：切成 4MB 片，断一片只重传一片 */
+const FEED_VID_PART = 4 * 1024 * 1024;
+const FEED_VID_PARTS = 24;
+const feedVidQ = (req) => new URL(req.url).searchParams;
+function feedVidJob(q) {
+  const u = String(q.get("u") || "");
+  const n = Number(q.get("n"));
+  const sz = Number(q.get("sz"));
+  const type = String(q.get("t") || "");
+  if (!/^[a-z0-9]{16,40}$/.test(u)) return { bad: err("上传号不对") };
+  if (!FEED_VID_TYPES[type]) return { bad: err("只收 MP4 / MOV / WEBM 视频", 415) };
+  if (!(n >= 1 && n <= FEED_VID_PARTS) || !Number.isInteger(n)) return { bad: err("分片数不对") };
+  if (!(sz > 0 && sz <= FEED_VID_MAX)) return { bad: err("视频太大（限 90MB）", 413) };
+  return { u, n, sz, type, ext: FEED_VID_TYPES[type] };
+}
+/* 列一个上传号下已经到位的分片：一次 list 就够，比逐个 head 省子请求 */
+async function feedVidParts(env, u) {
+  if (!env.PHOTOS || typeof env.PHOTOS.list !== "function") return [];
+  const r = await env.PHOTOS.list({ prefix: `feed/v/${u}/`, limit: 100 });
+  return (r.objects || []).filter((o) => !/\/m$/.test(String(o.key)));
+}
+let FEED_GC_AT = 0;
+/* 传一半放弃的分片会躺在 R2 里，每小时最多扫一次，3 天前的清掉 */
+async function feedVidGc(env) {
+  const now = Date.now();
+  if (now - FEED_GC_AT < 3600 * 1000) return;
+  FEED_GC_AT = now;
+  try {
+    const stale = [];
+    /* 老布局遗留（已合并的视频分片早就删了，这里剩下的都是放弃的上传） */
+    for (const prefix of ["feed/tmp/", "feed/done/"]) {
+      const r = await env.PHOTOS.list({ prefix, limit: 200 });
+      for (const o of r.objects || []) {
+        if (o.uploaded && now - new Date(o.uploaded).getTime() > 3 * 86400 * 1000) stale.push(o.key);
+      }
+    }
+    /* 新布局：feed/v/<u>/<i>，有 m 清单的是已经发出去的视频，永远不动 */
+    const groups = new Map();
+    const rv = await env.PHOTOS.list({ prefix: "feed/v/", limit: 1000 });
+    for (const o of rv.objects || []) {
+      const m = /^feed\/v\/([a-z0-9]{16,40})\/(.+)$/.exec(String(o.key));
+      if (!m) continue;
+      const g = groups.get(m[1]) || { old: true, keys: [] };
+      g.keys.push(o.key);
+      if (!(o.uploaded && now - new Date(o.uploaded).getTime() > 3 * 86400 * 1000)) g.old = false;
+      groups.set(m[1], g);
+    }
+    for (const [u, g] of groups) {
+      if (!g.old) continue;
+      /* 逐组确认清单不存在才删，避免 list 截断时误删已经发布的视频 */
+      let done = null;
+      try { done = await env.PHOTOS.head(feedVidKey(u) + "/m"); } catch (e) { done = null; }
+      if (!done) stale.push(...g.keys);
+    }
+    if (stale.length) await env.PHOTOS.delete(stale);
+  } catch (e) {}
+}
+const FEED_VID_MARK = "application/vnd.ecobox.vparts+json";
+function feedVidKey(u) { return `feed/v/${u}`; }
+function feedVidPartKey(u, i) { return `feed/v/${u}/${i}`; }
+/* 播放：不合并也能按 Range 读。分片大小是已知的，字节区间直接映射到"第几片的第几到第几字节"，
+   一次只取用到的那一两片，内存里不留整段视频 */
+function feedVidServe(env, req, key, job) {
+  const sizes = job.sizes.map(Number);
+  const total = sizes.reduce((a, b) => a + b, 0);
+  const ct = job.ct || "video/mp4";
+  if (!(total > 0) || sizes.some((x) => !(x > 0))) return err("视频分片记录坏了，重新传一次", 500);
+  const rg = /^bytes=(\d*)-(\d*)$/.exec(String(req.headers.get("range") || "").trim());
+  if (!rg || (!rg[1] && !rg[2])) {
+    return new Response(feedVidRange(env, key, sizes, 0, total - 1), {
+      headers: { "content-type": ct, "accept-ranges": "bytes", "content-length": String(total), "cache-control": "private, max-age=31536000" },
+    });
+  }
+  let from = rg[1] ? Number(rg[1]) : Math.max(0, total - Number(rg[2] || 0));
+  let to = rg[1] && rg[2] ? Number(rg[2]) : total - 1;
+  if (!Number.isFinite(from) || from < 0) from = 0;
+  if (!Number.isFinite(to) || to >= total) to = total - 1;
+  if (from > to) return new Response(null, { status: 416, headers: { "content-range": `bytes */${total}` } });
+  return new Response(feedVidRange(env, key, sizes, from, to), {
+    status: 206,
+    headers: {
+      "content-type": ct, "accept-ranges": "bytes",
+      "content-length": String(to - from + 1),
+      "content-range": `bytes ${from}-${to}/${total}`,
+      "cache-control": "private, max-age=31536000",
+    },
+  });
+}
+function feedVidRange(env, key, sizes, from, to) {
+  const segs = [];
+  let acc = 0;
+  for (let i = 0; i < sizes.length; i++) {
+    const s = sizes[i], a = acc, b = acc + s - 1;
+    acc += s;
+    if (b < from) continue;
+    if (a > to) break;
+    const s0 = Math.max(a, from);
+    segs.push({ k: feedVidPartKey(key.slice("feed/v/".length), i), off: s0 - a, len: Math.min(b, to) - s0 + 1 });
+  }
+  let i = 0;
+  return new ReadableStream({
+    async pull(ctrl) {
+      if (i >= segs.length) { ctrl.close(); return; }
+      const g = segs[i++];
+      try {
+        const o = await env.PHOTOS.get(g.k, { range: { offset: g.off, length: g.len } });
+        if (!o) { ctrl.error(new Error("缺分片")); return; }
+        ctrl.enqueue(o.arrayBuffer ? new Uint8Array(await o.arrayBuffer()) : new Uint8Array(o.body));
+      } catch (e) {
+        ctrl.error(e);
+      }
+    },
+  });
+}
+const FEED_VID_TYPES = {
+  "video/mp4": "mp4", "video/quicktime": "mov", "video/x-m4v": "m4v",
+  "video/webm": "webm", "video/3gpp": "3gp",
+};
+
 /* ---------- 财务：接口 ---------- */
-const FIN_KINDS = ["out", "in", "float", "move"];
-const finSeeAll = (u) => u.role === "admin" || u.role === "manager";
-const FIN_DEFAULT_CATS = { life: [], project: [], names: {} };
+const FIN_KINDS = ["out", "in", "float", "move", "transfer"];
+const finSeeAll = (u) => u.role === "admin" || u.role === "manager" || u.role === "finance";
+/* 账目可见范围：管理员 / 财务看全局（null）；负责人看负责人 + 员工；员工只看自己 */
+async function finVisible(env, me) {
+  if (me.role === "admin" || me.role === "finance" || me.login === (env.FIN_OWNER || "frank")) return null;
+  const set = new Set([me.login]);
+  if (me.role === "manager") {
+    const r = await env.DB.prepare("SELECT login FROM users WHERE role IN ('manager','staff')").all();
+    for (const x of r.results) set.add(x.login);
+  }
+  return set;
+}
+const FIN_DEFAULT_CATS = { life: [], project: [], licence: [], names: {} };
+/* 老分类并进新分类（接口写入时也自动纠正） */
+const FIN_CAT_MERGE = { daily: "misc", postage: "misc", other: "misc", lodging: "meal" };
+const finCatNorm = (k) => FIN_CAT_MERGE[String(k || "")] || String(k || "");
+
+/* ---------- 待办：自己记、派给别人、公司事项公开跟踪 ---------- */
+let todoOk = false;
+async function todoSchema(env) {
+  if (todoOk) return;
+  await env.DB.prepare(
+    `CREATE TABLE IF NOT EXISTS todos (
+       id TEXT PRIMARY KEY, title TEXT NOT NULL, note TEXT NOT NULL DEFAULT '',
+       scope TEXT NOT NULL DEFAULT 'self', owner TEXT NOT NULL DEFAULT '', owner_name TEXT NOT NULL DEFAULT '',
+       creator TEXT NOT NULL DEFAULT '', creator_name TEXT NOT NULL DEFAULT '',
+       due TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'todo', imp INTEGER NOT NULL DEFAULT 0,
+       done_at TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
+       deleted INTEGER NOT NULL DEFAULT 0, files TEXT NOT NULL DEFAULT '[]')`
+  ).run();
+  await env.DB.prepare(
+    `CREATE TABLE IF NOT EXISTS todo_notes (
+       id TEXT PRIMARY KEY, todo_id TEXT NOT NULL, uid TEXT NOT NULL, name TEXT NOT NULL DEFAULT '',
+       kind TEXT NOT NULL DEFAULT 'cmt', body TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL)`
+  ).run();
+  for (const sql of [
+    "ALTER TABLE todo_notes ADD COLUMN flag TEXT NOT NULL DEFAULT ''",
+    "ALTER TABLE todo_notes ADD COLUMN reply_to TEXT NOT NULL DEFAULT ''",
+  ]) { try { await env.DB.prepare(sql).run(); } catch {} }
+  for (const sql of [
+    "ALTER TABLE todos ADD COLUMN imp INTEGER NOT NULL DEFAULT 0",
+    "ALTER TABLE todos ADD COLUMN done_at TEXT NOT NULL DEFAULT ''",
+    "ALTER TABLE todos ADD COLUMN started_at TEXT NOT NULL DEFAULT ''",
+    "ALTER TABLE todos ADD COLUMN deleted INTEGER NOT NULL DEFAULT 0",
+    "ALTER TABLE todos ADD COLUMN last_report_at TEXT NOT NULL DEFAULT ''",
+    "ALTER TABLE todos ADD COLUMN last_report_by TEXT NOT NULL DEFAULT ''",
+    "ALTER TABLE todos ADD COLUMN last_flag TEXT NOT NULL DEFAULT ''",
+    "ALTER TABLE todos ADD COLUMN assign_at TEXT NOT NULL DEFAULT ''",
+    "ALTER TABLE todos ADD COLUMN self_set INTEGER NOT NULL DEFAULT 0",
+    "ALTER TABLE todos ADD COLUMN files TEXT NOT NULL DEFAULT '[]'",
+    "ALTER TABLE todos ADD COLUMN submit_at TEXT NOT NULL DEFAULT ''",
+    "ALTER TABLE todos ADD COLUMN submit_by TEXT NOT NULL DEFAULT ''",
+    "ALTER TABLE todos ADD COLUMN submit_note TEXT NOT NULL DEFAULT ''",
+    "ALTER TABLE todos ADD COLUMN review_at TEXT NOT NULL DEFAULT ''",
+    "ALTER TABLE todos ADD COLUMN review_by TEXT NOT NULL DEFAULT ''",
+    "ALTER TABLE todos ADD COLUMN review_note TEXT NOT NULL DEFAULT ''",
+    "ALTER TABLE todos ADD COLUMN review_result TEXT NOT NULL DEFAULT ''",
+    "ALTER TABLE todos ADD COLUMN rounds INTEGER NOT NULL DEFAULT 0",
+  ]) { try { await env.DB.prepare(sql).run(); } catch {} }
+  /* 指派即开工：老数据里停在「待开始」的并进「进行中」，起点取创建时间 */
+  try {
+    await env.DB.prepare(
+      `UPDATE todos SET status='doing',
+         started_at=CASE WHEN started_at='' THEN created_at ELSE started_at END,
+         assign_at=CASE WHEN assign_at='' THEN created_at ELSE assign_at END
+       WHERE status='todo'`
+    ).run();
+  } catch {}
+  try { await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_todo_notes ON todo_notes(todo_id)").run(); } catch {}
+  todoOk = true;
+}
+
+const TODO_SCOPES = ["self", "person", "company"];
+/* doing 进行中 → submitted 已提交待审核 → done 审核通过；驳回回到 doing */
+const TODO_STATUS = ["doing", "submitted", "done"];
+const newId = (p) => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const TODO_FILES = (r) => { try { const v = JSON.parse(r.files || "[]"); return Array.isArray(v) ? v : []; } catch { return []; } };
+const TODO_MIME = /^(application\/pdf|image\/(png|jpeg|jpg|webp|gif)|text\/plain|text\/csv|application\/zip|application\/msword|application\/vnd\.ms-excel|application\/vnd\.ms-powerpoint|application\/vnd\.openxmlformats-officedocument\.(wordprocessingml\.document|spreadsheetml\.sheet|presentationml\.presentation))$/;
+const TODO_EXT = { "application/pdf": "pdf", "image/png": "png", "image/jpeg": "jpg", "image/jpg": "jpg", "image/webp": "webp", "image/gif": "gif", "text/plain": "txt", "text/csv": "csv", "application/zip": "zip", "application/msword": "doc", "application/vnd.ms-excel": "xls", "application/vnd.ms-powerpoint": "ppt", "application/vnd.openxmlformats-officedocument.wordprocessingml.document": "docx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": "xlsx", "application/vnd.openxmlformats-officedocument.presentationml.presentation": "pptx" };
+const dayOk = (s) => !s || /^\d{4}-\d{2}-\d{2}$/.test(s);
+
+async function todoApi(req, env, me, seg, body) {
+  await todoSchema(env);
+  const id = seg[1] || "";
+  const sub = seg[2] || "";
+  const meId = me.login;
+  const isAdmin = me.role === "admin";
+
+  if (!id && req.method === "GET") {
+    const rows = await env.DB.prepare("SELECT * FROM todos WHERE deleted=0 ORDER BY created_at DESC").all();
+    const ns = await env.DB.prepare("SELECT * FROM todo_notes ORDER BY created_at").all();
+    const by = {};
+    for (const n of ns.results) (by[n.todo_id] = by[n.todo_id] || []).push(n);
+    return json({ me: meId, todos: rows.results.map((r) => ({ ...r, notes: by[r.id] || [], files: TODO_FILES(r) })) });
+  }
+
+  if (!id && req.method === "POST") {
+    const b = await body();
+    const title = String(b.title || "").trim();
+    if (!title) return err("请填标题");
+    if (title.length > 200) return err("标题最多 200 字");
+    const scope = TODO_SCOPES.includes(b.scope) ? b.scope : "self";
+    /* 派活是管理层的事，员工只能给自己排；前端已经收口，这里兜住直接打接口的 */
+    if (scope === "person" && !isAdmin && me.role !== "manager") return err("派活只给管理员或负责人", 403);
+    const due = String(b.due || "").trim();
+    if (!dayOk(due)) return err("截止日期格式不对");
+    let owner = String(b.owner || "").trim();
+    let ownerName = "";
+    if (scope === "self") { owner = meId; ownerName = me.name; }
+    else if (scope === "person") {
+      if (!owner) return err("请选执行人");
+      const u = await env.DB.prepare("SELECT * FROM users WHERE lower(login)=lower(?) AND deleted=0").bind(owner).first();
+      if (!u) return err("找不到这个执行人", 404);
+      owner = u.login; ownerName = u.name;
+    } else {
+      /* 公司事项：不指定人就是所有相关同事一起跟 */
+      if (owner) {
+        const u = await env.DB.prepare("SELECT * FROM users WHERE lower(login)=lower(?) AND deleted=0").bind(owner).first();
+        if (u) { owner = u.login; ownerName = u.name; }
+      }
+    }
+    const now = nowISO();
+    const tid = newId("t");
+    const selfSet = scope === "self" ? 1 : 0;
+    await env.DB.prepare(
+      `INSERT INTO todos(id,title,note,scope,owner,owner_name,creator,creator_name,due,status,imp,created_at,updated_at,started_at,assign_at,self_set)
+       VALUES(?,?,?,?,?,?,?,?,?, 'doing', ?,?,?,?,?,?)`
+    ).bind(tid, title, String(b.note || "").trim().slice(0, 2000), scope, owner, ownerName, meId, me.name, due,
+      b.imp ? 1 : 0, now, now, now, now, selfSet).run();
+    /* 归属从创建那一刻就定下来：谁派的、派给谁，时间线上写清楚 */
+    const line = selfSet ? "自己给自己排的任务" : owner ? `指派给 ${ownerName || owner}` : "公司事项，大家一起跟";
+    await env.DB.prepare("INSERT INTO todo_notes(id,todo_id,uid,name,kind,body,created_at) VALUES(?,?,?,?,?,?,?)")
+      .bind(newId("n"), tid, meId, me.name, "assign", line, now).run();
+    await audit(env, me, "todo.create", tid, title);
+    return json({ id: tid, status: "doing", owner }, 201);
+  }
+
+  const row = id ? await env.DB.prepare("SELECT * FROM todos WHERE id=?").bind(id).first() : null;
+  if (id && (!row || row.deleted)) return err("待办不存在", 404);
+  const mine = row && (row.creator === meId || row.owner === meId);
+
+  if (id && !sub && req.method === "PATCH") {
+    if (!mine && !isAdmin && me.role !== "manager") return err("只有发起人、执行人或负责人能改", 403);
+    const b = await body();
+    const title = b.title === undefined ? row.title : String(b.title || "").trim();
+    if (!title) return err("请填标题");
+    if (title.length > 200) return err("标题最多 200 字");
+    const due = b.due === undefined ? row.due : String(b.due || "").trim();
+    if (!dayOk(due)) return err("截止日期格式不对");
+    const scope = TODO_SCOPES.includes(b.scope) ? b.scope : row.scope;
+    let owner = b.owner === undefined ? row.owner : String(b.owner || "").trim();
+    let ownerName = b.owner === undefined ? row.owner_name : "";
+    if (b.owner !== undefined && owner) {
+      const u = await env.DB.prepare("SELECT * FROM users WHERE lower(login)=lower(?) AND deleted=0").bind(owner).first();
+      if (!u) return err("找不到这个执行人", 404);
+      owner = u.login; ownerName = u.name;
+    }
+    if (scope === "self") { owner = row.creator; ownerName = row.creator_name; }
+    /* 改派 = 换归属，同样只给管理层 */
+    if (owner !== row.owner && !isAdmin && me.role !== "manager") return err("只有管理员或负责人能改派", 403);
+    /* 状态归工作流管：执行人只能「提交完成申请」，派活的人审核通过才算完成。
+       直接改状态只留给发起人/管理员（确认完成、重开）。 */
+    let status = row.status;
+    if (b.status !== undefined) {
+      if (!mine && !isAdmin && me.role !== "manager") return err("只有发起人、执行人或负责人能改状态", 403);
+      const want = b.status === "done" ? "done" : b.status === "submitted" ? "submitted" : "doing";
+      /* 完成只能由派活的人确认（管理员可代审）；执行人即使已提交申请，也不能自己把状态改成完成 */
+      if (want === "done" && row.creator !== meId && !isAdmin)
+        return err("完成后要由派活的人审核确认；执行人请点「提交完成」", 403);
+      if (want === "submitted") return err("请用「提交完成申请」", 400);
+      status = want;
+    }
+    const doneAt = status === "done" ? (row.status === "done" ? row.done_at : nowISO()) : "";
+    const moved = owner !== row.owner;
+    const now = nowISO();
+    await env.DB.prepare(
+      `UPDATE todos SET title=?,note=?,scope=?,owner=?,owner_name=?,due=?,status=?,imp=?,done_at=?,updated_at=?,
+         last_report_at=?,last_report_by=?,last_flag=?,assign_at=? WHERE id=?`
+    ).bind(title, b.note === undefined ? row.note : String(b.note || "").trim().slice(0, 2000), scope, owner, ownerName,
+      due, status, b.imp === undefined ? row.imp : (b.imp ? 1 : 0), doneAt, now,
+      /* 换人接手就从零开始算汇报，别拿上一个人的记录充数 */
+      moved ? "" : row.last_report_at, moved ? "" : row.last_report_by, moved ? "" : row.last_flag,
+      moved ? now : (row.assign_at || row.created_at), row.id).run();
+    const say = (kind, body) => env.DB.prepare("INSERT INTO todo_notes(id,todo_id,uid,name,kind,body,created_at) VALUES(?,?,?,?,?,?,?)")
+      .bind(newId("n"), row.id, meId, me.name, kind, body, now);
+    if (moved) await say("assign", owner ? `改派给 ${ownerName || owner}，汇报重新开始` : "改回公司事项，大家一起跟").run();
+    else if (status !== row.status) await say("sys", status === "done" ? "确认完成" : "重新打开").run();
+    await audit(env, me, "todo.update", row.id, title);
+    return json({ ok: true, status, owner });
+  }
+
+  /* 每日汇报：派给谁就由谁报；公司事项没指派时，谁都能跟一句（但不算某人汇报，也不改归属） */
+  if (id && (sub === "start" || sub === "report") && req.method === "POST") {
+    if (row.status === "done") return err("已经完成了，不用再汇报", 400);
+    if (row.status === "submitted") return err("已提交完成申请，等审核；要补充就留言", 400);
+    const b = await body();
+    const flag = ["progress", "blocked", "idle"].includes(b.flag) ? b.flag : "progress";
+    let text = String(b.text || "").trim().slice(0, 1000);
+    if (!text) text = flag === "idle" ? "今天没动" : flag === "blocked" ? "卡住了，需要支持" : "有推进";
+    const assigned = !!row.owner;
+    /* 汇报只认归属人：管理员也不能替员工报，否则「日日汇报」就假了 */
+    if (assigned && row.owner !== meId) {
+      return err(`这条派给 ${row.owner_name || row.owner} 了，由他汇报，你可以留言`, 403);
+    }
+    const now = nowISO();
+    await env.DB.prepare("INSERT INTO todo_notes(id,todo_id,uid,name,kind,flag,body,created_at) VALUES(?,?,?,?,?,?,?,?)")
+      .bind(newId("n"), row.id, meId, me.name, assigned ? "report" : "cmt", flag, text, now).run();
+    if (assigned) {
+      await env.DB.prepare("UPDATE todos SET last_report_at=?,last_report_by=?,last_flag=?,updated_at=? WHERE id=?")
+        .bind(now, meId, flag, now, row.id).run();
+    } else {
+      await env.DB.prepare("UPDATE todos SET updated_at=? WHERE id=?").bind(now, row.id).run();
+    }
+    await audit(env, me, "todo.report", row.id, text.slice(0, 60));
+    return json({ ok: true, status: row.status, flag, reported: assigned });
+  }
+
+  /* 提交完成申请：只有干活的人能提交；派活的人审核通过才算完成 */
+  if (id && sub === "submit" && req.method === "POST") {
+    if (row.status === "done") return err("已经完成了", 400);
+    if (row.status === "submitted") return err("已经提交了，等发起人审核", 409);
+    const selfTask = row.creator === meId && (!row.owner || row.owner === meId);
+    const isOwner = !!row.owner && row.owner === meId;
+    const coOpen = row.scope === "company" && !row.owner && (isAdmin || me.role === "manager");
+    if (!isOwner && !selfTask && !coOpen) {
+      return err(row.owner ? `这条派给 ${row.owner_name || row.owner} 了，由他提交完成` : "只有负责人能提交完成", 403);
+    }
+    const b = await body();
+    const note = String(b.note || "").trim().slice(0, 1000);
+    const now = nowISO();
+    const rounds = (row.rounds || 0) + 1;
+    const say = (kind, body) => env.DB.prepare("INSERT INTO todo_notes(id,todo_id,uid,name,kind,body,created_at) VALUES(?,?,?,?,?,?,?)")
+      .bind(newId("n"), row.id, meId, me.name, kind, body, now);
+    if (selfTask) {
+      /* 自己给自己排的，提交即完成，不用自己审自己 */
+      await env.DB.prepare(
+        `UPDATE todos SET status='done', done_at=?, submit_at=?, submit_by=?, submit_note=?,
+           review_at=?, review_by=?, review_result='pass', review_note=?, rounds=?, updated_at=? WHERE id=?`
+      ).bind(now, now, meId, note, now, meId, "自己排的活，提交即完成", rounds, now, row.id).run();
+      await say("submit", note || "完成").run();
+      await audit(env, me, "todo.submit", row.id, row.title);
+      return json({ ok: true, status: "done", rounds, self: true });
+    }
+    await env.DB.prepare(
+      `UPDATE todos SET status='submitted', submit_at=?, submit_by=?, submit_note=?, review_at='',
+         review_by='', review_result='', review_note='', rounds=?, updated_at=? WHERE id=?`
+    ).bind(now, meId, note, rounds, now, row.id).run();
+    await say("submit", note || "提交完成申请，等审核").run();
+    await audit(env, me, "todo.submit", row.id, row.title);
+    return json({ ok: true, status: "submitted", rounds });
+  }
+
+  /* 审核：只有派活的人（管理员可代）能批；驳回必须写原因，任务回到进行中继续做 */
+  if (id && sub === "review" && req.method === "POST") {
+    if (row.creator !== meId && !isAdmin) return err("只有派活的人能审核", 403);
+    if (row.status !== "submitted") return err("这条还没有提交完成申请", 400);
+    const b = await body();
+    const pass = b.pass === true || b.pass === 1 || b.pass === "1" || b.pass === "true";
+    const note = String(b.note || "").trim().slice(0, 1000);
+    if (!pass && !note) return err("驳回要写清哪里还没做完", 400);
+    const now = nowISO();
+    const say = (kind, body, flag) => env.DB.prepare("INSERT INTO todo_notes(id,todo_id,uid,name,kind,flag,body,created_at) VALUES(?,?,?,?,?,?,?,?)")
+      .bind(newId("n"), row.id, meId, me.name, kind, flag || "", body, now);
+    if (pass) {
+      await env.DB.prepare(
+        "UPDATE todos SET status='done', done_at=?, review_at=?, review_by=?, review_result='pass', review_note=?, updated_at=? WHERE id=?"
+      ).bind(now, now, meId, note, now, row.id).run();
+      await say("review", note || "审核通过，任务完成", "pass").run();
+    } else {
+      await env.DB.prepare(
+        `UPDATE todos SET status='doing', done_at='', submit_at='', submit_by='',
+           review_at=?, review_by=?, review_result='reject', review_note=?, updated_at=? WHERE id=?`
+      ).bind(now, meId, note, now, row.id).run();
+      await say("review", note, "reject").run();
+    }
+    await audit(env, me, pass ? "todo.approve" : "todo.reject", row.id, row.title);
+    return json({ ok: true, status: pass ? "done" : "doing" });
+  }
+
+  if (id && !sub && req.method === "DELETE") {
+    if (row.creator !== meId && !isAdmin) return err("只有发起人或管理员能删", 403);
+    await env.DB.prepare("UPDATE todos SET deleted=1,updated_at=? WHERE id=?").bind(nowISO(), row.id).run();
+    await audit(env, me, "todo.delete", row.id, row.title);
+    return json({ ok: true });
+  }
+
+  if (id && sub === "notes" && req.method === "POST") {
+    const b = await body();
+    const text = String(b.text || "").trim().slice(0, 1000);
+    if (!text) return err("写点内容再发");
+    /* 回复某条留言：只认同一条待办下的留言 id，串了就当普通留言 */
+    let replyTo = String(b.reply_to || "").trim().slice(0, 40);
+    if (replyTo) {
+      const q = await env.DB.prepare("SELECT id FROM todo_notes WHERE id=? AND todo_id=?").bind(replyTo, row.id).first();
+      if (!q) replyTo = "";
+    }
+    await env.DB.prepare("INSERT INTO todo_notes(id,todo_id,uid,name,kind,body,created_at,reply_to) VALUES(?,?,?,?,'cmt',?,?,?)")
+      .bind(newId("n"), row.id, meId, me.name, text, nowISO(), replyTo).run();
+    await env.DB.prepare("UPDATE todos SET updated_at=? WHERE id=?").bind(nowISO(), row.id).run();
+    return json({ ok: true }, 201);
+  }
+
+  /* 附件：一项待办可以挂多个文件，实体在 R2 todo/<id>/<k>.<ext> */
+  if (id && sub === "file") {
+    const files = TODO_FILES(row);
+    const qs = new URL(req.url).searchParams;
+    const want = seg[3] || qs.get("k") || "";
+    /* 公司事项没指定人时，跟留言一样谁都能补附件 */
+    const canEdit = mine || isAdmin || me.role === "manager" || (row.scope === "company" && !row.owner);
+    if (req.method === "GET") {
+      const f = files.find((x) => x.k === want);
+      if (!f) return err("附件不存在", 404);
+      if (!env.PHOTOS) return err("未配置文件存储", 500);
+      const obj = await env.PHOTOS.get(f.key);
+      if (!obj) return err("附件不存在", 404);
+      /* 只有图片和 PDF 允许直接内嵌预览，其余一律走下载，避免 HTML/SVG 在本域执行 */
+      const inline = /^(image\/|application\/pdf)/.test(f.mime || "");
+      return new Response(obj.body, {
+        headers: {
+          "content-type": f.mime || "application/octet-stream",
+          "content-disposition": (inline ? "inline" : "attachment") + "; filename*=UTF-8''" + encodeURIComponent(f.name || want),
+          "cache-control": "private, max-age=86400",
+        },
+      });
+    }
+    if (!canEdit) return err("只有发起人、执行人或负责人能改附件", 403);
+    if (req.method === "POST") {
+      if (!env.PHOTOS) return err("未配置文件存储", 500);
+      const b = await body();
+      const m = /^data:([a-z0-9.+/-]+);base64,([A-Za-z0-9+/=]+)$/i.exec(String(b.data || ""));
+      if (!m) return err("文件格式不对");
+      const mime = m[1].toLowerCase();
+      if (!TODO_MIME.test(mime)) return err("不支持这种文件（PDF / 图片 / Office / 文本 / ZIP）");
+      const bytes = Uint8Array.from(atob(m[2]), (ch) => ch.charCodeAt(0));
+      if (bytes.length > 25 * 1024 * 1024) return err("文件超过 25MB，请线下提供（U 盘 / 网盘 / 邮件）");
+      if (files.length >= 20) return err("每项最多 20 个附件");
+      const k = "a" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+      const ext = (TODO_EXT[mime] || mime.split("/")[1] || "bin").replace(/[^a-z0-9]/g, "").slice(0, 8);
+      const key = "todo/" + id + "/" + k + "." + ext;
+      await env.PHOTOS.put(key, bytes, { httpMetadata: { contentType: mime } });
+      const entry = {
+        k, key, mime, size: bytes.length,
+        name: String(b.name || "").slice(0, 160) || k + "." + ext,
+        at: zDay(), by: me.name || me.login, by_login: meId,
+      };
+      files.push(entry);
+      await env.DB.prepare("UPDATE todos SET files=?, updated_at=? WHERE id=?").bind(JSON.stringify(files), nowISO(), id).run();
+      await audit(env, me, "todo.file.add", id, entry.name);
+      return json({ ok: true, file: entry, files }, 201);
+    }
+    if (req.method === "DELETE") {
+      const f = files.find((x) => x.k === want);
+      if (!f) return err("附件不存在", 404);
+      if (env.PHOTOS) { try { await env.PHOTOS.delete(f.key); } catch {} }
+      const left = files.filter((x) => x.k !== want);
+      await env.DB.prepare("UPDATE todos SET files=?, updated_at=? WHERE id=?").bind(JSON.stringify(left), nowISO(), id).run();
+      await audit(env, me, "todo.file.del", id, f.name || want);
+      return json({ ok: true, files: left });
+    }
+    return err("不支持的操作", 405);
+  }
+
+  return err("not found", 404);
+}
+
+/* 水单列表：带「已核笔数」和「逐笔合计与表头期末的差额」 */
+const FIN_BANK_SEL = "SELECT s.*,"
+  + " (SELECT COUNT(*) FROM fin_bank_tx t WHERE t.stmt_id=s.id AND t.state='matched') ok_n,"
+  + " ROUND(s.open_bal + (SELECT COALESCE(SUM(t.credit)-SUM(t.debit),0) FROM fin_bank_tx t WHERE t.stmt_id=s.id) - s.close_bal, 2) gap"
+  + " FROM fin_bank_stmt s WHERE s.deleted=0";
 
 async function finCfgGet(env, k, dflt) {
   const r = await env.DB.prepare("SELECT v FROM fin_cfg WHERE k=?").bind(k).first();
@@ -450,33 +2189,165 @@ const finCfgSet = (env, k, v) =>
 
 const finRow = (r) => ({ ...r, photos: r.photos ? JSON.parse(r.photos) : [] });
 
+/* 银行账户信息：一个人可以有多个（ZMW / USD …），记「卡名 · 银行 · 账号 · 币种 · 期初」。
+   每条卡有稳定 id：账单/原件只存 card_id 指过来，不再各自抄一份银行+账号。
+   期初只认每张卡自己的数；账户的 card 汇总仍由调用方维护（= 各卡期初之和），
+   没有 bal 的老数据保留 null，界面上显示「未分配」，不会被当成 0 冲掉。 */
+const FIN_CCY = ["ZMW", "USD", "CNY", "EUR", "ZAR", "OTHER"];
+/* 账从 2026-11-01 起算：报表期初和各账户对账基准日的默认值都落在这天 */
+const FIN_START = "2026-11-01";
+const newBankId = () => "c" + crypto.randomUUID().replace(/-/g, "").slice(0, 15);
+const finBanksClean = (v) => {
+  let arr = v;
+  if (typeof arr === "string") { try { arr = JSON.parse(arr); } catch (e) { arr = []; } }
+  if (!Array.isArray(arr)) return [];
+  const cut = (x, n) => String(x == null ? "" : x).trim().slice(0, n);
+  return arr.filter((x) => x && (x.bank || x.no)).slice(0, 6).map((x) => {
+    const ccy = cut(x.ccy, 6).toUpperCase();
+    const out = {
+      id: cut(x.id, 24).toLowerCase().replace(/[^a-z0-9]/g, ""),
+      name: cut(x.name, 30), holder: cut(x.holder, 60),
+      bank: cut(x.bank, 40), no: cut(x.no, 40), ccy: FIN_CCY.includes(ccy) ? ccy : (ccy || "ZMW"),
+    };
+    const bal = x.bal === null || x.bal === undefined || x.bal === "" ? NaN : Number(x.bal);
+    if (Number.isFinite(bal)) out.bal = Math.round(bal * 100) / 100;
+    return out;
+  });
+};
+/* 银行卡是唯一口径：卡号全局唯一，一张卡只能属于一个主体 */
+const finCardAny = async (env, id) => {
+  const want = String(id || "");
+  if (!want) return null;
+  const rows = (await env.DB.prepare("SELECT uid, name, banks FROM fin_accounts").all()).results || [];
+  for (const r of rows) {
+    const c = finBanks(r).find((x) => x.id && x.id === want);
+    if (c) return { ...c, uid: r.uid, name: r.name || r.uid };
+  }
+  return null;
+};
+const finCardOf = async (env, uid, id) => {
+  const row = await env.DB.prepare("SELECT * FROM fin_accounts WHERE uid=?").bind(String(uid || "")).first();
+  return finBanks(row).find((c) => c.id && c.id === String(id || "")) || null;
+};
+const finBankClash = async (env, uid, banks) => {
+  const want = new Set(banks.map((b) => b.no).filter(Boolean));
+  if (!want.size) return null;
+  const rows = (await env.DB.prepare("SELECT uid, name, banks FROM fin_accounts").all()).results || [];
+  for (const r of rows) {
+    if (r.uid === uid) continue;
+    for (const b of finBanks(r)) if (b.no && want.has(b.no)) return { no: b.no, uid: r.uid, name: r.name || r.uid };
+  }
+  return null;
+};
+/* 老数据补 id，并让没 card_id 的账单 / 原件按「同主体同账号」回指到卡 */
+async function finBankCardFix(env) {
+  const rows = (await env.DB.prepare("SELECT uid, banks FROM fin_accounts").all()).results || [];
+  const byUidNo = new Map(), used = new Set();
+  for (const r of rows) {
+    const arr = finBanksClean(r.banks);
+    if (!arr.length) continue;
+    let dirty = false;
+    const fixed = arr.map((b) => {
+      const out = { ...b };
+      if (!out.id || used.has(out.id)) { out.id = newBankId(); dirty = true; }
+      used.add(out.id);
+      if (out.no) byUidNo.set(r.uid + "|" + out.no, out.id);
+      return out;
+    });
+    if (dirty) await env.DB.prepare("UPDATE fin_accounts SET banks=? WHERE uid=?").bind(JSON.stringify(fixed), r.uid).run();
+  }
+  for (const t of ["fin_bank_stmt", "fin_bank_doc"]) {
+    const miss = (await env.DB.prepare(`SELECT id, uid, acct_no FROM ${t} WHERE card_id='' AND acct_no<>''`).all()).results || [];
+    for (const x of miss) {
+      const cid = byUidNo.get(x.uid + "|" + x.acct_no);
+      if (cid) await env.DB.prepare(`UPDATE ${t} SET card_id=? WHERE id=?`).bind(cid, x.id).run();
+    }
+  }
+}
+const finBanks = (row) => {
+  if (!row) return [];
+  const arr = finBanksClean(row.banks);
+  if (arr.length) return arr;
+  return row.bank || row.card_no ? finBanksClean([{ bank: row.bank, no: row.card_no, ccy: "ZMW" }]) : [];
+};
+
+/* 账号名（login）是账目、账户、待办的关联键：改名必须把这些一起搬过去，
+   否则旧记录全挂在旧名下，本人「我的」视图直接空白。 */
+async function renameLogin(env, from, to) {
+  const moved = { entries: 0, accounts: 0, todos: 0 };
+  if (!from || !to || from === to) return moved;
+  const ch = (r) => (r && r.meta && r.meta.changes) || 0;
+  moved.entries = ch(await env.DB.prepare("UPDATE fin_entries SET uid=? WHERE uid=?").bind(to, from).run());
+  await env.DB.prepare("UPDATE fin_entries SET to_uid=? WHERE to_uid=?").bind(to, from).run();
+  const has = await env.DB.prepare("SELECT uid FROM fin_accounts WHERE uid=?").bind(to).first();
+  if (has) moved.accounts = ch(await env.DB.prepare("DELETE FROM fin_accounts WHERE uid=?").bind(from).run());
+  else moved.accounts = ch(await env.DB.prepare("UPDATE fin_accounts SET uid=? WHERE uid=?").bind(to, from).run());
+  for (const sql of ["UPDATE todos SET owner=? WHERE owner=?", "UPDATE todos SET creator=? WHERE creator=?",
+    "UPDATE todo_notes SET uid=? WHERE uid=?", "UPDATE posts SET uid=? WHERE uid=?"]) {
+    try { moved.todos += ch(await env.DB.prepare(sql).bind(to, from).run()); } catch (e) {}
+  }
+  /* 银行水单也挂在账号名上，改名要跟着搬，否则「我的水单」会空 */
+  try { await env.DB.prepare("UPDATE fin_bank_stmt SET uid=? WHERE uid=?").bind(to, from).run(); } catch (e) {}
+  return moved;
+}
+
 async function finApi(req, env, me, seg, url, body) {
   await finSchema(env);
   const sub = seg[1] || "";
   const own = me.login;
   const all = finSeeAll(me);
   const isAdmin = me.role === "admin";
-  const isOwner = me.login === (env.FIN_OWNER || "frank");   // 财务负责人：唯一能改余额/对账/删记录的人
+  const OWNER = env.FIN_OWNER || "frank";
+  const isOwner = me.login === OWNER;   // 财务负责人：唯一能改余额/对账/删记录的人
+  /* 银行水单是敏感资料：只有管理员 / 财务 / 负责人能看全部、能上传核对 */
+  const bankAll = me.role === "admin" || me.role === "finance" || isOwner;
+  /* 公司账户：只有财务 / 管理员 / 负责人能直接把费用记在公司账上 */
+  const canCo = isAdmin || isOwner || me.role === "finance";
+  const CO = "__company";
 
   /* 一次性拉全部 */
   if (sub === "bootstrap" && req.method === "GET") {
     const sql = "SELECT * FROM fin_entries ORDER BY date DESC, created_at DESC";
-    const rows = all ? await env.DB.prepare(sql).all() : await env.DB.prepare(sql).bind().all();
+    const rows = await env.DB.prepare(sql).all();
+    const vis = await finVisible(env, me);
     let entries = rows.results.map(finRow);
-    if (!all) entries = entries.filter((e) => e.uid === own || e.to_uid === own);
+    if (vis) entries = entries.filter((e) => vis.has(e.uid) || vis.has(e.to_uid));
     const acc = await env.DB.prepare("SELECT * FROM fin_accounts ORDER BY name").all();
-    const users = all
-      ? (await env.DB.prepare("SELECT login,name,role,active FROM users ORDER BY name").all()).results
-      : [{ login: own, name: me.name, role: me.role, active: 1 }];
+    const allUsers = (await env.DB.prepare("SELECT login,name,role,active FROM users WHERE deleted=0 ORDER BY name").all()).results;
+    const users = vis ? allUsers.filter((u) => vis.has(u.login)) : allUsers;
+    if (!users.length) users.push({ login: own, name: me.name, role: me.role, active: 1 });
+    /* 挂在「已不在通讯录里的账号名」下的记录：多半是改过账号名，界面上要给个合并入口。
+       判断要用全量用户名单，不能用裁剪后的可见名单，否则管理层看到管理员（不在其可见范围）
+       的记录会被误判成旧账号。 */
+    const orphans = [];
+    if (all) {
+      const known = new Set(allUsers.map((u) => u.login).filter((x) => !String(x).includes("#del")));
+      const tally = {};
+      for (const e of entries) {
+        if (!e.uid || e.uid === "__company" || known.has(e.uid)) continue;
+        tally[e.uid] = (tally[e.uid] || 0) + 1;
+      }
+      for (const [uid, n] of Object.entries(tally)) {
+        const a = acc.results.find((x) => x.uid === uid) || {};
+        orphans.push({ uid, n, name: a.name || uid });
+      }
+    }
     return json({
       entries,
       users,
-      accounts: all ? acc.results : acc.results.filter((a) => a.uid === own),
+      orphans,
+      bank: (bankAll
+        ? await env.DB.prepare(FIN_BANK_SEL + " ORDER BY s.pt DESC, s.created_at DESC").all()
+        : await env.DB.prepare(FIN_BANK_SEL + " AND s.uid=? ORDER BY s.pt DESC, s.created_at DESC").bind(own).all()
+      ).results,
+      bankAll,
+      canCo,
+      accounts: (vis ? acc.results.filter((a) => vis.has(a.uid)) : acc.results).map((a) => ({ ...a, banks: finBanks(a) })),
       cats: await finCfgGet(env, "cats", FIN_DEFAULT_CATS),
-      opening: await finCfgGet(env, "opening", { date: "", cash: 0, card: 0 }),
       me: { uid: own, name: me.name, role: me.role },
       canAll: all,
       owner: isOwner,
+      ownerLogin: OWNER,
     });
   }
 
@@ -488,32 +2359,86 @@ async function finApi(req, env, me, seg, url, body) {
     const amount = Math.round(num(b.amount) * 100) / 100;
     if (!(amount > 0)) return err("金额要大于 0");
     if (kind === "float" && !isOwner) return err("只有财务负责人能发备用金", 403);
-    let uid = all && b.uid ? String(b.uid) : own;
-    if (kind === "move") uid = own;   // 取现/存现只动自己账户
-    const toUid = kind === "float" ? String(b.to_uid || "") : "";
+    const toUid = (kind === "float" || kind === "transfer") ? String(b.to_uid || "").slice(0, 64) : "";
+    /* 上缴 / 结算：把钱交回公司账户或交回财务负责人。这条谁都能记（被结算的人自己也能记） */
+    const settleTo = kind === "transfer" && (toUid === CO || toUid === OWNER);
+    if (kind === "transfer" && !all && !isOwner && !settleTo) return err("只有财务负责人能登记人员转账", 403);
+    /* 记账只记自己：归属永远是本人；公司账户是共用的一级户，只有有记账权的人能往里记；
+       结算允许负责人 / 管理员替别人记（钱是从别人手上交回来的） */
+    const want = String(b.uid || "").slice(0, 64);
+    const onBehalf = settleTo && (isOwner || isAdmin) && !!want && want !== own && want !== CO;
+    if (want && want !== own && !(canCo && want === CO) && !onBehalf) return err("只能记自己的账", 403);
+    if (onBehalf && !(await env.DB.prepare("SELECT id FROM users WHERE login=?").bind(want).first())) return err("没有这个账号", 400);
+    const uid = want === CO ? CO : (onBehalf ? want : own);
+    if (uid === CO && !canCo) return err("只有财务 / 管理员能记公司账户", 403);
     if (kind === "float" && !toUid) return err("备用金要选发给谁");
+    const toCh = kind === "transfer" ? (String(b.to_ch || "") === "card" ? "card" : "cash") : "";
+    if (kind === "transfer") {
+      if (!toUid) return err("转账要选转给谁");
+      if (toUid === uid) return err("转出人和转入人不能是同一个人");
+      /* 对外调拨只有两个出方：公司账户、财务负责人；「交回公司 / 交回负责人」的上缴不受限 */
+      if (!settleTo && uid !== CO && uid !== OWNER) {
+        return err("只有公司账户或财务负责人能对外调拨，其他人的资金往来请记支出", 403);
+      }
+    }
+    const scope = await finVisible(env, me);
+    /* 交回公司 / 交回负责人 不受可见范围限制（这是上缴，不是调拨给别人） */
+    if (scope && toUid && toUid !== CO && toUid !== OWNER && !scope.has(toUid)) return err("只能转给负责人和员工", 403);
     const photos = Array.isArray(b.photos) ? b.photos.slice(0, 6).map(String) : [];
+    const note = String(b.note || "");
+    if (kind !== "move" && kind !== "transfer" && !note.trim()) return err("备注要填");
+    const inv = kind === "out" || kind === "in" ? (b.inv ? 1 : 0) : 0;
+    if (inv && !photos.length) return err("有发票就要上传发票照片");
+    /* 现金 / 银行两本账；银行账尽量落到具体的卡上：没给、而这户只有一张卡就自动带上 */
+    const ch = String(b.ch || "cash") === "card" ? "card" : "cash";
+    const acct = ch === "card" ? "bank" : "cash";
+    if (uid === CO && acct === "cash") return err("公司账户只有银行口，请选银行", 400);
+    let cardId = "";
+    if (acct === "bank") {
+      const cards = finBanks(await env.DB.prepare("SELECT * FROM fin_accounts WHERE uid=?").bind(uid).first());
+      const want = String(b.card_id || "");
+      if (want) {
+        if (!cards.some((c) => c.id === want)) return err("这张卡不在这个账户名下", 400);
+        cardId = want;
+      } else if (cards.length === 1) cardId = cards[0].id;
+    }
     const id = crypto.randomUUID().replace(/-/g, "").slice(0, 20);
+    const tr = await trPair(env, note);
     await env.DB.prepare(
-      `INSERT INTO fin_entries(id,uid,by_name,date,kind,cat,ft,ch,amount,note,photos,to_uid,created_by,created_at)
-       VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)`
-    ).bind(id, uid, me.name || own, b.date, kind, String(b.cat || ""), String(b.ft || "life"),
-           String(b.ch || "cash"), amount, String(b.note || ""), JSON.stringify(photos),
-           toUid, me.id, nowISO()).run();
+      `INSERT INTO fin_entries(id,uid,by_name,date,kind,cat,ft,ch,acct,card_id,state,src,amount,note,note_en,note_zh,photos,to_uid,to_ch,inv,created_by,created_at)
+       VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`
+    ).bind(id, uid, me.name || own, b.date, kind, finCatNorm(b.cat), String(b.ft || "life"),
+           ch, acct, cardId, "recorded", "manual", amount, note, tr.en, tr.zh, JSON.stringify(photos),
+           toUid, toCh, inv, me.id, nowISO()).run();
     await audit(env, me, "fin.add", id, `${kind} ${amount}`);
     return json({ id }, 201);
   }
 
-  /* 老账号并入新账号（一次性迁移用） */
+  /* 老账号并入新账号（改过账号名后用这个把旧记录搬过来） */
   if (sub === "remap" && req.method === "POST") {
     if (!isAdmin) return err("只有管理员能改", 403);
     const b = await body();
     const from = String(b.from || ""), to = String(b.to || "");
     if (!from || !to) return err("要给出 from / to");
-    const r1 = await env.DB.prepare("UPDATE fin_entries SET uid=? WHERE uid=?").bind(to, from).run();
-    await env.DB.prepare("UPDATE fin_entries SET to_uid=? WHERE to_uid=?").bind(to, from).run();
-    await env.DB.prepare("UPDATE fin_accounts SET uid=? WHERE uid=?").bind(to, from).run();
-    return json({ ok: true, moved: r1.meta.changes });
+    if (from === to) return err("同一个账号不用合并");
+    const moved = await renameLogin(env, from, to);
+    await audit(env, me, "fin.remap", from, "→ " + to + " " + moved.entries);
+    return json({ ok: true, moved });
+  }
+
+  /* 补票：老记录人工标「有票 / 无票」，只改 inv（不校验备注 / 照片） */
+  if (sub === "entries" && seg[2] && seg[3] === "inv" && req.method === "PUT") {
+    const row = await env.DB.prepare("SELECT * FROM fin_entries WHERE id=?").bind(seg[2]).first();
+    if (!row) return err("记录不存在", 404);
+    if (!isOwner && !all && row.uid !== own) return err("只能标自己的记录", 403);
+    if (row.uid === CO && !canCo) return err("只有财务 / 管理员能改公司账户", 403);
+    const visRow = await finVisible(env, me);
+    if (visRow && !visRow.has(row.uid)) return err("看不到别人的账", 403);
+    if (row.kind !== "out" && row.kind !== "in") return err("只有支出/收入分有票无票", 400);
+    const b = await body();
+    const inv = b.inv ? 1 : 0;
+    await env.DB.prepare("UPDATE fin_entries SET inv=? WHERE id=?").bind(inv, seg[2]).run();
+    return json({ ok: true, inv });
   }
 
   /* 改照片（管理员或本人） */
@@ -523,7 +2448,11 @@ async function finApi(req, env, me, seg, url, body) {
     if (!isAdmin && row.uid !== own) return err("只能改自己的记录", 403);
     const b = await body();
     const photos = Array.isArray(b.photos) ? b.photos.slice(0, 6).map(String) : [];
+    if (Number(row.inv) && !photos.length) return err("有发票要保留至少一张发票照片");
     await env.DB.prepare("UPDATE fin_entries SET photos=? WHERE id=?").bind(JSON.stringify(photos), seg[2]).run();
+    const keepP = new Set(photos.map(String));
+    const goneP = coParse(row.photos, []).map(String).filter((k) => k && !keepP.has(k));
+    if (goneP.length) await feedMediaPurge(env, goneP);
     return json({ ok: true, photos: photos.length });
   }
 
@@ -532,18 +2461,64 @@ async function finApi(req, env, me, seg, url, body) {
     const row = await env.DB.prepare("SELECT * FROM fin_entries WHERE id=?").bind(seg[2]).first();
     if (!row) return err("记录不存在", 404);
     if (!isOwner && !all && row.uid !== own) return err("只能改自己的记录", 403);
+    if (row.uid === CO && !canCo) return err("只有财务 / 管理员能改公司账户", 403);
+    const visPatch = await finVisible(env, me);
+    if (visPatch && !visPatch.has(row.uid)) return err("看不到别人的账", 403);
     const b = await body();
     if (!DAY_RE.test(String(b.date || ""))) return err("日期要 YYYY-MM-DD");
     const amount = Math.round(num(b.amount) * 100) / 100;
     if (!(amount > 0)) return err("金额要大于 0");
     const photos = Array.isArray(b.photos) ? b.photos.slice(0, 6).map(String) : JSON.parse(row.photos || "[]");
-    const cat = row.kind === "float" ? "" : String(b.cat || "");
-    const ft = row.kind === "float" ? "life" : String(b.ft || "life");
-    const ch = String(b.ch || "cash") === "card" ? "card" : "cash";
-    const toUid = row.kind === "float" ? String(b.to_uid || "") : "";
+    const cat = row.kind === "float" || row.kind === "transfer" ? "" : finCatNorm(b.cat);
+    const ft = row.kind === "float" || row.kind === "transfer" ? "life" : String(b.ft || "life");
+    const ch = String(b.ch === undefined ? (row.ch || "cash") : b.ch) === "card" ? "card" : "cash";
+    const acct = ch === "card" ? "bank" : "cash";
+    if (row.uid === CO && acct === "cash") return err("公司账户只有银行口，请选银行", 400);
+    let cardId = "";
+    if (acct === "bank") {
+      const cards = finBanks(await env.DB.prepare("SELECT * FROM fin_accounts WHERE uid=?").bind(row.uid).first());
+      const want = String(b.card_id === undefined ? (row.card_id || "") : b.card_id);
+      if (want) {
+        if (!cards.some((c) => c.id === want)) return err("这张卡不在这个账户名下", 400);
+        cardId = want;
+      } else if (cards.length === 1) cardId = cards[0].id;
+    }
+    let toUid = "";
+    if (row.kind === "float" || row.kind === "transfer") toUid = String(b.to_uid || "");
+    if (row.kind === "float" && !toUid) return err("备用金要选发给谁");
+    const toCh = row.kind === "transfer" ? (String(b.to_ch || "") === "card" ? "card" : "cash") : "";
+    if (row.kind === "transfer") {
+      if (!toUid) return err("转账要选转给谁");
+      if (toUid === row.uid) return err("转出人和转入人不能是同一个人");
+      /* 改记录也不能把「上缴」改成「转给同事」：出方不是公司账户 / 负责人时，只能交回这两方 */
+      const settlePatch = toUid === CO || toUid === OWNER;
+      if (!settlePatch && row.uid !== CO && row.uid !== OWNER) {
+        return err("只有公司账户或财务负责人能对外调拨", 403);
+      }
+    }
+    /* 别人的账：金额 / 收支渠道 / 转入方不许动，只能改分类、备注、发票这些信息类字段 */
+    if (row.uid !== own && row.uid !== CO && !isOwner) {
+      const same = (a, b2) => Math.abs(Number(a) - Number(b2)) < 0.005;
+      if (!same(amount, row.amount)) return err("别人的金额不能改（只能改分类 / 备注）", 403);
+      if (ch !== row.ch) return err("别人的收支渠道不能改（只能改分类 / 备注）", 403);
+      if (cardId !== String(row.card_id || "")) return err("别人的银行卡不能改（只能改分类 / 备注）", 403);
+      if ((row.kind === "transfer" || row.kind === "float")
+        && (toUid !== String(row.to_uid || "") || String(toCh || "") !== String(row.to_ch || ""))) {
+        return err("别人的转入方不能改（只能改分类 / 备注）", 403);
+      }
+    }
+    const note = b.note === undefined ? String(row.note || "") : String(b.note);
+    if ((row.kind === "out" || row.kind === "in" || row.kind === "float") && !note.trim()) return err("备注要填");
+    const inv = row.kind === "out" || row.kind === "in"
+      ? (b.inv === undefined ? (Number(row.inv) ? 1 : 0) : (b.inv ? 1 : 0)) : 0;
+    if (inv && !photos.length) return err("有发票就要上传发票照片");
+    const tr = await trPair(env, note);
     await env.DB.prepare(
-      `UPDATE fin_entries SET date=?,cat=?,ft=?,ch=?,amount=?,note=?,photos=?,to_uid=? WHERE id=?`
-    ).bind(String(b.date), cat, ft, ch, amount, String(b.note || ""), JSON.stringify(photos), toUid, row.id).run();
+      `UPDATE fin_entries SET date=?,cat=?,ft=?,ch=?,acct=?,card_id=?,amount=?,note=?,note_en=?,note_zh=?,photos=?,to_uid=?,to_ch=?,inv=? WHERE id=?`
+    ).bind(String(b.date), cat, ft, ch, acct, cardId, amount, note, tr.en, tr.zh, JSON.stringify(photos), toUid, toCh, inv, row.id).run();
+    const keepE = new Set(photos.map(String));
+    const goneE = coParse(row.photos, []).map(String).filter((k) => k && !keepE.has(k));
+    if (goneE.length) await feedMediaPurge(env, goneE);
     await audit(env, me, "fin.edit", row.id, `${row.kind} ${amount}`);
     return json({ ok: true });
   }
@@ -552,8 +2527,14 @@ async function finApi(req, env, me, seg, url, body) {
   if (sub === "entries" && seg[2] && req.method === "DELETE") {
     const row = await env.DB.prepare("SELECT * FROM fin_entries WHERE id=?").bind(seg[2]).first();
     if (!row) return err("记录不存在", 404);
-    if (!isOwner && !all && row.uid !== own) return err("只能删自己的记录", 403);
+    /* 只能删自己的；公司账户的账要 canCo；负责人例外 */
+    if (row.uid !== own && row.uid !== CO && !isOwner) return err("只能删自己的记录", 403);
+    if (row.uid === CO && !canCo) return err("只有财务 / 管理员能删公司账户的记录", 403);
+    const visDel = await finVisible(env, me);
+    if (visDel && !visDel.has(row.uid)) return err("看不到别人的账", 403);
     await env.DB.prepare("DELETE FROM fin_entries WHERE id=?").bind(seg[2]).run();
+    const pics = coParse(row.photos, []).map(String).filter(Boolean);
+    if (pics.length) await feedMediaPurge(env, pics);
     await audit(env, me, "fin.del", seg[2], `${row.kind} ${row.amount}`);
     return json({ ok: true });
   }
@@ -564,20 +2545,65 @@ async function finApi(req, env, me, seg, url, body) {
     if (!isOwner) return err("只有财务负责人能改余额", 403);
     const b = await body();
     const cur = await env.DB.prepare("SELECT * FROM fin_accounts WHERE uid=?").bind(uid).first();
+    const banks = (b.banks !== undefined ? finBanksClean(b.banks) : (cur ? finBanks(cur) : []))
+      .map((x) => ({ ...x, id: x.id || newBankId() }));
+    const clash = await finBankClash(env, uid, banks);
+    if (clash) return err(`卡号 ${clash.no} 已登记在「${clash.name}」名下，一张卡只能属于一个账户`, 409);
     await env.DB.prepare(
-      `INSERT INTO fin_accounts(uid,name,bank,card_no,cash,card,since,updated_at) VALUES(?,?,?,?,?,?,?,?)
+      `INSERT INTO fin_accounts(uid,name,bank,card_no,cash,card,since,banks,updated_at) VALUES(?,?,?,?,?,?,?,?,?)
        ON CONFLICT(uid) DO UPDATE SET name=excluded.name,bank=excluded.bank,card_no=excluded.card_no,
-       cash=excluded.cash,card=excluded.card,since=excluded.since,updated_at=excluded.updated_at`
+       cash=excluded.cash,card=excluded.card,since=excluded.since,banks=excluded.banks,updated_at=excluded.updated_at`
     ).bind(uid,
            b.name !== undefined ? String(b.name) : (cur ? cur.name : uid),
-           b.bank !== undefined ? String(b.bank) : (cur ? cur.bank : ""),
-           b.card_no !== undefined ? String(b.card_no) : (cur ? cur.card_no : ""),
+           /* bank / card_no 是老列，留着给备份和外部脚本看：显式给了 banks 就跟着第一条走（删光就清空，免得读出来又活过来） */
+           b.banks !== undefined ? ((banks[0] && banks[0].bank) || "") : (b.bank !== undefined ? String(b.bank) : (cur ? cur.bank : "")),
+           b.banks !== undefined ? ((banks[0] && banks[0].no) || "") : (b.card_no !== undefined ? String(b.card_no) : (cur ? cur.card_no : "")),
            b.cash !== undefined ? num(b.cash) : (cur ? cur.cash : 0),
            b.card !== undefined ? num(b.card) : (cur ? cur.card : 0),
-           b.since !== undefined ? String(b.since) : (cur ? cur.since : ""),
+           b.since !== undefined ? String(b.since) : (cur ? cur.since : FIN_START),
+           JSON.stringify(banks),
            nowISO()).run();
     await audit(env, me, "fin.acct", uid, "");
+    return json({ ok: true, banks });
+  }
+
+  /* 删掉某人的账户设置（期初归零，账目记录不动）；只有财务负责人能删 */
+  if (sub === "accounts" && seg[2] && req.method === "DELETE") {
+    const uid = decodeURIComponent(seg[2]);
+    if (!isOwner) return err("只有财务负责人能删账户设置", 403);
+    await env.DB.prepare("DELETE FROM fin_accounts WHERE uid=?").bind(uid).run();
+    await audit(env, me, "fin.acct.del", uid, "");
     return json({ ok: true });
+  }
+
+  /* 合并老分类：日常/邮费/其它 → 杂费（?dry=1 只报数量） */
+  if (sub === "cats" && seg[2] === "merge" && req.method === "POST") {
+    if (!isOwner) return err("只有财务负责人能合并分类", 403);
+    const dry = new URL(req.url).searchParams.get("dry") === "1";
+    const out = {};
+    let total = 0;
+    for (const [from, to] of Object.entries(FIN_CAT_MERGE)) {
+      const r = await env.DB.prepare("SELECT COUNT(*) c FROM fin_entries WHERE cat=?").bind(from).first();
+      const n = (r && r.c) || 0;
+      out[from] = { to, n };
+      total += n;
+      if (!dry && n) await env.DB.prepare("UPDATE fin_entries SET cat=? WHERE cat=?").bind(to, from).run();
+    }
+    /* 往来科目统一落到 ft=ledger，免得归属显示成「生活」 */
+    const lr = await env.DB.prepare("SELECT COUNT(*) c FROM fin_entries WHERE cat IN ('loan','home') AND ft<>'ledger'").first();
+    const ftFixed = (lr && lr.c) || 0;
+    if (!dry && ftFixed) {
+      await env.DB.prepare("UPDATE fin_entries SET ft='ledger' WHERE cat IN ('loan','home') AND ft<>'ledger'").run();
+    }
+    if (!dry && (total || ftFixed)) {
+      const cfg = await finCfgGet(env, "cats", FIN_DEFAULT_CATS);
+      cfg.life = (cfg.life || []).filter((k) => !FIN_CAT_MERGE[k]);
+      cfg.project = (cfg.project || []).filter((k) => !FIN_CAT_MERGE[k]);
+      cfg.licence = (cfg.licence || []).filter((k) => !FIN_CAT_MERGE[k]);
+      await finCfgSet(env, "cats", cfg);
+      await audit(env, me, "fin.catmerge", "", `${total}/${ftFixed}`);
+    }
+    return json({ ok: true, dry, total, ftFixed, map: out });
   }
 
   /* 分类字典 / 期初 */
@@ -587,17 +2613,347 @@ async function finApi(req, env, me, seg, url, body) {
     await finCfgSet(env, "cats", {
       life: Array.isArray(b.life) ? b.life.map(String) : [],
       project: Array.isArray(b.project) ? b.project.map(String) : [],
+      licence: Array.isArray(b.licence) ? b.licence.map(String) : [],
       names: b.names && typeof b.names === "object" ? b.names : {},
     });
     return json({ ok: true });
   }
-  if (sub === "opening" && req.method === "PUT") {
-    if (!isOwner) return err("只有财务负责人能改期初", 403);
+
+  /* ---------- 银行账单（水单）：上传 → 核对金额 + 核对科目 ---------- */
+  const bankStmtOf = (id) =>
+    env.DB.prepare("SELECT * FROM fin_bank_stmt WHERE id=? AND deleted=0").bind(String(id)).first();
+  const bank2 = (v) => Math.round((Number(v) || 0) * 100) / 100;
+  const bankTxIns = (stmtId, t, i) => env.DB.prepare(
+    `INSERT INTO fin_bank_tx(id,stmt_id,d,descr,ref,debit,credit,bal,cat,entry_id,state,note,ord)
+     VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)`
+  ).bind(crypto.randomUUID().replace(/-/g, "").slice(0, 20), stmtId,
+    DAY_RE.test(String(t.d || "")) ? t.d : "", String(t.descr || "").slice(0, 300),
+    String(t.ref || "").slice(0, 40), bank2(t.debit), bank2(t.credit), bank2(t.bal),
+    String(t.cat || "").slice(0, 60), String(t.entry_id || "").slice(0, 40),
+    ["new", "matched", "ignored"].includes(t.state) ? t.state : "new",
+    String(t.note || "").slice(0, 300), i);
+
+  /* ---------- 银行原始单据（档案层）：按月归档原件 → 可下载、可数字化成账单 ---------- */
+  const docOf = (id) =>
+    env.DB.prepare("SELECT * FROM fin_bank_doc WHERE id=? AND deleted=0").bind(String(id)).first();
+  const docSha = async (bytes) => {
+    const h = await crypto.subtle.digest("SHA-256", bytes);
+    return [...new Uint8Array(h)].map((b) => b.toString(16).padStart(2, "0")).join("");
+  };
+
+  if (sub === "bankdocs" && !seg[2] && req.method === "GET") {
+    if (!bankAll) return err("只有管理员 / 财务能看银行原始单据", 403);
+    const want = String(url.searchParams.get("period") || "");
+    const period = /^\d{4}-\d{2}$/.test(want) ? want : "";
+    const rows = (await env.DB.prepare(
+      "SELECT d.*, (SELECT COUNT(*) FROM fin_bank_stmt s WHERE s.doc_id=d.id AND s.deleted=0 AND s.old=0) stmt_n,"
+      + " (SELECT COUNT(*) FROM fin_bank_stmt s WHERE s.doc_id=d.id AND s.deleted=0) stmt_all_n"
+      + " FROM fin_bank_doc d WHERE d.deleted=0" + (period ? " AND d.period=?" : "")
+      + " ORDER BY d.period DESC, d.uploaded_at DESC"
+    ).bind(...(period ? [period] : [])).all()).results || [];
+    if (url.searchParams.get("csv")) {
+      const head = ["月份", "期间起", "期间止", "主体", "银行", "账号", "币种", "文件名", "页数", "大小KB", "数字化", "版本", "上传人", "上传时间"];
+      const line = (r) => r.map((x) => `"${String(x == null ? "" : x).replace(/"/g, '""')}"`).join(",");
+      const csv = "\ufeff" + [head].concat(rows.map((d) => [d.period, d.pf, d.pt, d.uid, d.bank, d.acct_no, d.ccy, d.file_name,
+        d.pages, Math.round((Number(d.size) || 0) / 1024), Number(d.stmt_n) ? "已数字化" : "未数字化",
+        Number(d.old) ? "旧版本" : "当前", d.created_by, String(d.uploaded_at).slice(0, 16)])).map(line).join("\r\n");
+      return new Response(csv, {
+        headers: {
+          "content-type": "text/csv; charset=utf-8",
+          "content-disposition": 'attachment; filename="bank-docs.csv"',
+        },
+      });
+    }
+    return json({ docs: rows });
+  }
+
+  if (sub === "bankdocs" && !seg[2] && req.method === "POST") {
+    if (!bankAll) return err("只有管理员 / 财务能传银行原始单据", 403);
+    if (!env.PHOTOS) return err("未配置文件存储", 500);
     const b = await body();
-    await finCfgSet(env, "opening", {
-      date: DAY_RE.test(String(b.date || "")) ? b.date : "",
-      cash: num(b.cash), card: num(b.card),
+    const m = /^data:(application\/pdf|image\/[a-z0-9.+-]+);base64,([A-Za-z0-9+/=]+)$/i.exec(String(b.data || ""));
+    if (!m) return err("只收 PDF 或图片");
+    const bytes = Uint8Array.from(atob(m[2]), (c) => c.charCodeAt(0));
+    if (bytes.length > 12 * 1024 * 1024) return err("文件太大（限 12MB）");
+    /* 银行 / 账号 / 币种只能来自「财务账目设置」里登记的卡 */
+    const card = await finCardAny(env, b.card_id);
+    if (!card) return err("先选银行卡：银行和账号只在「财务账目设置」里登记", 400);
+    const uid = card.uid;
+    let period = /^\d{4}-\d{2}$/.test(String(b.period || "")) ? String(b.period) : "";
+    let pf = DAY_RE.test(String(b.pf || "")) ? String(b.pf) : "";
+    let pt = DAY_RE.test(String(b.pt || "")) ? String(b.pt) : "";
+    if (!pf && !pt) {
+      period = period || zMonth();
+      pf = period + "-01";
+      pt = new Date(Date.UTC(Number(period.slice(0, 4)), Number(period.slice(5, 7)), 0)).toISOString().slice(0, 10);
+    } else if (!pf) pf = pt;
+    else if (!pt) pt = pf;
+    if (pf > pt) return err("期间开始不能晚于结束", 400);
+    period = period || pt.slice(0, 7);
+    const hash = await docSha(bytes);
+    /* 同一份文件（同一主体）再传一次 → 直接返回原来那条，别造重复档案 */
+    const dup = await env.DB.prepare("SELECT * FROM fin_bank_doc WHERE hash=? AND uid=? AND card_id=? AND deleted=0")
+      .bind(hash, uid, card.id).first();
+    if (dup) return json({ id: dup.id, dup: true, file_name: dup.file_name });
+    const bank = card.bank, acct_no = card.no;
+    const ext = m[1] === "application/pdf" ? "pdf" : (String(m[1].split("/")[1] || "jpg").replace(/[^a-z0-9]/g, "") || "jpg");
+    const key = `bankdoc/${period}/${hash}.${ext}`;
+    await env.PHOTOS.put(key, bytes, { httpMetadata: { contentType: m[1] } });
+    const id = crypto.randomUUID().replace(/-/g, "").slice(0, 20);
+    /* 同主体 + 同账号 + 同月份重传 = 新版本；旧的原件一个字都不删 */
+    await env.DB.prepare("UPDATE fin_bank_doc SET old=1, replaced_by=? WHERE uid=? AND period=? AND deleted=0"
+      + " AND (card_id=? OR (card_id='' AND bank=? AND acct_no=?))")
+      .bind(id, uid, period, card.id, bank, acct_no).run();
+    await env.DB.prepare(
+      `INSERT INTO fin_bank_doc(id,uid,card_id,bank,acct_no,ccy,period,pf,pt,file_key,file_name,mime,size,pages,hash,note,created_by,uploaded_at)
+       VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`
+    ).bind(id, uid, card.id, bank, acct_no, card.ccy, period, pf, pt, key,
+      String(b.name || "").slice(0, 160), m[1], bytes.length, Number(b.pages) || 0, hash,
+      String(b.note || "").slice(0, 500), own, nowISO()).run();
+    await audit(env, me, "fin.bankdoc.add", id, `${period} ${bank || ""} ${acct_no || ""}`.trim());
+    return json({ id, hash, dup: false }, 201);
+  }
+
+  if (sub === "bankdocs" && seg[2] && seg[3] === "file" && req.method === "GET") {
+    const d = await docOf(seg[2]);
+    if (!bankAll && (!d || d.uid !== own)) return err("只有管理员 / 财务能看原件", 403);
+    if (!d) return err("单据不存在", 404);
+    if (!env.PHOTOS || !d.file_key) return err("没有原始文件", 404);
+    const obj = await env.PHOTOS.get(d.file_key);
+    if (!obj) return err("文件不存在", 404);
+    const name = String(d.file_name || "statement.pdf").replace(/[^\w.\-]+/g, "_");
+    const dl = url.searchParams.get("dl") ? "attachment" : "inline";
+    return new Response(obj.body, {
+      headers: {
+        "content-type": d.mime || (obj.httpMetadata && obj.httpMetadata.contentType) || "application/pdf",
+        "content-disposition": `${dl}; filename="${name}"`,
+        "cache-control": "private, max-age=600",
+      },
     });
+  }
+
+  if (sub === "bankdocs" && seg[2] && !seg[3] && req.method === "PATCH") {
+    if (!bankAll) return err("只有管理员 / 财务能改档案", 403);
+    const d = await docOf(seg[2]);
+    if (!d) return err("单据不存在", 404);
+    const b = await body();
+    const sets = [], vals = [];
+    if (b.card_id !== undefined) {
+      const card = await finCardAny(env, b.card_id);
+      if (!card || card.uid !== d.uid) return err("这张卡不属于该主体", 400);
+      sets.push("card_id=?", "bank=?", "acct_no=?", "ccy=?");
+      vals.push(card.id, card.bank, card.no, card.ccy);
+    }
+    if (b.period !== undefined && /^\d{4}-\d{2}$/.test(String(b.period))) { sets.push("period=?"); vals.push(String(b.period)); }
+    if (b.pf !== undefined || b.pt !== undefined) {
+      const npf = b.pf !== undefined ? String(b.pf) : d.pf;
+      const npt = b.pt !== undefined ? String(b.pt) : d.pt;
+      if ((npf && !DAY_RE.test(npf)) || (npt && !DAY_RE.test(npt))) return err("期间要 YYYY-MM-DD", 400);
+      if (npf && npt && npf > npt) return err("期间开始不能晚于结束", 400);
+      sets.push("pf=?", "pt=?"); vals.push(npf, npt);
+    }
+    if (b.note !== undefined) { sets.push("note=?"); vals.push(String(b.note || "").slice(0, 500)); }
+    if (b.pages !== undefined) { sets.push("pages=?"); vals.push(Number(b.pages) || 0); }
+    if (!sets.length) return err("没有要改的字段");
+    await env.DB.prepare(`UPDATE fin_bank_doc SET ${sets.join(",")} WHERE id=?`).bind(...vals, d.id).run();
+    return json({ ok: true });
+  }
+
+  /* 软删：原件是证据，R2 里的字节不动，这里只是从档案里摘掉 */
+  if (sub === "bankdocs" && seg[2] && !seg[3] && req.method === "DELETE") {
+    if (!isAdmin) return err("只有管理员能删银行原始单据", 403);
+    const d = await docOf(seg[2]);
+    if (!d) return err("单据不存在", 404);
+    const used = await env.DB.prepare("SELECT COUNT(*) c FROM fin_bank_stmt WHERE doc_id=? AND deleted=0").bind(d.id).first();
+    const n = (used && used.c) || 0;
+    if (n) return err(`这份原件已经数字化出 ${n} 张账单，先把账单删掉再删原件`, 409);
+    await env.DB.prepare("UPDATE fin_bank_doc SET deleted=1 WHERE id=?").bind(d.id).run();
+    await audit(env, me, "fin.bankdoc.del", d.id, d.file_name || "");
+    return json({ ok: true });
+  }
+
+  /* 取水单原件（只有能看这份账的人才给） */
+  if (sub === "bank" && seg[2] === "file" && seg[3] && req.method === "GET") {
+    const st = await bankStmtOf(seg[3]);
+    if (!st) return err("水单不存在", 404);
+    if (!bankAll && st.uid !== own) return err("没有权限", 403);
+    if (!env.PHOTOS || !st.file_key) return err("没有原始文件", 404);
+    const obj = await env.PHOTOS.get(st.file_key);
+    if (!obj) return err("文件不存在", 404);
+    const name = String(st.file_name || "statement.pdf").replace(/[^\w.\-]+/g, "_");
+    return new Response(obj.body, {
+      headers: {
+        "content-type": (obj.httpMetadata && obj.httpMetadata.contentType) || "application/pdf",
+        "content-disposition": `inline; filename="${name}"`,
+        "cache-control": "private, max-age=600",
+      },
+    });
+  }
+
+  /* 列表 */
+  if (sub === "bank" && !seg[2] && req.method === "GET") {
+    const bankSel = FIN_BANK_SEL;
+    const rows = await (bankAll
+      ? env.DB.prepare(bankSel + " ORDER BY s.pt DESC, s.created_at DESC")
+      : env.DB.prepare(bankSel + " AND s.uid=? ORDER BY s.pt DESC, s.created_at DESC").bind(own)
+    ).all();
+    return json({ stmts: rows.results, bankAll });
+  }
+
+  /* 建档（同一主体同一期间再传 = 覆盖：旧记录标记 old=1，仍可回看） */
+  if (sub === "bank" && !seg[2] && req.method === "POST") {
+    const b = await body();
+    const wantUid = b.uid ? String(b.uid).slice(0, 64) : "";
+    if (!bankAll && wantUid && wantUid !== own) return err("只能传自己的水单", 403);
+    const pf = DAY_RE.test(String(b.pf || "")) ? b.pf : "";
+    const pt = DAY_RE.test(String(b.pt || "")) ? b.pt : "";
+    if (!pf || !pt) return err("水单期间要填（起止日期）");
+    if (pf > pt) return err("期间开始不能晚于结束");
+    /* 银行 / 账号 / 币种只能来自「财务账目设置」里登记的卡；主体也跟着卡走 */
+    const card = await finCardAny(env, b.card_id);
+    if (!card) return err("先选银行卡：银行和账号只在「财务账目设置」里登记", 400);
+    if (!bankAll && card.uid !== own) return err("只能传自己的水单", 403);
+    const uid = card.uid;
+    const txs = Array.isArray(b.txs) ? b.txs.slice(0, 2000) : [];
+    /* 原件先认下来：认不出来就直接退出，免得留一条挂不上原件的账单、还把当前版本顶成 old */
+    const docId = String(b.doc_id || "").slice(0, 40);
+    const doc = docId ? await docOf(docId) : null;
+    if (docId && !doc) return err("原始单据不存在", 404);
+    if (doc && doc.uid !== uid) return err("这份原件不属于该主体", 400);
+    if (doc && doc.card_id && doc.card_id !== card.id) return err("这份原件属于另一张卡", 400);
+    const id = crypto.randomUUID().replace(/-/g, "").slice(0, 20);
+    /* 覆盖只限同一张卡同一期间：不同卡同期间互不影响（否则两张卡会互相顶掉） */
+    await env.DB.prepare("UPDATE fin_bank_stmt SET old=1 WHERE uid=? AND card_id=? AND pf=? AND pt=? AND deleted=0")
+      .bind(uid, card.id, pf, pt).run();
+    await env.DB.prepare(
+      `INSERT INTO fin_bank_stmt(id,uid,card_id,bank,acct_no,ccy,pf,pt,open_bal,close_bal,total_in,total_out,
+         file_key,file_name,pages,txn_n,status,note,parse_by,doc_id,created_by,created_at,old)
+       VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,0)`
+    ).bind(id, uid, card.id, card.bank, card.no,
+      card.ccy, pf, pt, bank2(b.open_bal), bank2(b.close_bal),
+      bank2(b.total_in), bank2(b.total_out), "", "", 0, txs.length,
+      ["open", "checked", "diff"].includes(b.status) ? b.status : "open",
+      String(b.note || "").slice(0, 500), String(b.parse_by || "").slice(0, 40), doc ? doc.id : "", own, nowISO()).run();
+    for (let i = 0; i < txs.length; i++) await bankTxIns(id, txs[i], i).run();
+    /* 从「银行原始单据」数字化出来的账单：原件上的期间跟着读出来的实际起止走，
+       归档月不动（用户选的目录），只补真实区间 */
+    if (doc) {
+      await env.DB.prepare(
+        "UPDATE fin_bank_doc SET pf=?, pt=? WHERE id=? AND (pf='' OR pt='' OR pf=period||'-01')"
+      ).bind(pf, pt, doc.id).run();
+    }
+    return json({ id, txn_n: txs.length }, 201);
+  }
+
+  /* 上传原件（PDF / 图片，data URL） */
+  if (sub === "bank" && seg[2] && seg[3] === "file" && req.method === "POST") {
+    if (!env.PHOTOS) return err("未配置文件存储", 500);
+    const st = await bankStmtOf(seg[2]);
+    if (!st) return err("水单不存在", 404);
+    if (!bankAll && st.uid !== own) return err("没有权限", 403);
+    const b = await body();
+    const m = /^data:(application\/pdf|image\/[a-z0-9.+-]+);base64,([A-Za-z0-9+/=]+)$/i.exec(String(b.data || ""));
+    if (!m) return err("只收 PDF 或图片");
+    const bytes = Uint8Array.from(atob(m[2]), (c) => c.charCodeAt(0));
+    if (bytes.length > 12 * 1024 * 1024) return err("文件太大（限 12MB）");
+    const ext = m[1] === "application/pdf" ? "pdf" : (String(m[1].split("/")[1] || "jpg").replace(/[^a-z0-9]/g, "") || "jpg");
+    const key = `bank/${st.id}/${Date.now()}.${ext}`;
+    await env.PHOTOS.put(key, bytes, { httpMetadata: { contentType: m[1] } });
+    await env.DB.prepare("UPDATE fin_bank_stmt SET file_key=?, file_name=?, pages=? WHERE id=?")
+      .bind(key, String(b.name || "").slice(0, 160), Number(b.pages) || 0, st.id).run();
+    return json({ key, size: bytes.length }, 201);
+  }
+
+  /* 重写逐笔（解析结果或手工补录） */
+  if (sub === "bank" && seg[2] && seg[3] === "tx" && req.method === "POST") {
+    if (!bankAll) return err("只有管理员/财务能改水单", 403);
+    const st = await bankStmtOf(seg[2]);
+    if (!st) return err("水单不存在", 404);
+    const b = await body();
+    if (!Array.isArray(b.txs)) return err("txs 要用数组");
+    const txs = b.txs.slice(0, 2000);
+    await env.DB.prepare("DELETE FROM fin_bank_tx WHERE stmt_id=?").bind(st.id).run();
+    for (let i = 0; i < txs.length; i++) await bankTxIns(st.id, txs[i], i).run();
+    await env.DB.prepare("UPDATE fin_bank_stmt SET txn_n=? WHERE id=?").bind(txs.length, st.id).run();
+    return json({ ok: true, txn_n: txs.length });
+  }
+
+  /* 单笔：改科目 / 配对 / 忽略 */
+  if (sub === "bank" && seg[2] === "tx" && seg[3] && req.method === "PATCH") {
+    if (!bankAll) return err("只有管理员/财务能改水单", 403);
+    const b = await body();
+    const row = await env.DB.prepare("SELECT * FROM fin_bank_tx WHERE id=?").bind(String(seg[3])).first();
+    if (!row) return err("这笔不存在", 404);
+    const sets = [];
+    const vals = [];
+    if (b.cat !== undefined) { sets.push("cat=?"); vals.push(String(b.cat || "").slice(0, 60)); }
+    if (b.entry_id !== undefined) { sets.push("entry_id=?"); vals.push(String(b.entry_id || "").slice(0, 40)); }
+    if (b.state !== undefined) {
+      sets.push("state=?");
+      vals.push(["new", "matched", "ignored"].includes(b.state) ? b.state : "new");
+    }
+    if (b.note !== undefined) { sets.push("note=?"); vals.push(String(b.note || "").slice(0, 300)); }
+    if (!sets.length) return err("没有要改的字段");
+    await env.DB.prepare(`UPDATE fin_bank_tx SET ${sets.join(",")} WHERE id=?`).bind(...vals, row.id).run();
+    return json({ ok: true });
+  }
+
+  /* 明细 */
+  if (sub === "bank" && seg[2] && seg[2] !== "file" && seg[2] !== "tx" && !seg[3] && req.method === "GET") {
+    const st = await bankStmtOf(seg[2]);
+    if (!st) return err("水单不存在", 404);
+    if (!bankAll && st.uid !== own) return err("没有权限", 403);
+    const txs = (await env.DB.prepare("SELECT * FROM fin_bank_tx WHERE stmt_id=? ORDER BY ord").bind(st.id).all()).results;
+    return json({ stmt: st, txs });
+  }
+
+  /* 改状态 / 备注 / 表头数字 */
+  if (sub === "bank" && seg[2] && seg[2] !== "file" && seg[2] !== "tx" && !seg[3] && req.method === "PATCH") {
+    if (!bankAll) return err("只有管理员/财务能改水单", 403);
+    const st = await bankStmtOf(seg[2]);
+    if (!st) return err("水单不存在", 404);
+    const b = await body();
+    const sets = [], vals = [];
+    const numFields = ["open_bal", "close_bal", "total_in", "total_out"];
+    for (const f of numFields) if (b[f] !== undefined) { sets.push(`${f}=?`); vals.push(bank2(b[f])); }
+    if (b.card_id !== undefined) {
+      const card = await finCardAny(env, b.card_id);
+      if (!card || card.uid !== st.uid) return err("这张卡不属于该水单的主体", 400);
+      sets.push("card_id=?", "bank=?", "acct_no=?", "ccy=?");
+      vals.push(card.id, card.bank, card.no, card.ccy);
+    }
+    for (const f of ["note", "parse_by"]) {
+      if (b[f] !== undefined) { sets.push(`${f}=?`); vals.push(String(b[f] || "").slice(0, f === "note" ? 500 : 80)); }
+    }
+    let npf = st.pf, npt = st.pt;
+    if (b.pf !== undefined) {
+      if (!DAY_RE.test(String(b.pf))) return err("期间起要 YYYY-MM-DD", 400);
+      npf = String(b.pf); sets.push("pf=?"); vals.push(npf);
+    }
+    if (b.pt !== undefined) {
+      if (!DAY_RE.test(String(b.pt))) return err("期间止要 YYYY-MM-DD", 400);
+      npt = String(b.pt); sets.push("pt=?"); vals.push(npt);
+    }
+    if (npf && npt && npf > npt) return err("期间开始不能晚于结束", 400);
+    if (b.status !== undefined) {
+      const stt = ["open", "checked", "diff"].includes(b.status) ? b.status : "open";
+      sets.push("status=?"); vals.push(stt);
+      sets.push("checked_by=?"); vals.push(stt === "checked" ? own : "");
+      sets.push("checked_at=?"); vals.push(stt === "checked" ? nowISO() : "");
+    }
+    if (!sets.length) return err("没有要改的字段");
+    await env.DB.prepare(`UPDATE fin_bank_stmt SET ${sets.join(",")} WHERE id=?`).bind(...vals, st.id).run();
+    return json({ ok: true });
+  }
+
+  /* 删除（软删；原件一起删） */
+  if (sub === "bank" && seg[2] && seg[2] !== "file" && seg[2] !== "tx" && !seg[3] && req.method === "DELETE") {
+    if (!bankAll) return err("只有管理员/财务能删水单", 403);
+    const st = await bankStmtOf(seg[2]);
+    if (!st) return err("水单不存在", 404);
+    await env.DB.prepare("UPDATE fin_bank_stmt SET deleted=1 WHERE id=?").bind(st.id).run();
+    await env.DB.prepare("DELETE FROM fin_bank_tx WHERE stmt_id=?").bind(st.id).run();
+    if (env.PHOTOS && st.file_key) { try { await env.PHOTOS.delete(st.file_key); } catch (e) {} }
     return json({ ok: true });
   }
 
@@ -610,22 +2966,46 @@ async function finApi(req, env, me, seg, url, body) {
     const bytes = Uint8Array.from(atob(m[2]), (c) => c.charCodeAt(0));
     if (bytes.length > 8 * 1024 * 1024) return err("图片太大（限 8MB）");
     const ext = m[1] === "image/png" ? "png" : m[1] === "image/webp" ? "webp" : "jpg";
-    const dir = String(b.dir || "") === "feed" ? "feed" : "fin";
-    const key = `${dir}/${new Date().toISOString().slice(0, 7)}/${crypto.randomUUID()}.${ext}`;
+    const dir = ["feed", "prod", "survey"].includes(String(b.dir || "")) ? String(b.dir) : "fin";
+    const key = `${dir}/${zMonth()}/${crypto.randomUUID()}.${ext}`;
     await env.PHOTOS.put(key, bytes, { httpMetadata: { contentType: m[1] } });
     return json({ key }, 201);
   }
   if (sub === "photo" && seg[2] && req.method === "GET") {
     if (!env.PHOTOS) return err("未配置照片存储", 500);
     const key = seg.slice(2).join("/");
+    /* 分片式视频：清单在 <key>/m，按 Range 直接读分片 */
+    if (/^feed\/v\/[a-z0-9]{16,40}$/.test(key)) {
+      const mk = await env.PHOTOS.get(key + "/m");
+      if (!mk) return err("视频还没传完", 404);
+      let job = null;
+      try { job = JSON.parse(await (mk.text ? mk.text() : new Response(mk.body).text())); } catch (e) { job = null; }
+      if (!job || !Array.isArray(job.sizes) || !job.sizes.length) return err("视频分片记录坏了", 500);
+      return feedVidServe(env, req, key, job);
+    }
+    const meta = await env.PHOTOS.head(key);
+    if (!meta) return err("文件不存在", 404);
+    const size = Number(meta.size) || 0;
+    const type = (meta.httpMetadata && meta.httpMetadata.contentType) || "image/jpeg";
+    const headers = { "content-type": type, "accept-ranges": "bytes", "cache-control": "private, max-age=31536000" };
+    /* 视频要能拖进度、iOS 要 206，不认 Range 就只能整段下载，播不了 */
+    const rg = /^bytes=(\d*)-(\d*)$/.exec(String(req.headers.get("range") || "").trim());
+    if (rg && (rg[1] || rg[2]) && size) {
+      let start = rg[1] ? Number(rg[1]) : Math.max(0, size - Number(rg[2] || 0));
+      let end = rg[1] && rg[2] ? Number(rg[2]) : size - 1;
+      if (!Number.isFinite(start) || start < 0) start = 0;
+      if (!Number.isFinite(end) || end >= size) end = size - 1;
+      if (start > end) return new Response(null, { status: 416, headers: { "content-range": `bytes */${size}` } });
+      const part = await env.PHOTOS.get(key, { range: { offset: start, length: end - start + 1 } });
+      if (!part) return err("文件不存在", 404);
+      return new Response(part.body, {
+        status: 206,
+        headers: { ...headers, "content-range": `bytes ${start}-${end}/${size}`, "content-length": String(end - start + 1) },
+      });
+    }
     const obj = await env.PHOTOS.get(key);
-    if (!obj) return err("照片不存在", 404);
-    return new Response(obj.body, {
-      headers: {
-        "content-type": (obj.httpMetadata && obj.httpMetadata.contentType) || "image/jpeg",
-        "cache-control": "private, max-age=31536000",
-      },
-    });
+    if (!obj) return err("文件不存在", 404);
+    return new Response(obj.body, { headers: size ? { ...headers, "content-length": String(size) } : headers });
   }
 
   /* 迁移导入（仅管理员，按 legacy_id 幂等） */
@@ -639,13 +3019,13 @@ async function finApi(req, env, me, seg, url, body) {
       const dup = await env.DB.prepare("SELECT id FROM fin_entries WHERE legacy_id=?").bind(leg).first();
       if (dup) { skipped++; continue; }
       await env.DB.prepare(
-        `INSERT INTO fin_entries(id,uid,by_name,date,kind,cat,ft,ch,amount,note,photos,to_uid,created_by,created_at,legacy_id)
-         VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`
+        `INSERT INTO fin_entries(id,uid,by_name,date,kind,cat,ft,ch,amount,note,photos,to_uid,to_ch,created_by,created_at,legacy_id)
+         VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`
       ).bind(crypto.randomUUID().replace(/-/g, "").slice(0, 20), String(e.uid || ""), String(e.by_name || e.by || ""),
              String(e.date || ""), FIN_KINDS.includes(e.kind) ? e.kind : "out", String(e.cat || ""),
              String(e.ft || "life"), String(e.ch || "cash"), num(e.amount), String(e.note || ""),
              JSON.stringify(Array.isArray(e.photos) ? e.photos : []), String(e.to_uid || ""),
-             me.id, String(e.created_at || nowISO()), leg).run();
+             String(e.to_ch || ""), me.id, String(e.created_at || nowISO()), leg).run();
       added++;
     }
     for (const [uid, a] of Object.entries(b.accounts || {})) {
@@ -657,7 +3037,6 @@ async function finApi(req, env, me, seg, url, body) {
              num(a.cash), num(a.card), String(a.since || ""), nowISO()).run();
     }
     if (b.cats) await finCfgSet(env, "cats", b.cats);
-    if (b.opening) await finCfgSet(env, "opening", b.opening);
     const chk = await env.DB.prepare("SELECT COUNT(*) AS n, SUM(amount) AS s FROM fin_entries").first();
     await audit(env, me, "fin.import", "", `added=${added} skipped=${skipped}`);
     return json({ added, skipped, count: chk.n, total: Math.round((chk.s || 0) * 100) / 100 });
@@ -691,6 +3070,104 @@ async function runBackup(env) {
   return { key: key, bytes: body.length, kept: keys.length - drop.length };
 }
 
+/* ---------- 矿证：矿权申请助手（licence.html 的数据面） ---------- */
+const LIC_MAX_JSON = 8 * 1024 * 1024;
+
+async function licEnsure(env) {
+  await env.DB.prepare(
+    "CREATE TABLE IF NOT EXISTS licence_state(id INTEGER PRIMARY KEY, json TEXT NOT NULL, updated_at TEXT)"
+  ).run();
+}
+
+/* 纯文本走 Gemini；没配 key 或出错返回空串，前端回退模板 */
+async function aiText(env, system, prompt, maxTokens = 4000, ms = 60000) {
+  const key = env.GEMINI_API_KEY;
+  if (!key || !prompt) return "";
+  try {
+    const r = await fetch(
+      "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=" + encodeURIComponent(key),
+      {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: system || "You write concise, professional documents." }] },
+          contents: [{ role: "user", parts: [{ text: prompt }] }],
+          generationConfig: { temperature: 0.4, maxOutputTokens: maxTokens },
+        }),
+        signal: AbortSignal.timeout(ms),
+      }
+    );
+    if (!r.ok) return "";
+    const j = await r.json();
+    return (j.candidates?.[0]?.content?.parts || []).map((p) => p.text || "").join("").trim();
+  } catch (e) {
+    return "";
+  }
+}
+
+async function licRoute(req, env, url) {
+  const u = await currentUser(req, env);
+  if (!u) return err("请先登录", 401);
+  if (req.method !== "GET") {
+    const o = req.headers.get("origin");
+    if (o && new URL(o).host !== url.host) return err("跨站请求被拒绝", 403);
+  }
+  const path = url.pathname;
+
+  if (path === "/lic/media" && req.method === "GET") {
+    const key = url.searchParams.get("key") || "";
+    if (!/^(lic|company)\//.test(key)) return err("key 不合法", 400);
+    const obj = await env.PHOTOS.get(key);
+    if (!obj) return err("文件不存在", 404);
+    const h = new Headers();
+    h.set("content-type", (obj.httpMetadata && obj.httpMetadata.contentType) || "application/octet-stream");
+    h.set("cache-control", "private, max-age=120");
+    h.set("x-content-type-options", "nosniff");
+    return new Response(obj.body, { headers: h });
+  }
+
+  if (path === "/lic/upload" && req.method === "POST") {
+    const form = await req.formData();
+    const f = form.get("file");
+    if (!f || typeof f.arrayBuffer !== "function") return err("没有文件", 400);
+    if (f.size > 30 * 1024 * 1024) return err("文件太大（限 30MB）", 413);
+    const ext = (String(f.name || "").match(/\.[a-z0-9]{1,8}$/i) || [".bin"])[0].toLowerCase();
+    const key = "lic/" + Date.now() + "_" + Math.random().toString(36).slice(2, 8) + ext;
+    await env.PHOTOS.put(key, await f.arrayBuffer(), {
+      httpMetadata: { contentType: f.type || "application/octet-stream" },
+    });
+    return json({ ok: true, key });
+  }
+
+  if (path === "/lic/" && req.method === "POST") {
+    const b = await req.json().catch(() => ({}));
+    if (b.action === "read") {
+      await licEnsure(env);
+      const row = await env.DB.prepare("SELECT json FROM licence_state WHERE id=1").first();
+      return json({ ok: true, content: row ? row.json : "" });
+    }
+    if (b.action === "save") {
+      const content = String(b.content || "");
+      if (!content) return err("内容为空", 400);
+      if (content.length > LIC_MAX_JSON) return err("数据太大", 413);
+      try { JSON.parse(content); } catch (e) { return err("不是合法 JSON", 400); }
+      await licEnsure(env);
+      await env.DB.prepare(
+        "INSERT INTO licence_state(id,json,updated_at) VALUES(1,?,?) " +
+        "ON CONFLICT(id) DO UPDATE SET json=excluded.json, updated_at=excluded.updated_at"
+      ).bind(content, nowISO()).run();
+      return json({ ok: true });
+    }
+    if (b.action === "draft") {
+      const text = await aiText(env, String(b.system || ""), String(b.prompt || ""), 4096);
+      return text ? json({ ok: true, text }) : json({ ok: false, error: "AI 不可用" });
+    }
+    return err("未知操作", 400);
+  }
+
+  return err("not found", 404);
+}
+
 /* ---------- 野外取样 App 静态文件（R2 → PHOTOS 桶的 sampling/ 前缀） ---------- */
 const SAMPLING_TYPES = {
   html: "text/html; charset=utf-8", js: "application/javascript; charset=utf-8",
@@ -713,7 +3190,7 @@ async function serveSampling(req, env, rel) {
   h.set("content-type", SAMPLING_TYPES[ext] || "application/octet-stream");
   h.set("etag", obj.httpEtag);
   // 页面 / SW / 版本探针必须实时，否则"立即更新"永远拿不到新版本
-  h.set("cache-control", /\.(html|js)$/.test(rel) || rel === "version.txt" ? "no-store" : "public, max-age=3600");
+  h.set("cache-control", /\\.(html|js)$/.test(rel) || rel === "version.txt" ? "no-store" : "public, max-age=3600");
   h.set("x-content-type-options", "nosniff");
   if (req.headers.get("if-none-match") === obj.httpEtag) return new Response(null, { status: 304, headers: h });
   return new Response(req.method === "HEAD" ? null : obj.body, { headers: h });
@@ -724,19 +3201,37 @@ export default {
     const url = new URL(req.url);
     const path = url.pathname;
 
+    // 旧 workers.dev 入口统一跳到自定义域（只跳页面导航，API / 脚本调用不受影响）
+    if ((req.method === "GET" || req.method === "HEAD") && url.host.endsWith(".workers.dev")
+        && (req.headers.get("accept") || "").includes("text/html")) {
+      return new Response(null, { status: 301, headers: { location: "https://ops.ecoboxmine.com" + path + url.search } });
+    }
+
     if (req.method === "GET" && (path === "/" || path === "/index.html")) {
       let u = null;
       try { await ensureSchema(env); u = await currentUser(req, env); } catch (e) {}
       const html = u ? PAGE : LOGIN_PAGE;
       return new Response(html, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
     }
-
-    /* /sampling/* —— 野外取样 App（离线 PWA）。文件放在 R2（PHOTOS 桶）的 sampling/ 前缀下，
+    if (path === "/licence.html" || path === "/licence") {
+      let u = null;
+      try { await ensureSchema(env); u = await currentUser(req, env); } catch (e) {}
+      if (!u) return new Response("", { status: 302, headers: { location: "/" } });
+      return new Response(LIC_PAGE, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
+    }
+    if (path.startsWith("/lic/")) return licRoute(req, env, url);
+    /* PWA：manifest / 图标 / service worker（不需要登录，浏览器装 App 时要抓） */
+    if (path === "/manifest.webmanifest") return new Response(PWA_MANIFEST, { headers: { "content-type": "application/manifest+json; charset=utf-8", "cache-control": "public, max-age=600" } });
+    if (path === "/sw.js") return new Response(PWA_SW, { headers: { "content-type": "text/javascript; charset=utf-8", "cache-control": "no-cache", "service-worker-allowed": "/" } });
+    if (path === "/icon-180.png" || path === "/icon-192.png" || path === "/icon-512.png") {
+      return new Response(pwaIcon(path.slice(1)), { headers: { "content-type": "image/png", "cache-control": "public, max-age=86400" } });
+    }
+        /* /sampling/* —— 野外取样 App（离线 PWA）。文件放在 R2（PHOTOS 桶）的 sampling/ 前缀下，
        改页面只需重新上传文件，不必动这份 Worker 代码。 */
     if (path === "/sampling") return Response.redirect(url.origin + "/sampling/", 302);
     if (path.startsWith("/sampling/")) return serveSampling(req, env, path.slice("/sampling/".length));
 
-    if (!path.startsWith("/api/")) return err("not found", 404);
+if (!path.startsWith("/api/")) return err("not found", 404);
 
     // 写操作只接受同源页面（防 CSRF）
     if (req.method !== "GET") {
@@ -770,7 +3265,7 @@ export default {
         const user = await env.DB.prepare("SELECT * FROM users WHERE id=?").bind(id).first();
         const token = await newSession(env, user, req);
         await audit(env, user, "setup", user.login);
-        return json({ user: publicUser(user) }, 200, { "set-cookie": sessCookie(token, SESSION_DAYS * 86400) });
+        return json({ user: publicUser(user, env) }, 200, { "set-cookie": sessCookie(token, SESSION_DAYS * 86400) });
       }
 
       /* 版本号：页面用它判断要不要提示“立即更新” */
@@ -784,17 +3279,48 @@ export default {
 
       if (seg[0] === "login" && req.method === "POST") {
         const b = await body();
-        const u = await env.DB.prepare("SELECT * FROM users WHERE lower(login)=lower(?)").bind(String(b.login || b.name || "").trim()).first();
-        if (!u || !u.active) return err("账号或密码不对", 401);
-        if (!(await pwdVerify(String(b.password || ""), u))) return err("账号或密码不对", 401);
+        const login = String(b.login || b.name || "").trim();
+        const key = loginKey(login, req);
+        const wait = await loginWait(env, key);
+        if (wait > 0) {
+          return err(`尝试次数过多，请 ${Math.ceil(wait / 60)} 分钟后再试`, 429, { "retry-after": String(wait) });
+        }
+        const u = await env.DB.prepare("SELECT * FROM users WHERE lower(login)=lower(?)").bind(login).first();
+        if (!u || !u.active || u.deleted) {
+          await loginFailAdd(env, key);
+          return err("账号或密码不对", 401);
+        }
+        if (!(await pwdVerify(String(b.password || ""), u))) {
+          await loginFailAdd(env, key);
+          return err("账号或密码不对", 401);
+        }
+        await env.DB.prepare("DELETE FROM login_fail WHERE k=?").bind(key).run();
         await env.DB.prepare("UPDATE users SET last_login=? WHERE id=?").bind(nowISO(), u.id).run();
         const token = await newSession(env, u, req);
-        return json({ user: publicUser(u) }, 200, { "set-cookie": sessCookie(token, SESSION_DAYS * 86400) });
+        return json({ user: publicUser(u, env) }, 200, { "set-cookie": sessCookie(token, SESSION_DAYS * 86400) });
       }
 
       const me = await currentUser(req, env);
 
-      if (seg[0] === "me" && req.method === "GET") return json({ user: me ? publicUser(me) : null });
+      if (seg[0] === "me" && req.method === "GET") return json({ user: me ? publicUser(me, env) : null });
+
+      if (seg[0] === "me" && req.method === "PATCH") {
+        if (!me) return err("请先登录", 401);
+        const b = await body();
+        if (b.lang !== undefined) {
+          const lang = String(b.lang || "").toLowerCase();
+          if (!LANGS.includes(lang)) return err("语言只能是 zh 或 en");
+          await env.DB.prepare("UPDATE users SET lang=? WHERE id=?").bind(lang, me.id).run();
+          me.lang = lang;
+        }
+        if (b.shortcuts !== undefined) {
+          if (!Array.isArray(b.shortcuts)) return err("快捷方式要用数组");
+          const keys = [...new Set(b.shortcuts.map(String))].filter((k) => MODULE_KEYS.includes(k)).slice(0, MAX_PINS);
+          await env.DB.prepare("UPDATE users SET shortcuts=? WHERE id=?").bind(JSON.stringify(keys), me.id).run();
+          me.shortcuts = JSON.stringify(keys);
+        }
+        return json({ user: publicUser(me, env) });
+      }
 
       if (seg[0] === "logout" && req.method === "POST") {
         const token = cookieOf(req, COOKIE);
@@ -833,6 +3359,24 @@ export default {
       /* ---------- 动态 ---------- */
       if (seg[0] === "feed") return await feedApi(req, env, me, seg, body);
 
+      /* ---------- 待办 ---------- */
+      if (seg[0] === "todos") return await todoApi(req, env, me, seg, body);
+
+      /* ---------- 公司资料库 ---------- */
+      if (seg[0] === "companies") return await coApi(req, env, me, seg, url, body);
+
+      /* ---------- 打卡 / 客户 / 出口 ---------- */
+      if (seg[0] === "att") return await attApi(req, env, me, seg, url, body);
+      if (seg[0] === "customers") return await custApi(req, env, me, seg, url, body);
+      if (seg[0] === "surveys") return await surveyApi(req, env, me, seg, url, body);
+      if (seg[0] === "exports") return await expApi(req, env, me, seg, url, body);
+
+      /* 同事名单：派活儿要用，任何登录用户都能读（只有姓名/账号/岗位） */
+      if (seg[0] === "people" && req.method === "GET") {
+        const r = await env.DB.prepare("SELECT login,name,role FROM users WHERE deleted=0 AND active=1 ORDER BY name").all();
+        return json({ me: me.login, people: r.results });
+      }
+
       if (seg[0] === "password" && req.method === "POST") {
         const b = await body();
         if (!(await pwdVerify(String(b.old || ""), me))) return err("原密码不对", 403);
@@ -863,10 +3407,11 @@ export default {
       if (seg[0] === "logs" && !seg[1] && req.method === "POST") {
         const { v, e } = logBody(await body());
         if (e) return err(e);
+        const tr = await trPair(env, v.note);
         const r = await env.DB.prepare(
-          `INSERT INTO logs(day,site,shift,crew,headcount,ore_t,waste_t,grade,cost_usd,note,user_id,created_at,updated_at)
-           VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)`
-        ).bind(v.day, v.site, v.shift, v.crew, v.headcount, v.ore_t, v.waste_t, v.grade, v.cost_usd, v.note, me.id, nowISO(), nowISO()).run();
+          `INSERT INTO logs(day,site,shift,crew,headcount,ore_t,waste_t,product,qty,unit,ta,nb,photos,grade,cost_usd,note,note_en,note_zh,user_id,created_at,updated_at)
+           VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`
+        ).bind(v.day, v.site, v.shift, v.crew, v.headcount, v.ore_t, v.waste_t, v.product, v.qty, v.unit, v.ta, v.nb, v.photos, v.grade, v.cost_usd, v.note, tr.en, tr.zh, me.id, nowISO(), nowISO()).run();
         await audit(env, me, "log.create", String(r.meta.last_row_id), v.site + " " + v.day);
         return json({ id: r.meta.last_row_id }, 201);
       }
@@ -877,9 +3422,10 @@ export default {
         if (!canEdit(me, row)) return err("只能改自己录的", 403);
         const { v, e } = logBody({ ...row, ...(await body()) });
         if (e) return err(e);
+        const tr = await trPair(env, v.note);
         await env.DB.prepare(
-          `UPDATE logs SET day=?,site=?,shift=?,crew=?,headcount=?,ore_t=?,waste_t=?,grade=?,cost_usd=?,note=?,updated_at=? WHERE id=?`
-        ).bind(v.day, v.site, v.shift, v.crew, v.headcount, v.ore_t, v.waste_t, v.grade, v.cost_usd, v.note, nowISO(), row.id).run();
+          `UPDATE logs SET day=?,site=?,shift=?,crew=?,headcount=?,ore_t=?,waste_t=?,product=?,qty=?,unit=?,ta=?,nb=?,photos=?,grade=?,cost_usd=?,note=?,note_en=?,note_zh=?,updated_at=? WHERE id=?`
+        ).bind(v.day, v.site, v.shift, v.crew, v.headcount, v.ore_t, v.waste_t, v.product, v.qty, v.unit, v.ta, v.nb, v.photos, v.grade, v.cost_usd, v.note, tr.en, tr.zh, nowISO(), row.id).run();
         await audit(env, me, "log.update", String(row.id), v.site + " " + v.day);
         return json({ ok: true });
       }
@@ -914,7 +3460,7 @@ export default {
         if (me.role !== "admin") return err("只有管理员能管理人员", 403);
 
         if (!seg[1] && req.method === "GET") {
-          const r = await env.DB.prepare("SELECT * FROM users ORDER BY active DESC, name").all();
+          const r = await env.DB.prepare("SELECT * FROM users WHERE deleted=0 ORDER BY active DESC, name").all();
           return json({ users: r.results.map(publicUser) });
         }
         if (!seg[1] && req.method === "POST") {
@@ -923,13 +3469,13 @@ export default {
           const login = loginOf(b);
           if (!LOGIN_RE.test(login)) return err("账号要 2-60 个字，不能带空格");
           if ((b.password || "").length < 8) return err("密码至少 8 位");
-          const exists = await env.DB.prepare("SELECT id FROM users WHERE lower(login)=lower(?)").bind(login).first();
+          const exists = await env.DB.prepare("SELECT id FROM users WHERE lower(login)=lower(?) AND deleted=0").bind(login).first();
           if (exists) return err("这个账号已经有人用了", 409);
           const salt = rndB64();
           const role = ROLES.includes(b.role) ? b.role : "staff";
           const r = await env.DB.prepare(
-            "INSERT INTO users(login,name,phone,role,site,pwd_hash,pwd_salt,active,created_at) VALUES(?,?,?,?,?,?,?,1,?)"
-          ).bind(login, b.name.trim(), String(b.phone || "").trim(), role, String(b.site || "").trim(), await pwdHash(b.password, salt), salt, nowISO()).run();
+            "INSERT INTO users(login,name,phone,role,pwd_hash,pwd_salt,active,created_at) VALUES(?,?,?,?,?,?,1,?)"
+          ).bind(login, b.name.trim(), String(b.phone || "").trim(), role, await pwdHash(b.password, salt), salt, nowISO()).run();
           if (b.modules !== undefined) {
             await env.DB.prepare("UPDATE users SET modules=? WHERE id=?").bind(cleanModules(b.modules), r.meta.last_row_id).run();
           }
@@ -938,22 +3484,53 @@ export default {
         }
         if (seg[1] && req.method === "PATCH") {
           const u = await env.DB.prepare("SELECT * FROM users WHERE id=?").bind(+seg[1]).first();
-          if (!u) return err("用户不存在", 404);
+          if (!u || u.deleted) return err("用户不存在", 404);
           const b = await body();
           const role = b.role && ROLES.includes(b.role) ? b.role : u.role;
           const active = b.active === undefined ? u.active : (b.active ? 1 : 0);
           if (u.id === me.id && (!active || role !== "admin")) return err("不能把自己降级或停用", 409);
+          let login = u.login;
+          if (b.login !== undefined && String(b.login).trim() && String(b.login).trim().toLowerCase() !== String(u.login).toLowerCase()) {
+            login = String(b.login).trim().toLowerCase();
+            if (!LOGIN_RE.test(login)) return err("账号要 2-60 个字，不能带空格");
+            const dup = await env.DB.prepare("SELECT id FROM users WHERE lower(login)=lower(?) AND deleted=0 AND id<>?").bind(login, u.id).first();
+            if (dup) return err("这个账号已经有人用了", 409);
+          }
           let hash = u.pwd_hash, salt = u.pwd_salt;
           if (b.password) {
             if (b.password.length < 8) return err("密码至少 8 位");
             salt = rndB64(); hash = await pwdHash(b.password, salt);
           }
           const modules = b.modules !== undefined ? cleanModules(b.modules) : u.modules;
-          await env.DB.prepare("UPDATE users SET name=?,phone=?,role=?,site=?,active=?,pwd_hash=?,pwd_salt=?,modules=? WHERE id=?")
-            .bind((b.name || u.name).trim(), b.phone !== undefined ? String(b.phone).trim() : u.phone, role,
-                  b.site !== undefined ? String(b.site).trim() : u.site, active, hash, salt, modules, u.id).run();
+          await env.DB.prepare("UPDATE users SET login=?,name=?,phone=?,role=?,active=?,pwd_hash=?,pwd_salt=?,modules=? WHERE id=?")
+            .bind(login, (b.name || u.name).trim(), b.phone !== undefined ? String(b.phone).trim() : u.phone, role,
+                  active, hash, salt, modules, u.id).run();
           if (!active || b.password) await env.DB.prepare("DELETE FROM sessions WHERE user_id=?").bind(u.id).run();
-          await audit(env, me, "user.update", String(u.id), JSON.stringify({ role, active, pwd: !!b.password, modules: b.modules !== undefined ? 1 : 0 }));
+          let moved = null;
+          if (login !== u.login) {
+            try { moved = await renameLogin(env, u.login, login); }
+            catch (e) {
+              await env.DB.prepare("UPDATE users SET login=? WHERE id=?").bind(u.login, u.id).run();
+              return err("账号名改了但历史记录搬不过去，已撤销：" + e.message, 500);
+            }
+          }
+          await audit(env, me, "user.update", String(u.id), JSON.stringify({ login, role, active, pwd: !!b.password, modules: b.modules !== undefined ? 1 : 0, moved }));
+          return json({ ok: true, moved });
+        }
+        /* 删除 = 标记删除并腾出账号名：他录过的日报/账目还挂在原 id 上，历史不丢 */
+        if (seg[1] && req.method === "DELETE") {
+          const u = await env.DB.prepare("SELECT * FROM users WHERE id=?").bind(+seg[1]).first();
+          if (!u || u.deleted) return err("用户不存在", 404);
+          if (u.id === me.id) return err("不能删除自己", 409);
+          if (u.role === "admin") {
+            const left = await env.DB.prepare("SELECT COUNT(*) c FROM users WHERE role='admin' AND deleted=0 AND active=1").first();
+            if (left.c <= 1) return err("至少要留一个能用的管理员", 409);
+          }
+          const gone = String(u.login).slice(0, 40) + "#del" + u.id;
+          await env.DB.prepare("UPDATE users SET deleted=1,active=0,login=?,phone='',pwd_hash=?,pwd_salt=? WHERE id=?")
+            .bind(gone, rndB64(), rndB64(), u.id).run();
+          await env.DB.prepare("DELETE FROM sessions WHERE user_id=?").bind(u.id).run();
+          await audit(env, me, "user.delete", String(u.id), u.login);
           return json({ ok: true });
         }
       }

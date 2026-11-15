@@ -423,6 +423,16 @@ progress{width:100%;height:10px;margin-top:8px}
       <button class="btn secondary block" id="btn_pull">☁️ 从云端恢复记录</button>
       <button class="btn secondary block" id="btn_import" style="margin-top:8px">📥 从备份文件恢复（JSON）</button>
       <input type="file" id="file_import" accept=".json,application/json" class="hidden">
+      <details style="margin-top:10px">
+        <summary style="font-size:12px;color:var(--muted);cursor:pointer">换过网址 / 换过手机？把旧数据搬过来</summary>
+        <ol style="font-size:13px;line-height:1.7;padding-left:18px;margin:10px 0 8px">
+          <li>用旧地址打开 App：<br><code style="word-break:break-all">https://frankataix-gif.github.io/ecobox-sampling/sampling_helper.html</code></li>
+          <li>「设置 → 📤 导出完整备份」，把 JSON 存到手机</li>
+          <li>回到这里点「📥 从备份文件恢复」，选那个 JSON</li>
+          <li>导入完核对记录条数和照片，再删掉旧地址的桌面图标</li>
+        </ol>
+        <button class="btn secondary block" id="btn_migrate">📥 选备份文件，开始搬</button>
+      </details>
       <p id="pull_info" class="hint" style="margin-top:6px"></p>
       <details style="margin-top:10px">
         <summary style="font-size:12px;color:var(--muted);cursor:pointer">更多格式：GPX / KML / CSV</summary>
@@ -440,7 +450,7 @@ progress{width:100%;height:10px;margin-top:8px}
     </div>
     <div class="card">
       <h3>🔄 版本更新</h3>
-      <p style="font-size:13px;margin:0 0 10px">当前版本 <b id="set_ver">20261115-1000</b></p>
+      <p style="font-size:13px;margin:0 0 10px">当前版本 <b id="set_ver">20261115-1001</b></p>
       <button class="btn primary block hidden" id="btn_now" style="margin-bottom:8px">⬆️ 立即更新到 <span id="now_ver"></span></button>
       <button class="btn secondary block" id="btn_update">🔄 检查更新</button>
       <details style="margin-top:10px">
@@ -1281,8 +1291,12 @@ function drawList(local,cloud,extra={}){
   const empty=$("empty_tip");
   empty.style.display=rows2.length?"none":"";
   if(rows2.length){}else if(!rows.length){
-    empty.innerHTML='暂无记录。换手机或清过浏览器数据？<br><button class="btn secondary" id="btn_pull2" style="margin-top:10px">☁️ 从云端恢复记录</button>';
+    empty.innerHTML='暂无记录。换手机、换过网址或清过浏览器数据？<br>'
+      +'<button class="btn secondary" id="btn_pull2" style="margin-top:10px">☁️ 从云端恢复记录</button>'
+      +'<button class="btn secondary" id="btn_migrate2" style="margin-top:8px">📥 从备份文件搬数据</button>'
+      +'<p class="hint" style="margin-top:8px;text-align:left">旧地址（或旧手机）里「设置 → 导出完整备份」存下的 JSON，在这里选它就能搬过来，照片一起带。</p>';
     const b=$("btn_pull2");if(b)b.onclick=pullSamples;
+    const bm=$("btn_migrate2");if(bm)bm.onclick=()=>$("file_import").click();
   }else{
     empty.textContent="这个分类下没有记录，点「全部」看看";
   }
@@ -1689,33 +1703,61 @@ function normImported(rs){
   o.status=(s0==="synced"||s0==="已同步"||s0==="已上传")?"synced":((s0==="failed"||s0==="失败")?"failed":"pending");
   return o;
 }
+B("btn_migrate").onclick =()=>$("file_import").click();
+/* 从备份 JSON 恢复：记录（含照片）+ 行程；换地址 / 换手机都走这条 */
+async function applyBackup(j,onProg){
+  const arr=Array.isArray(j)?j:(j.samples||[]);
+  if(!arr.length)throw new Error("这个文件里没有记录");
+  const byId=new Map();
+  (await S.all()).forEach(s=>{if(s.sample_id!=null)byId.set(String(s.sample_id),s)});
+  let add=0,upd=0,keep=0,skip=0,ph=0;
+  for(let i=0;i<arr.length;i++){
+    const raw=arr[i];
+    if(!raw||raw.sample_id==null){skip++;continue}
+    const rs=normImported(raw),k=String(rs.sample_id),l=byId.get(k);
+    const fph=(rs.photos||[]).filter(p=>p.blob).length;ph+=fph;
+    if(!l){const rec={...rs};delete rec.id;if(!rec.status)rec.status="pending";await S.put(rec);byId.set(k,rec);add++}
+    else if(l.status==="synced"||!l.status){await S.put({...rs,id:l.id});upd++}
+    else if(fph&&!(l.photos||[]).length){await S.put({...l,photos:rs.photos});upd++} // 本机没照片、文件里有：只补照片
+    else keep++;
+    if(onProg&&(i%4===0||i===arr.length-1))onProg(i+1,arr.length);
+  }
+  let tAdd=0,tSkip=0;
+  if(Array.isArray(j.trips)&&j.trips.length){
+    const seen=new Set((await TRIPS.all()).map(t=>String(t.t0||t.start||("id:"+t.id))));
+    for(const t of j.trips){
+      if(!t)continue;
+      const k=String(t.t0||t.start||("id:"+t.id));
+      if(seen.has(k)){tSkip++;continue}
+      const rec={...t};delete rec.id;await TRIPS.put(rec);seen.add(k);tAdd++;
+    }
+  }
+  return {add,upd,keep,skip,ph,tAdd,tSkip,total:arr.length};
+}
 B("file_import").onchange =async e=>{
   const f=e.target.files&&e.target.files[0];e.target.value="";
   if(!f)return;
-  if(!confirm("从备份文件恢复记录？\n· 本机没有的记录会新增\n· 本机已同步的记录会被文件里的版本覆盖\n· 本机未同步的修改保留\n· 不会删除本机任何记录"))return;
-  const info=$("pull_info");
+  const info=$("pull_info"),say=t=>{if(info)info.textContent=t};
   try{
+    say(`正在读文件（${Math.round(f.size/1024)} KB）…`);
     const j=JSON.parse(await f.text());
     const arr=Array.isArray(j)?j:(j.samples||[]);
     if(!arr.length)throw new Error("这个文件里没有记录");
-    const local=await S.all();const byId=new Map();local.forEach(s=>{if(s.sample_id)byId.set(s.sample_id,s)});
-    let add=0,upd=0,keep=0,skip=0;
-    for(const raw of arr){
-      if(!raw||!raw.sample_id){skip++;continue}
-      const rs=normImported(raw);
-      const rec={...rs};
-      const l=byId.get(rs.sample_id);
-      if(!l){delete rec.id;if(!rec.status)rec.status="pending";await S.put(rec);byId.set(rs.sample_id,rec);add++}
-      else if(l.status==="synced"||!l.status){rec.id=l.id;await S.put(rec);upd++}
-      else keep++;
-    }
-    const msg=`备份 ${arr.length} 条：新增 ${add}，更新 ${upd}`+(keep?`，保留本机未同步 ${keep}`:"")+(skip?`，跳过无编号 ${skip}`:"");
-    if(info)info.textContent=msg;toast(msg,8000);
+    const phN=arr.reduce((n,s)=>n+(((s&&s.photos)||[]).filter(p=>p&&p.data).length),0);
+    const trN=(j.trips||[]).length;
+    const ds=arr.map(s=>String((s&&(s.sample_time||s.created_at))||"").slice(0,10)).filter(x=>/^\d{4}-\d{2}-\d{2}$/.test(x)).sort();
+    const span=ds.length?`（${ds[0]} ~ ${ds[ds.length-1]}）`:"";
+    if(!confirm(`从备份文件恢复？\n\n记录 ${arr.length} 条${span}，照片 ${phN} 张`+(trN?`，行程 ${trN} 次`:"")+
+      `\n\n· 本机没有的记录会新增\n· 本机已同步的记录用文件里的版本覆盖\n· 本机未同步的修改保留\n· 不会删除本机任何记录`))return;
+    const st=await applyBackup(j,(i,n)=>say(`导入中… ${i}/${n}`));
+    const msg=`导入完成：新增 ${st.add}，更新 ${st.upd}`+(st.keep?`，保留本机未同步 ${st.keep}`:"")
+      +(st.skip?`，跳过无编号 ${st.skip}`:"")+`；照片 ${st.ph} 张`+(st.tAdd?`，行程 +${st.tAdd}`:"");
+    say(msg);toast(msg,9000);
     await refreshSampleCache();await refreshPend();await renderList();
     if($("set_stat")&&!$("pg-set").classList.contains("hidden"))renderSetStats();
   }catch(err){
     const m="导入失败："+(err&&err.message||err);
-    if(info)info.textContent=m;toast(m,8000);
+    say(m);toast(m,8000);
   }
 };
 B("btn_synctest").onclick =async()=>{
@@ -2583,7 +2625,7 @@ if(pwaBtn)pwaBtn.onclick=doInstall;
 renderInstall();
 
 /* ============ 版本检查：发布新版本后自动弹「更新」条 ============ */
-const APP_VER="20261115-1000";
+const APP_VER="20261115-1001";
 const UPD_SNOOZE=30*60*1000; // 点「稍后」只压半小时；版本号一变立刻再提醒
 let updVer="",updSnoozedVer="",updSnoozedAt=0;
 function hideUpdateTip(){const t=$("update_tip");if(!t)return;t.style.display="none";t.classList.remove("flash")}
