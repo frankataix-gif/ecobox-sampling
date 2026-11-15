@@ -142,6 +142,8 @@ SW 侧还有第二道保险：`refreshShell()` 抓到的新页面若 `APP_VER` �
 - 发布前自检：`py devtools\check_ops_page.py`（抽 `ops/index.html` 内联脚本过 `node --check`）+ `py devtools\check_page.py sampling_helper.html sampling_history.html`（同样会抓「同名函数声明两次」这类整页挂掉的错）；线上验收 `py devtools\t_ops_live.py`、`py devtools\t_migrate.py`。
 - **部署护栏**：`push_sampling.py` 会先比对本机 `ops/index.html` 和线上内联页面的长度，本机明显更短就拒绝部署（`--force` 可越过）。原因是踩过一次：用本地旧版 `ops/` 构建，把线上「财务照片 / 定时备份」那批功能整片覆盖回退了。**动 `ops/` 之前先确认本地是线上那一版**（可直接从 `GET /accounts/{acc}/workers/scripts/ecobox-ops` 的 multipart 里解出 `globalThis.__OPS_PAGE__` 和 Worker 源码）。
 - 上传走 Cloudflare API，跨境链路会偶发超时：`call()` 已有 300s + 3 次重试，且页面/`version.txt` 排在最前面先传。
+- **2026-11-15 事故**：07:26:51/53 有人/某流程往 `ecobox-ops` 推了一版**不含 `serveSampling`** 的 bundle（`/workers/scripts/ecobox-ops/versions` 里成对出现 `upload` + `triggered_by:secret`），线上 `/sampling/*` 全 404 十几分钟，手机端表现为黑屏/空白。随后重推我方 bundle 恢复。⇒ **`ecobox-ops` 不属于我们独占**：任何一次工作台部署都会把取样路由抹掉。根治办法是给取样单独一个 Worker + 更具体的 route（`ops.ecoboxmine.com/sampling/*`），不要继续寄生在 `ecobox-ops` 里。
+- Worker 里出现过两次同类 bug：正则字面量被写成 `\\.` / `^\\/+`（双反斜杠），导致条件永远不成立。已改为 `\.`，并在 `verify()` 里断言 `.html` 响应头必须是 `no-store`（否则"立即更新"永远拿不到新版，用户看到的是缓存里的旧页面）。改 `ops/worker.js` 后建议 grep `chr(92)*2` 确认没有残留。
 
 ## 换地址 / 换手机：数据搬家（2026-11）
 

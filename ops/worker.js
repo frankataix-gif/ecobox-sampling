@@ -3190,7 +3190,7 @@ async function serveSampling(req, env, rel) {
   h.set("content-type", SAMPLING_TYPES[ext] || "application/octet-stream");
   h.set("etag", obj.httpEtag);
   // 页面 / SW / 版本探针必须实时，否则"立即更新"永远拿不到新版本
-  h.set("cache-control", /\\.(html|js)$/.test(rel) || rel === "version.txt" ? "no-store" : "public, max-age=3600");
+  h.set("cache-control", /\.(html|js)$/.test(rel) || rel === "version.txt" ? "no-store" : "public, max-age=3600");
   h.set("x-content-type-options", "nosniff");
   if (req.headers.get("if-none-match") === obj.httpEtag) return new Response(null, { status: 304, headers: h });
   return new Response(req.method === "HEAD" ? null : obj.body, { headers: h });

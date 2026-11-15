@@ -177,21 +177,34 @@ def d1_id(acc):
 
 def verify(acc):
     print("\n线上校验：")
+    bad = []
     for rel in ("version.txt", "sampling_helper.html", "sampling_history.html", "sampling_sw.js"):
-        url = BASE_URL + rel + "?cb=" + str(int(__import__("time").time()))
-        try:
-            req = urllib.request.Request(url, headers={"cache-control": "no-cache",
-                                                       "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
-                                                                     "AppleWebKit/537.36 (KHTML, like Gecko) "
-                                                                     "Chrome/126.0 Safari/537.36"})
-            with urllib.request.urlopen(req, timeout=60) as r:
-                data = r.read()
-                extra = ""
-                if rel == "version.txt":
-                    extra = " = " + data.decode("utf-8", "replace").strip()
-                print("  %-26s %s %8.1f KB%s" % (rel, r.status, len(data) / 1024, extra))
-        except urllib.error.HTTPError as e:
-            print("  %-26s HTTP %s" % (rel, e.code))
+        url = BASE_URL + rel + "?cb=" + str(int(time.time() * 1000))
+        req = urllib.request.Request(url, headers={
+            "cache-control": "no-cache",
+            "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+                          "(KHTML, like Gecko) Chrome/126.0 Safari/537.36"})
+        data = cc = None
+        for attempt in range(6):
+            try:
+                with urllib.request.urlopen(req, timeout=60) as r:
+                    data, cc = r.read(), (r.headers.get("cache-control") or "")
+                break
+            except urllib.error.HTTPError as e:
+                if e.code != 404 or attempt == 5:
+                    print("  %-26s HTTP %s" % (rel, e.code))
+                    bad.append(rel)
+                    break
+                time.sleep(2)  # 刚部署完边缘还在传播
+        if data is None:
+            continue
+        extra = " = " + data.decode("utf-8", "replace").strip() if rel == "version.txt" else ""
+        print("  %-26s %s %8.1f KB%s  [%s]" % (rel, 200, len(data) / 1024, extra, cc))
+        if rel.endswith(".html") and "no-store" not in (cc or ""):
+            print("    ✗ 页面缓存头不是 no-store：更新会卡住")
+            bad.append(rel + "(cache-control)")
+    if bad:
+        raise SystemExit("线上校验未通过：%s" % ", ".join(bad))
 
 
 def main():
