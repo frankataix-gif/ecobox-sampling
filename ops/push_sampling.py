@@ -202,6 +202,18 @@ def _fetch(url):
         return r.read(), (r.headers.get("cache-control") or ""), (r.headers.get("x-served-by") or "")
 
 
+def _fetch_domain(url):
+    """新域名刚挂上时本机会缓存 NXDOMAIN，失败一次就清缓存重试。"""
+    for attempt in range(4):
+        try:
+            return _fetch(url)
+        except urllib.error.URLError as e:
+            if "getaddrinfo" not in str(e) or attempt == 3:
+                raise
+            os.system("ipconfig /flushdns >nul 2>&1")
+            time.sleep(3)
+
+
 def ensure_domain(acc, zid):
     """独立域名 sampling.ecoboxmine.com → ecobox-sampling（幂等）。"""
     r = call("GET", "/accounts/%s/workers/domains" % acc)
@@ -222,7 +234,7 @@ def verify_domain():
     print("\n独立域名：")
     bad = []
     try:
-        data, cc, who = _fetch(DOMAIN_URL)
+        data, cc, who = _fetch_domain(DOMAIN_URL)
     except Exception as e:
         print("  ✗ %s 打不开：%s" % (DOMAIN_URL, e))
         bad.append("domain")
@@ -233,7 +245,7 @@ def verify_domain():
             print("    ✗ 首页不是本 Worker 的 no-store 响应")
             bad.append("domain(root)")
     try:
-        data, cc, who = _fetch(DOMAIN_URL + "api/health")
+        data, cc, who = _fetch_domain(DOMAIN_URL + "api/health")
         j = json.loads(data)
         print("  %-26s 200 %s" % ("/api/health", j.get("service")))
         if not j.get("ok"):

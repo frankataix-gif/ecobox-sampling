@@ -2978,6 +2978,30 @@ async function submitLogin(){
 B("login_ok").onclick =submitLogin;
 B("login_pwd").onkeydown =e=>{if(e.key==="Enter")submitLogin()};
 
+/* ============ 旧地址提示：app 已搬到独立域名 ============ */
+(function moveNotice(){
+  const OLD = location.hostname === "ops.ecoboxmine.com" && location.pathname.startsWith("/sampling");
+  if(!OLD) return;
+  store.get("moved_notice").then(v=>{
+    if(v) return;
+    const d=document.createElement("div");
+    d.style.cssText="position:fixed;left:8px;right:8px;bottom:8px;z-index:9999;background:#0f172a;color:#fff;"+
+      "border-radius:12px;padding:12px 14px;font-size:13px;line-height:1.5;box-shadow:0 6px 24px rgba(0,0,0,.35)";
+    d.innerHTML='<b>📦 取样已搬到新地址</b><br>'+
+      'https://sampling.ecoboxmine.com/ 更快更稳，这边以后不再更新。<br>'+
+      '<span style="opacity:.8">本机的记录还在这儿：设置 → 导出完整备份 → 到新地址导入。</span>';
+    const bar=document.createElement("div");
+    bar.style.cssText="display:flex;gap:8px;margin-top:10px";
+    const go=document.createElement("button");
+    go.className="btn primary";go.textContent="去新地址";go.style.flex="1";
+    go.onclick=()=>{location.href="https://sampling.ecoboxmine.com/"};
+    const no=document.createElement("button");
+    no.className="btn secondary";no.textContent="知道了";no.style.flex="1";
+    no.onclick=()=>{store.set("moved_notice",1);d.remove()};
+    bar.append(go,no);d.append(bar);document.body.append(d);
+  });
+})();
+
 /* ============ 启动 ============ */
 (async()=>{
   // 一键配置：链接带 ?t=令牌 自动保存同步设置，打开一次即可，以后不用再填
