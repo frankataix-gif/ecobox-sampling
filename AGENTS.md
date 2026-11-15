@@ -376,3 +376,20 @@ go/no-go 由人拍板并记 decision log。取样点永不写入矿证归属（�
   也不会刷回来又弹；设置页的「🔄 现在更新」入口始终可见，不靠底部条。
 - 看门狗：`devtools/t_version_sync.py` 比对本地/线上 `version.txt`、`APP_VER`、SW 缓存名；
   `devtools/t_update_bar.py` 验证打开 5 秒不弹新版条 + 版本漂移时部署被拦。
+
+## 地质图页与离线下载记账（2026-11）
+
+- **新页 `pg-geo`（底部 ⛏ 地质图）**：四块内容 —— 区域资料包（✅ 已存本机 / ⬇ 未下载）、地质图影像（GEOIMG 每张可勾）、
+  矢量图层（岩性 / ABC / 断层 / 脉 / 矿点 / 地块 / 道路，带要素数）、离线底图（瓦片数 + 管理入口）。
+  选择写进 `kv.layer_sel = {img:{src:0|1}, grp:{...}}`，**缺省=显示**，启动时读回；地图绘制靠 `layerOn("img:xxx")` /
+  `layerOn("grp:litho")` 逐层判断，`setLayer()` 改完立刻重绘。
+- 地图上的 `⛏` 按钮（`#mgeo`）改为**跳转地质图页**，不再原地开关整层——入口只有一个，避免两套开关打架。
+- 该页不依赖地图：`REG.list` 为空时自己拉 `geo_packs/index.json`；没选区域时开关照常可点（只是不显示要素数），
+  选了区域后 `selectRegion()` 会回刷这一页的数量。
+- 新增资料 = 在 `geo_packs/<id>.json` 里加 `geoimg` 条目（`name/src/n/s/e/w/rot`，图片放 `geo_packs/img/`）或加 `geo` 图层，
+  页面自动出现开关，不用改代码。
+- **离线下载记账**：`viewJobs()` 算当前视野 + `dl_extra` 的瓦片集合，`refreshDlView()` 显示
+  「本次 z×–z× 共 N 张，已缓存 M 张，还要下 K 张（约 X MB）」；**K=0 时按钮置灰写「✅ 无需重复下载」**。
+  `runDl(jobs,label,meta)` 成功后写 `kv.dl_log`（保留 10 条：label / 张数 / z 范围 / bbox / 时间），
+  面板底部「📚 已下载的区域」列出并带「查看」跳回；赞比亚与矿区按钮也用同一套判定置灰。
+- 坑：`openDl()` 从地质图页调用时 `map` 还是 null（地图只在进 pg-map 时初始化），已改成先切到地图页再开面板。
