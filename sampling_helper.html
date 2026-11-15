@@ -141,15 +141,80 @@ nav button.on{color:var(--primary);font-weight:600;background:rgba(22,104,220,.0
 progress{width:100%;height:10px;margin-top:8px}
 .toast{position:fixed;top:56px;left:50%;transform:translateX(-50%);background:#0f172a;color:#fff;padding:11px 20px;border-radius:14px;font-size:15px;font-weight:600;z-index:200;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90%;box-shadow:0 4px 14px rgba(0,0,0,.3)}
 @media(max-width:640px){input,select,textarea{width:100%}input[type=date],input[type=time]{width:100%}}
+
+/* 启动失败兜底 / 离线状态条（P0） */
+#offbar{position:sticky;top:42px;z-index:45;display:flex;gap:8px;align-items:center;padding:8px 12px;font-size:12.5px;line-height:1.5;background:#fef3c7;color:#92400e;border-bottom:1px solid #fde68a}
+#offbar.bad{background:#fee2e2;color:#991b1b;border-bottom-color:#fecaca}
+#offbar.hidden{display:none}
+#offbar button{margin-left:auto;flex:0 0 auto;border:none;border-radius:8px;padding:7px 10px;font-size:12px;font-weight:600;background:#92400e;color:#fff;min-height:30px}
+#offbar.bad button{background:#b91c1c}
 </style>
 </head>
 <body>
 <div id="update_tip"><span id="update_ver">🔄 有新版本</span><button id="update_now">立即更新</button><button id="update_later" class="ghost">稍后</button></div>
 <div id="off_tip">⚠️ 离线副本未就绪，断网会打不开 <button id="off_fix">现在缓存</button></div>
+<div id="bootfail" style="display:none;position:fixed;inset:0;z-index:500;background:#f4f6f9;padding:18px;overflow:auto">
+  <div style="max-width:420px;margin:8vh auto 0;background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:18px">
+    <h3 style="font-size:17px;margin-bottom:8px">⚠️ 页面没能启动</h3>
+    <p id="bf_msg" style="font-size:13.5px;line-height:1.7;color:#475569"></p>
+    <button class="btn primary block" onclick="location.reload()" style="margin-top:12px">重新加载</button>
+    <button class="btn secondary block" onclick="bf_redownload()" style="margin-top:8px">重新下载离线副本</button>
+    <button class="btn secondary block" onclick="bf_copy()" style="margin-top:8px">复制诊断信息</button>
+    <p id="bf_diag" style="font-size:11px;color:#94a3b8;word-break:break-all;margin-top:10px;line-height:1.6"></p>
+  </div>
+</div>
+<script>
+/* 启动守卫：脚本没跑完 / 页面半加载 / 浏览器不支持离线时给出可自救的界面，而不是白屏。
+   这里刻意用行内 onclick，保证主脚本整体挂掉时按钮仍然可用。 */
+(function(){
+  var shown=false;
+  window.__booted=false;
+  function diag(why){
+    return [("原因："+why),("地址："+location.href),("版本："+(window.APP_VER||"?")),
+      ("SW："+("serviceWorker" in navigator?"支持":"不支持")),("缓存接口："+("caches" in window?"有":"无")),
+      ("在线："+(navigator.onLine?"是":"否")),("UA："+(navigator.userAgent||""))].join(" ｜ ");
+  }
+  window.bootFail=function(why){
+    window.__bootWhy=why;
+    if(shown)return;shown=true;
+    var box=document.getElementById("bootfail");
+    if(!box){
+      box=document.createElement("div");box.id="bootfail";
+      box.setAttribute("style","position:fixed;inset:0;z-index:500;background:#fff;padding:24px;font:14px/1.7 -apple-system,sans-serif");
+      box.innerHTML="<b>页面没能启动</b><p>"+why+"</p><p>请完全关掉再打开；仍不行请联网后清除本页数据重进。</p>";
+      document.body.appendChild(box);return;
+    }
+    box.style.display="block";
+    document.getElementById("bf_msg").textContent=why+"。常见原因：手机浏览器清理了缓存、在微信等内置浏览器里打开、或页面只下载了一半。";
+    document.getElementById("bf_diag").textContent=diag(why);
+  };
+  window.bf_redownload=function(){
+    if(!navigator.onLine){alert("现在没有网络，请连上网再重新下载离线副本。");return}
+    try{sessionStorage.clear()}catch(e){}
+    var jobs=[];
+    if("caches" in window)jobs.push(caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k)}))}).catch(function(){}));
+    if("serviceWorker" in navigator)jobs.push(navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.unregister()}))}).catch(function(){}));
+    Promise.all(jobs).catch(function(){}).then(function(){location.replace(location.pathname+"?r="+Date.now())});
+  };
+  window.bf_copy=function(){
+    var t=(window.__bootWhy||"")+"\n"+((document.getElementById("bf_diag")||{}).textContent||"");
+    if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(function(){alert("诊断信息已复制，可以发给我")},function(){alert(t)});
+    else alert(t);
+  };
+  setTimeout(function(){
+    if(!window.__booted)window.bootFail("启动超时：脚本没有跑完");
+    else if(!document.getElementById("pg-form"))window.bootFail("页面不完整：可能只下载了一部分");
+  },5000);
+  addEventListener("error",function(e){if(!window.__booted&&e&&e.message)window.bootFail("脚本错误："+e.message)},true);
+  addEventListener("unhandledrejection",function(e){if(!window.__booted)window.bootFail("启动异常："+((e.reason&&e.reason.message)||e.reason||""))});
+})();
+</script>
+
 <header>
   <span class="netdot" id="netdot" title="网络状态"></span>
   <button class="hbtn" id="syncbtn" style="margin-left:auto">同步 <span id="pendcnt">0</span></button>
 </header>
+  <div id="offbar" class="hidden"><span id="offbar_txt"></span><button id="offbar_btn" type="button">现在缓存</button></div>
 <main>
   <div class="card hidden" id="pwa_banner" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
     <span style="flex:1;font-size:14px" id="pwa_txt">可将本工具安装到手机主屏幕，离线使用</span>
@@ -375,7 +440,7 @@ progress{width:100%;height:10px;margin-top:8px}
     </div>
     <div class="card">
       <h3>🔄 版本更新</h3>
-      <p style="font-size:13px;margin:0 0 10px">当前版本 <b id="set_ver">20261112-1004</b></p>
+      <p style="font-size:13px;margin:0 0 10px">当前版本 <b id="set_ver">20261115-1000</b></p>
       <button class="btn primary block hidden" id="btn_now" style="margin-bottom:8px">⬆️ 立即更新到 <span id="now_ver"></span></button>
       <button class="btn secondary block" id="btn_update">🔄 检查更新</button>
       <details style="margin-top:10px">
@@ -499,7 +564,16 @@ progress{width:100%;height:10px;margin-top:8px}
 "use strict";
 /* ============ 工具 ============ */
 const $=id=>document.getElementById(id);
-$("viewer").onclick=e=>{if(e.target.id!=="vimg")$("viewer").classList.add("hidden")};
+/* 安全绑定：元素缺失时只丢这一个功能，不会让后面所有绑定连带失效 */
+const B=(id)=>{
+  const el=document.getElementById(id);
+  if(el)return el;
+  (window.__missingIds=window.__missingIds||[]).push(id);
+  console.warn("[bind] 缺少元素 #"+id);
+  return {};
+};
+
+B("viewer").onclick =e=>{if(e.target.id!=="vimg")$("viewer").classList.add("hidden")};
 const toast=(m,ms=2200)=>{const t=$("toast");t.textContent=m;t.style.opacity=1;clearTimeout(t._t);t._t=setTimeout(()=>t.style.opacity=0,ms)};
 // 全局错误捕获：iOS 上脚本出错时弹提示而不是静默挂掉
 addEventListener("error",e=>{if(e.message)toast("⚠️ "+String(e.message).slice(0,80),5000)});
@@ -789,15 +863,15 @@ async function showGpsDiag(err){
   $("gpsdiag").innerHTML=rows.map(xesc).join("<br>");
   $("gpsmodal").classList.remove("hidden");
 }
-$("btn_viewpos").onclick=()=>{
+B("btn_viewpos").onclick =()=>{
   const la=+$("f_lat").value,lo=+$("f_lon").value;
   if(!la||!lo){toast("尚未获取定位，无法查看");return}
   document.querySelector('nav button[data-pg="pg-map"]').click();
   setTimeout(()=>{if(map&&map.centerOn)map.centerOn(la,lo)},80);
 };
-$("gpsmodal_close").onclick=()=>{$("gpsmodal").classList.add("hidden");if(!$("btn_gps").disabled)$("btn_gps").click()};
-$("gpsmodal").onclick=e=>{if(e.target.id==="gpsmodal")$("gpsmodal").classList.add("hidden")};
-$("btn_gps").onclick=()=>{
+B("gpsmodal_close").onclick =()=>{$("gpsmodal").classList.add("hidden");if(!$("btn_gps").disabled)$("btn_gps").click()};
+B("gpsmodal").onclick =e=>{if(e.target.id==="gpsmodal")$("gpsmodal").classList.add("hidden")};
+B("btn_gps").onclick =()=>{
   const b=$("btn_gps");if(b.disabled)return;
   b.disabled=true;const old=b.textContent;b.textContent="⏳ 定位中…";
   toast("定位中…（无网络也可用）");
@@ -815,11 +889,11 @@ $("btn_gps").onclick=()=>{
 });
 // 地图选点模式
 let pickMode=false,pickPreview=null;
-$("btn_pick").onclick=()=>{
+B("btn_pick").onclick =()=>{
   pickMode=true;pickPreview=null;$("picktip").classList.remove("hidden");$("pickbar").classList.add("hidden");
   document.querySelector('nav button[data-pg="pg-map"]').click();
 };
-$("pickok").onclick=()=>{
+B("pickok").onclick =()=>{
   if(!pickPreview)return;
   $("f_lat").value=pickPreview.lat.toFixed(6);$("f_lon").value=pickPreview.lon.toFixed(6);
   $("f_alt").value=""; // 地图选点没有海拔，清掉上一次 GPS 的值
@@ -831,7 +905,7 @@ $("pickok").onclick=()=>{
   pickMode=false;pickPreview=null;$("picktip").classList.add("hidden");$("pickbar").classList.add("hidden");if(map)map.draw();
   document.querySelector('nav button[data-pg="pg-form"]').click();
 };
-$("pickagain").onclick=()=>{pickPreview=null;$("picktxt").textContent="点击地图重新选择";if(map)map.draw();};
+B("pickagain").onclick =()=>{pickPreview=null;$("picktxt").textContent="点击地图重新选择";if(map)map.draw();};
 
 /* ============ 含量子表 ============ */
 function usedEls(){return new Set([...document.querySelectorAll(".assay-row")].map(r=>r.querySelector("input").value.trim().toUpperCase()).filter(Boolean))}
@@ -852,7 +926,7 @@ function addAssay(el="",val="",unit="%"){
   $("assays").appendChild(d);updateElGrid();
   if(!val)valIn.focus();
 }
-$("btn_add_assay").onclick=()=>addAssay();
+B("btn_add_assay").onclick =()=>addAssay();
 // 元素方格：两行常用，钽铌系优先；点一下直接加一行
 const ELS=["Ta","Nb","Ni","Cu","Co","Fe","Mn","Zn","W","As","Ag","Au"];
 $("elgrid").innerHTML=ELS.map(e=>`<button type="button" data-el="${e}">${e}</button>`).join("");
@@ -867,8 +941,8 @@ $("el_list").innerHTML=ALL_EL.split(" ").map(t=>{const m=t.match(/^([A-Z][a-z]?)
 
 /* ============ 照片（最多6张，可标记含量读数） ============ */
 let photos=[]; // {name, blob, kind:'field'|'assay'}
-$("btn_cam").onclick=()=>{if(photos.length>=6){toast("最多 6 张，先删除再拍");return}$("f_cam").click()};
-$("btn_album").onclick=()=>{if(photos.length>=6){toast("最多 6 张，先删除再选");return}$("f_album").click()};
+B("btn_cam").onclick =()=>{if(photos.length>=6){toast("最多 6 张，先删除再拍");return}$("f_cam").click()};
+B("btn_album").onclick =()=>{if(photos.length>=6){toast("最多 6 张，先删除再选");return}$("f_album").click()};
 async function addPhotos(files){
   const arr=Array.from(files||[]); // iOS FileList 可能不可迭代
   if(!arr.length)return;
@@ -885,8 +959,8 @@ async function addPhotos(files){
   if(added){saveDraftPhotos();queueDraftSave()}
   if(added<arr.length)toast(`已加 ${added} 张，${arr.length-added} 张读取失败（可能是 HEIC 格式，请在相册设置里改用 JPEG）`);
 }
-$("f_cam").onchange=e=>{addPhotos(e.target.files);e.target.value=""};
-$("f_album").onchange=e=>{addPhotos(e.target.files);e.target.value=""};
+B("f_cam").onchange =e=>{addPhotos(e.target.files);e.target.value=""};
+B("f_album").onchange =e=>{addPhotos(e.target.files);e.target.value=""};
 function compress(file){ // 压到最长边1600，省空间；无法解码/HEIC 直接拒绝
   return new Promise((res,rej)=>{
     if(/heic|heif/i.test(file.type||file.name||"")){rej(new Error("HEIC"));return}
@@ -977,8 +1051,7 @@ async function restoreDraft(){
     toast("已恢复上次未保存的输入（保存或清空后消失）",5000);
   }finally{draftReady=true} // 无论有没有草稿，恢复结束后才允许写草稿
 }
-$("tab_cur").addEventListener("input",queueDraftSave);
-$("tab_cur").addEventListener("change",queueDraftSave);
+const _tc=$("tab_cur");if(_tc){_tc.addEventListener("input",queueDraftSave);_tc.addEventListener("change",queueDraftSave)}
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")saveDraft()});
 window.addEventListener("pagehide",()=>{saveDraft()});
 
@@ -992,7 +1065,7 @@ function applyKind(){
   $("h_photo").innerHTML=isMark?"📷 照片（最多 6 张，可后补）":'📷 照片（至少 1 张，最多 6 张）<span id="req_photo" style="color:var(--danger)">*</span>';
   refreshChips();
 }
-$("f_kind").onchange=async()=>{applyKind();$("f_sid").value=await nextSid();await store.set("last_kind",$("f_kind").value)};
+B("f_kind").onchange =async()=>{applyKind();$("f_sid").value=await nextSid();await store.set("last_kind",$("f_kind").value)};
 /* 类型快选：下拉框改为可见按钮组，点选写回隐藏 select，数据层逻辑不变 */
 function buildChips(cid,sid){
   const sel=$(sid),box=$(cid);
@@ -1026,7 +1099,7 @@ async function resetForm(){
   $("f_loc").value="";
   refreshChips();
 }
-$("btn_save").onclick=async()=>{
+B("btn_save").onclick =async()=>{
   if($("btn_save").disabled)return;
   const isMark=$("f_kind").value==="marker";
   // === 必填校验：坐标（野外取样）/ 记录人；照片对标记点放宽 ===
@@ -1086,7 +1159,7 @@ $("btn_save").onclick=async()=>{
   window.scrollTo(0,0);
   }finally{$("btn_save").disabled=false;$("btn_save").textContent="💾 保存记录"}
 };
-$("btn_clear").onclick=async()=>{
+B("btn_clear").onclick =async()=>{
   if(!confirm("清空本次输入？已保存的记录不受影响"))return;
   if(editingSample){exitEdit();await resetForm()} // 退出编辑，避免清空后仍覆盖旧记录
   photos=[];renderThumbs();$("assays").innerHTML="";updateElGrid();
@@ -1279,20 +1352,20 @@ function openSamEdit(s){
 }
 $("chips_rectype").querySelectorAll("button").forEach(b=>b.onclick=()=>{listType=b.dataset.t;renderList()});
 $("chips_filter").querySelectorAll("button").forEach(b=>b.onclick=()=>{listFilter=b.dataset.f;renderList()});
-$("btn_pull_all").onclick=pullSamples;
+B("btn_pull_all").onclick =pullSamples;
 /* ---- 记录编辑/删除 ---- */
 let editingSample=null;
 const closeSamEdit=()=>{editingSample=null;$("samedit").classList.add("hidden")}; // 取消时务必清掉，否则下一条保存会覆盖旧记录
-$("samedit").onclick=e=>{if(e.target.id==="samedit")closeSamEdit()};
-$("samedit_no").onclick=closeSamEdit;
-$("samedit_del").onclick=async()=>{
+B("samedit").onclick =e=>{if(e.target.id==="samedit")closeSamEdit()};
+B("samedit_no").onclick =closeSamEdit;
+B("samedit_del").onclick =async()=>{
   if(!editingSample)return;
   if(!confirm("确认删除这条记录？不可恢复"))return;
   await S.del(editingSample.id);editingSample=null;
   $("samedit").classList.add("hidden");
   await refreshSampleCache();renderList();refreshPend();
 };
-$("samedit_edit").onclick=async()=>{
+B("samedit_edit").onclick =async()=>{
   const s=editingSample;if(!s)return;
   $("samedit").classList.add("hidden");
   await clearDraft(); // 编辑不沿用草稿
@@ -1432,7 +1505,7 @@ async function autoSync(s){
   if(!navigator.onLine)return;
   try{await uploadSample(s);refreshPend();}catch(e){s.status="failed";s.sync_err=String(e).slice(0,300);await S.put(s);refreshPend();}
 }
-$("syncbtn").onclick=async()=>{try{
+B("syncbtn").onclick =async()=>{try{
   if(!navigator.onLine){toast("当前无网络，记录已存本机",4000);return}
   const pend=(await S.all()).filter(s=>s.status!=="synced");
   if(!pend.length){toast("没有待同步记录",4000);return}
@@ -1449,7 +1522,7 @@ $("syncbtn").onclick=async()=>{try{
 }catch(e){toast("同步出错："+String(e&&e.message||e).slice(0,120),6000)}};
 
 /* ---- 一键备份：生成完整 JSON 文件，走系统分享存 Google Drive ---- */
-$("btn_backup").onclick=async()=>{
+B("btn_backup").onclick =async()=>{
   const all=await S.all(),trips=await TRIPS.all();
   // 照片转 base64 一起备份
   const data=[];
@@ -1487,7 +1560,7 @@ async function renderCloudState(){
     ?'✅ 已连接云端：联网即自动同步，<b>无需任何设置</b>。'
     :'⚠️ 还没连上云端：用带 <code>?t=</code> 的链接打开一次就会自动配置好；也可以在下面「高级」里手动填。没连上时记录只存本机。';
 }
-$("btn_saveset").onclick=async()=>{
+B("btn_saveset").onclick =async()=>{
   const tok=$("s_token").value.trim()||((await store.get("app_token"))||"");
   await store.set("worker_url",$("s_worker").value.trim());await store.set("app_token",tok);
   renderCloudState();toast(tok?"已保存":"已保存（未填令牌，只存本机）");
@@ -1525,7 +1598,7 @@ async function renderHealth(){
       <br>上次备份：${lb?new Date(lb).toLocaleString("zh-CN"):"⚠️ 还没导出过"}`;
   }catch(e){el.textContent="体检失败："+(e.message||e)}
 }
-$("btn_health").onclick=async()=>{
+B("btn_health").onclick =async()=>{
   const b=$("btn_health");b.disabled=true;b.textContent="体检中…";
   try{
     const all=await S.all(),m=await mirrorInfo();
@@ -1579,9 +1652,9 @@ async function pullSamples(){
     if($("btn_pull_all")){$("btn_pull_all").disabled=false;$("btn_pull_all").textContent="存到本机"}
   }
 }
-$("btn_pull").onclick=pullSamples;
+B("btn_pull").onclick =pullSamples;
 /* 从备份 JSON 恢复：本机没有的新增，本机未同步的修改保留 */
-$("btn_import").onclick=()=>$("file_import").click();
+B("btn_import").onclick =()=>$("file_import").click();
 /* 兼容别家软件（ecobox / QGIS 导出的 samples.json）的字段：lat/lon、URL 照片、中文状态、datetime、化验列 */
 function normImported(rs){
   const o={...rs};
@@ -1616,7 +1689,7 @@ function normImported(rs){
   o.status=(s0==="synced"||s0==="已同步"||s0==="已上传")?"synced":((s0==="failed"||s0==="失败")?"failed":"pending");
   return o;
 }
-$("file_import").onchange=async e=>{
+B("file_import").onchange =async e=>{
   const f=e.target.files&&e.target.files[0];e.target.value="";
   if(!f)return;
   if(!confirm("从备份文件恢复记录？\n· 本机没有的记录会新增\n· 本机已同步的记录会被文件里的版本覆盖\n· 本机未同步的修改保留\n· 不会删除本机任何记录"))return;
@@ -1645,7 +1718,7 @@ $("file_import").onchange=async e=>{
     if(info)info.textContent=m;toast(m,8000);
   }
 };
-$("btn_synctest").onclick=async()=>{
+B("btn_synctest").onclick =async()=>{
   const w=$("s_worker").value.trim();if(!w){toast("先填 Worker 地址");return}
   const tok=$("s_token").value.trim()||((await store.get("app_token"))||"");
   try{const r=await fetch(w.replace(/\/$/,"")+"/ping",{headers:{"X-App-Token":tok}});
@@ -1660,12 +1733,12 @@ async function forceAppUpdate(){
     const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.unregister()));}catch(e){}
   setTimeout(()=>location.replace("./sampling_helper.html?r="+Date.now()),700);
 }
-$("btn_force_update").onclick=forceAppUpdate;
+B("btn_force_update").onclick =forceAppUpdate;
 const WIPE_PWD="987963";
-$("btn_wipe").onclick=()=>{$("wipepwd").value="";$("wipemodal").classList.remove("hidden");setTimeout(()=>$("wipepwd").focus(),100)};
-$("wipecancel").onclick=()=>$("wipemodal").classList.add("hidden");
-$("wipemodal").onclick=e=>{if(e.target.id==="wipemodal")$("wipemodal").classList.add("hidden")};
-$("wipeok").onclick=async()=>{
+B("btn_wipe").onclick =()=>{$("wipepwd").value="";$("wipemodal").classList.remove("hidden");setTimeout(()=>$("wipepwd").focus(),100)};
+B("wipecancel").onclick =()=>$("wipemodal").classList.add("hidden");
+B("wipemodal").onclick =e=>{if(e.target.id==="wipemodal")$("wipemodal").classList.add("hidden")};
+B("wipeok").onclick =async()=>{
   if($("wipepwd").value!==WIPE_PWD){toast("密码错误，无法清空");$("wipepwd").select();return}
   $("wipemodal").classList.add("hidden");
   if(trackWatch!=null){navigator.geolocation.clearWatch(trackWatch);trackWatch=null;}
@@ -1677,7 +1750,7 @@ $("wipeok").onclick=async()=>{
 };
 
 /* ============ CSV 导出 ============ */
-$("btn_csv").onclick=async()=>{
+B("btn_csv").onclick =async()=>{
   const all=await S.all();if(!all.length){toast("无记录");return}
   const esc=v=>`"${String(v??"").replace(/"/g,'""')}"`;
   const head=["sample_id","area_id","sample_time","type","latitude","longitude","altitude","utm","gps_accuracy","lithology","loc_status","description","assays","recorder","area_name","remark","photos","status","erp_name"];
@@ -1702,7 +1775,7 @@ function trkSegs(pts){ // 按 >30min 间隔断段
     if(s.length&&p.t-s[s.length-1].t>30*60*1000)segs.push([p]);else s.push(p)}
   return segs.filter(s=>s.length)}
 const xesc=s=>String(s??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
-$("btn_gpx").onclick=async()=>{
+B("btn_gpx").onclick =async()=>{
   const all=await S.all(),pts=await TR.all(),trips=await TRIPS.all();
   const wpts=all.filter(s=>s.latitude!=null).map(s=>{
     const as=(s.assays||[]).map(a=>`${a.element} ${a.value}${a.unit}`).join(", ");
@@ -1716,7 +1789,7 @@ ${wpts}
 </gpx>`,"application/gpx+xml");
   toast("GPX 已导出（拖进 QGIS 即可）");
 };
-$("btn_kml").onclick=async()=>{
+B("btn_kml").onclick =async()=>{
   const all=await S.all(),pts=await TR.all(),trips=await TRIPS.all();
   const pms=all.filter(s=>s.latitude!=null).map(s=>
 `<Placemark><name>${xesc(s.sample_id)}</name><description>${xesc((s.sample_type||"")+" "+((s.assays||[]).map(a=>a.element+" "+a.value+a.unit).join(", ")))}</description><Point><coordinates>${s.longitude},${s.latitude},${s.altitude||0}</coordinates></Point></Placemark>`).join("\n");
@@ -1729,7 +1802,7 @@ ${line}
 </Document></kml>`,"application/vnd.google-earth.kml+xml");
   toast("KML 已导出（拖进 Google Earth）");
 };
-$("btn_trk_clear").onclick=async()=>{
+B("btn_trk_clear").onclick =async()=>{
   const n=(await TR.all()).length;
   if(confirm(`确认清空全部 ${n} 个轨迹点？不可恢复`)){await TR.clear();toast("轨迹已清空");if(map)map.draw()}
 };
@@ -1996,11 +2069,11 @@ function initMap(){
   }
   map.zoomBy=d=>zoom(d);
   map.centerOn=(lat,lon)=>{map.cx=lon2x(lon,12);map.cy=lat2y(lat,12);map.draw()};
-  $("mzin").onclick=()=>map.zoomBy(1);
-  $("mzout").onclick=()=>map.zoomBy(-1);
-  $("mloc").onclick=()=>{if(lastPos)map.centerOn(lastPos.coords.latitude,lastPos.coords.longitude);
+  B("mzin").onclick =()=>map.zoomBy(1);
+  B("mzout").onclick =()=>map.zoomBy(-1);
+  B("mloc").onclick =()=>{if(lastPos)map.centerOn(lastPos.coords.latitude,lastPos.coords.longitude);
     else{toast("定位中…");navigator.geolocation.getCurrentPosition(p=>{showPos(p);map.centerOn(p.coords.latitude,p.coords.longitude)},gpsErr,{enableHighAccuracy:true,timeout:60000})}};
-  $("mlic").onclick=()=>{ // 视野移到全部矿证范围
+  B("mlic").onclick =()=>{ // 视野移到全部矿证范围
     if(!LICENSES.length){toast("未嵌入矿证数据");return}
     let a1=90,o1=180,a2=-90,o2=-180;
     for(const L of LICENSES){a1=Math.min(a1,L.bb[0]);o1=Math.min(o1,L.bb[1]);a2=Math.max(a2,L.bb[2]);o2=Math.max(o2,L.bb[3])}
@@ -2011,7 +2084,7 @@ function initMap(){
     map.z=z;map.cx=lon2x(lo,12);map.cy=lat2y(la,12);map.draw();
     toast(`已定位到 ${LICENSES.length} 个矿证范围`);
   };
-  $("msamp").onclick=()=>{ // 视野移到全部野外取样点
+  B("msamp").onclick =()=>{ // 视野移到全部野外取样点
     const pts=sampleCache.filter(s=>s.latitude!=null&&s.longitude!=null);
     if(!pts.length){toast("暂无野外取样点");return}
     let a1=90,o1=180,a2=-90,o2=-180;
@@ -2022,7 +2095,7 @@ function initMap(){
     map.z=z;map.cx=lon2x(lo,12);map.cy=lat2y(la,12);map.draw();
     toast(`已定位到 ${pts.length} 个野外取样点`);
   };
-  $("mzone").onclick=()=>{ // 视野移到全部潜在验证区
+  B("mzone").onclick =()=>{ // 视野移到全部潜在验证区
     if(!ZONES.length){toast("未嵌入靶区数据");return}
     let a1=90,o1=180,a2=-90,o2=-180;
     for(const Z of ZONES){a1=Math.min(a1,Z.bb[0]);o1=Math.min(o1,Z.bb[1]);a2=Math.max(a2,Z.bb[2]);o2=Math.max(o2,Z.bb[3])}
@@ -2032,8 +2105,8 @@ function initMap(){
     map.z=z;map.cx=lon2x(lo,12);map.cy=lat2y(la,12);map.draw();
     toast(`已定位到 ${ZONES.length} 个潜在验证区`);
   };
-  $("mgeo").onclick=()=>{map.geoOn=map.geoOn===false;map.draw();toast(map.geoOn?"地质图层已显示":"地质图层已隐藏")};
-  $("mdl").onclick=openDl;
+  B("mgeo").onclick =()=>{map.geoOn=map.geoOn===false;map.draw();toast(map.geoOn?"地质图层已显示":"地质图层已隐藏")};
+  B("mdl").onclick =openDl;
   setTimeout(resumeDl,1500); // 有未完成下载则自动续传
   initRegions(); // 区域包：恢复上次选区或按视野自动选
 }
@@ -2096,8 +2169,8 @@ async function setTrackMode(m){
   $("trk_mode_car").className="btn "+(m==="car"?"primary":"secondary");
   $("trk_mode_walk").className="btn "+(m==="walk"?"primary":"secondary");
 }
-$("trk_mode_car").onclick=()=>setTrackMode("car");
-$("trk_mode_walk").onclick=()=>setTrackMode("walk");
+B("trk_mode_car").onclick =()=>setTrackMode("car");
+B("trk_mode_walk").onclick =()=>setTrackMode("walk");
 function hav(a,b,c,d){const R=6371e3,r=Math.PI/180;
   const h=Math.sin((c-a)*r/2)**2+Math.cos(a*r)*Math.cos(c*r)*Math.sin((d-b)*r/2)**2;
   return 2*R*Math.asin(Math.sqrt(h))}
@@ -2236,9 +2309,9 @@ async function stopTrip(){ // 确认后真正结束并存档
     await TR.clear();gpsWatchStartT=0;lastFixT=0;gpsLostWarned=false;
     await store.set("trip_name",null);await store.set("trip_t0",null);await store.set("trip_active_id",null);updTrk();renderTrips();
 }
-$("tripstop_yes").onclick=stopTrip;
-$("tripstop_no").onclick=()=>$("tripstop").classList.add("hidden");
-$("tripstop").onclick=e=>{if(e.target.id==="tripstop")$("tripstop").classList.add("hidden")};
+B("tripstop_yes").onclick =stopTrip;
+B("tripstop_no").onclick =()=>$("tripstop").classList.add("hidden");
+B("tripstop").onclick =e=>{if(e.target.id==="tripstop")$("tripstop").classList.add("hidden")};
 async function startTrip(){
   const name=$("tripname").value.trim()||("行程 "+new Date().toLocaleString("zh",{month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit"}));
   if("getBattery" in navigator){
@@ -2254,13 +2327,13 @@ async function startTrip(){
   startWatch();await store.set("track_on",true);updTrk();renderTrips();
   toast(trackMode==="walk"?"行程记录中（步行：每 2 米 / 3 秒打一点）":"行程记录中（行车：每 10 米 / 5 秒打一点）",4000);
 }
-$("tripok").onclick=startTrip;
-$("tripcancel").onclick=()=>$("tripmodal").classList.add("hidden");
-$("tripmodal").onclick=e=>{if(e.target.id==="tripmodal")$("tripmodal").classList.add("hidden")};
+B("tripok").onclick =startTrip;
+B("tripcancel").onclick =()=>$("tripmodal").classList.add("hidden");
+B("tripmodal").onclick =e=>{if(e.target.id==="tripmodal")$("tripmodal").classList.add("hidden")};
 async function resumeTrack(){ // 页面重开后自动续录同一次行程
   if(await store.get("track_on"))startWatch();
 }
-$("btn_trk").onclick=toggleTrack;
+B("btn_trk").onclick =toggleTrack;
 setInterval(()=>{
   if(document.hidden)return;
   if(trackWatch!=null)updTrk();
@@ -2276,7 +2349,7 @@ async function renderTripsLive(){ // 记录中卡片每秒刷新（只改文字�
       <div style="display:flex;align-items:center;gap:8px"><span class="sid" id="live_name"></span><span class="badge" style="background:#dcfce7;color:#166534">● 记录中</span></div>
       <div class="meta" id="live_meta"></div>
       <div class="row" style="margin-top:8px"><button class="btn danger" id="btn_live_stop" style="padding:6px 12px;min-height:36px">■ 结束本次行程</button></div></div>`;
-    $("btn_live_stop").onclick=toggleTrack;
+    B("btn_live_stop").onclick =toggleTrack;
   }
   const t0=+(await store.get("trip_t0"))||Date.now(),name=(await store.get("trip_name"))||"行程";
   $("live_name").textContent=name;
@@ -2314,13 +2387,13 @@ async function renderTrips(){
   });
   renderTripsLive();
 }
-$("tripedit").onclick=e=>{if(e.target.id==="tripedit")$("tripedit").classList.add("hidden")};
-$("tripedit_no").onclick=()=>$("tripedit").classList.add("hidden");
-$("tripedit_del").onclick=async()=>{
+B("tripedit").onclick =e=>{if(e.target.id==="tripedit")$("tripedit").classList.add("hidden")};
+B("tripedit_no").onclick =()=>$("tripedit").classList.add("hidden");
+B("tripedit_del").onclick =async()=>{
   const id=+$("tripedit").dataset.tid;
   if(confirm("删除这条行程记录？不可恢复")){await TRIPS.del(id);$("tripedit").classList.add("hidden");renderTrips()}
 };
-$("tripedit_resume").onclick=async()=>{ // 把新轨迹续接到这条行程
+B("tripedit_resume").onclick =async()=>{ // 把新轨迹续接到这条行程
   const id=+$("tripedit").dataset.tid;
   if((trackWatch!=null)||await store.get("track_on")){toast("当前已有行程在记录中，先结束它");return}
   const t=(await TRIPS.all()).find(x=>x.id===id);if(!t)return;
@@ -2370,8 +2443,8 @@ async function zambiaDone(){
   }
   return true;
 }
-$("tilebadge").onclick=openDl;
-$("dlcancel").onclick=()=>$("dlmodal").classList.add("hidden");
+B("tilebadge").onclick =openDl;
+B("dlcancel").onclick =()=>$("dlmodal").classList.add("hidden");
 function bboxJobs(lonA,latA,lonB,latB,zLo,zHi){
   const jobs=[];
   for(let z=zLo;z<=zHi&&z<=19;z++){
@@ -2425,16 +2498,16 @@ async function resumeDl(){ // 页面重开后自动续传未完成的下载
     runDl(j.jobs,(j.label||"下载")+"·续传");
   }
 }
-$("dlgo").onclick=()=>{ // 当前视野：z0-extra 到 z0+2，上限 z12 建议
+B("dlgo").onclick =()=>{ // 当前视野：z0-extra 到 z0+2，上限 z12 建议
   const z0=Math.round(map.z),extra=+$("dl_extra").value;
   const w=map.cv.width/devicePixelRatio,h=map.cv.height/devicePixelRatio;
   const[latA,lonA]=map.toLL(0,0),[latB,lonB]=map.toLL(w,h);
   runDl(bboxJobs(lonA,latA,lonB,latB,Math.max(0,z0-extra),Math.min(z0+2,15)),"视野下载");
 };
-$("dlzambia").onclick=()=>{ // 赞比亚全境 z6–z10
+B("dlzambia").onclick =()=>{ // 赞比亚全境 z6–z10
   runDl(bboxJobs(21.5,-18.3,34.3,-7.8,6,10),"赞比亚底图");
 };
-$("dlmine").onclick=()=>{ // 矿区范围：42881+43131 两矿权及周边 z6–z13
+B("dlmine").onclick =()=>{ // 矿区范围：42881+43131 两矿权及周边 z6–z13
   runDl(bboxJobs(29.9,-13.5,30.9,-12.3,6,13),"矿区底图");
 };
 
@@ -2502,15 +2575,15 @@ if(!isStandalone&&pwaBanner){
     pwaTxt.textContent=isWeChat?"微信里加不了：右上角 ⋯ → 在浏览器打开，再到「设置 → 添加到手机桌面」":"Safari：点底部「分享」→「添加到主屏幕」，即可像 App 一样使用";
     pwaBtn.classList.add("hidden");
   }
-  $("pwa_dismiss").onclick=hideBanner;
+  B("pwa_dismiss").onclick =hideBanner;
   setTimeout(()=>{if(!deferredPrompt&&!isIOS)hideBanner()},12000);
 }
-$("btn_install").onclick=doInstall;
+B("btn_install").onclick =doInstall;
 if(pwaBtn)pwaBtn.onclick=doInstall;
 renderInstall();
 
 /* ============ 版本检查：发布新版本后自动弹「更新」条 ============ */
-const APP_VER="20261112-1004";
+const APP_VER="20261115-1000";
 const UPD_SNOOZE=30*60*1000; // 点「稍后」只压半小时；版本号一变立刻再提醒
 let updVer="",updSnoozedVer="",updSnoozedAt=0;
 function hideUpdateTip(){const t=$("update_tip");if(!t)return;t.style.display="none";t.classList.remove("flash")}
@@ -2552,10 +2625,10 @@ async function applyUpdate(){
   await forceAppUpdate();
   setTimeout(restore,6000); // 没能重载（被拦/超时）时把按钮还回去，别让用户卡在「更新中」
 }
-$("update_now").onclick=applyUpdate;
-$("btn_now").onclick=applyUpdate;
-$("update_later").onclick=()=>{updSnoozedVer=updVer;updSnoozedAt=Date.now();hideUpdateTip()};
-$("btn_update").onclick=async e=>{
+B("update_now").onclick =applyUpdate;
+B("btn_now").onclick =applyUpdate;
+B("update_later").onclick =()=>{updSnoozedVer=updVer;updSnoozedAt=Date.now();hideUpdateTip()};
+B("btn_update").onclick =async e=>{
   const b=e.currentTarget;b.disabled=true;b.textContent="检查中…";
   const st=await checkUpdate();
   b.disabled=false;b.textContent="🔄 检查更新";
@@ -2693,9 +2766,9 @@ if(SW_OK){
   addEventListener("online",()=>{renderOffStat();offCheck()});
   addEventListener("offline",renderOffStat);
 }
-$("off_fix").onclick=()=>cacheAllNow(false);
+B("off_fix").onclick =()=>cacheAllNow(false);
 /* 检查表的四个动作 */
-$("prep_list").onclick=async e=>{
+B("prep_list").onclick =async e=>{
   const b=e.target.closest("button[data-prep]");if(!b)return;
   const act=b.dataset.prep;
   if(act==="page"){await cacheAllNow(false);await renderPrep();return}
@@ -2717,7 +2790,7 @@ $("prep_list").onclick=async e=>{
   if(act==="backup"){b.disabled=true;b.textContent="导出中…";$("btn_backup").click();setTimeout(()=>renderPrep(),2500);return}
   if(act==="sync"){b.disabled=true;b.textContent="同步中…";$("syncbtn").click();setTimeout(()=>renderPrep(),3000)}
 };
-$("btn_prep_all").onclick=async()=>{
+B("btn_prep_all").onclick =async()=>{
   const btn=$("btn_prep_all");btn.disabled=true;btn.textContent="准备中…";
   try{
     const r=await renderPrep();
@@ -2757,8 +2830,8 @@ async function submitLogin(){
   $("loginmodal").classList.add("hidden");
   toast(`✅ 记录人：${loginPick}`);
 }
-$("login_ok").onclick=submitLogin;
-$("login_pwd").onkeydown=e=>{if(e.key==="Enter")submitLogin()};
+B("login_ok").onclick =submitLogin;
+B("login_pwd").onkeydown =e=>{if(e.key==="Enter")submitLogin()};
 
 /* ============ 启动 ============ */
 (async()=>{
@@ -2787,6 +2860,27 @@ store.get("cur_page").then(async pg=>{
   const t=await store.get("form_tab");
   if(t&&t!=="cur")setFormTab(t,false);
 });
+
+/* ============ 启动完成：解除守卫 + 离线就绪状态 ============ */
+async function renderOffBar(){
+  const bar=$("offbar");if(!bar)return;
+  let st={supported:SW_OK,active:false,bytes:0};
+  try{st=await offState()}catch(e){}
+  const txt=$("offbar_txt"),btn=$("offbar_btn");
+  if(!st.supported){
+    bar.className="offbar bad";
+    txt.textContent="这个浏览器不支持离线缓存：请用 Chrome / Safari / Edge 打开（微信里点右上角「在浏览器打开」）";
+    btn.style.display="none";return;
+  }
+  if(!st.active||st.bytes<20000){
+    bar.className="offbar";
+    txt.textContent="离线副本未就绪：保持联网 30 秒，之后断网也能打开";
+    btn.style.display="";
+    return;
+  }
+  bar.className="offbar hidden";
+}
+$("offbar_btn").onclick=async()=>{const b=$("offbar_btn");b.disabled=true;b.textContent="缓存中…";try{await cacheAllNow()}finally{b.disabled=false;b.textContent="现在缓存";renderOffBar()}};
+renderOffBar();setInterval(renderOffBar,60000);
+window.__booted=true;
 </script>
-</body>
-</html>

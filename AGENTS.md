@@ -87,9 +87,22 @@ SW 侧还有第二道保险：`refreshShell()` 抓到的新页面若 `APP_VER` �
 - 导航是**缓存优先**（断网秒开），后台 30 秒一次悄悄 `fetchShell()` 刷新；不再走「网络优先 + 8 秒超时」，因为弱网/热点环境下网络优先等于打不开。新版本靠 `version.txt` 探针 + 「立即更新」提示落地。
 - `MAIN_PAGE` 和裸目录 `BASE`（`/ecobox-sampling/`）都存同一份页面，`?r=`/`?t=` 之类参数用 `ignoreSearch:true` 匹配，任何入口都能打开。
 - 实在没缓存时返回一张内置的「还没存好离线副本」页（200），不是 503 纯文本——至少能看懂、能点重试。
-- 页面侧：`offState()` 扫所有缓存确认页面本体在不在；设置页顶部 **🚦 出发前检查**（`renderPrep()`）四项：离线页面（大小/更新时间 + 重存）、离线地图（瓦片数 + 级别，点「下载」跳地图页并弹 `#dlmodal`）、定位权限（`navigator.permissions` 三态 + 试定位）、待同步记录（不影响离线用）；总结句 + 「一键准备」= 缓存页面 + 打开地图下载。未就绪时启动自动补一次，补不上在底部导航上方亮**红条**「离线副本未就绪」+「现在缓存」按钮；`cacheAllNow()` 走 `postMessage("CACHE_ALL")` → SW 回 `CACHE_ALL_DONE`，先请求 `navigator.storage.persist()` 降低被回收概率。
+- 页面侧：`offState()` 扫所有缓存确认页面本体在不在；设置页顶部 **🚦 出发前检查**（`renderPrep()`）四项：离线页面（大小/更新时间 + 重存）、离线地图（瓦片数 + 级别，点「下载」跳地图页并弹 `#dlmodal`）、定位权限（`navigator.permissions` 三态 + 试定位）、待同步记录（不影响离线用）；总结句 + 「一键准备」= 缓存页面 + 打开地图下载。未就绪时启动自动补一次，补不上就在顶栏下方常驻 `#offbar` 黄条「离线副本未就绪」+「现在缓存」按钮（`renderOffBar()`，60 秒刷新一次，缓存就绪后自动隐藏）；`cacheAllNow()` 走 `postMessage("CACHE_ALL")` → SW 回 `CACHE_ALL_DONE`，先请求 `navigator.storage.persist()` 降低被回收概率。
 - `forceAppUpdate()`（设置页「强制更新」）与 `clear.html` 都会清空缓存 + 注销 SW，**离线时一律拒绝执行**；`clear.html` 清完还要先确认能重新下载到页面才跳转。
 - 回归测试：`t_offline_guard.py`（联网装机 → 断网冷启动带参数/裸目录 → 删掉主缓存只留 shell → 回网一键修复 → 再断网）、`t_prep.py`（四项检查 + 一键准备弹下载面板 + 重存），`t_offline_cold.py` 可直接打线上地址复核。
+
+## 启动守卫（2026-11，防白屏 / 防半加载）
+
+目标：**任何情况下都不出现白屏**；真的起不来时，也要给一个能自救的界面。
+
+- `#bootfail` 静态写在 `<header>` 之前，默认隐藏；`bootFail(why)` 负责显示原因 + 三个按钮：重新加载 / 重新下载离线副本（清缓存 + 注销 SW 后带 `?r=` 重进，**离线时拒绝执行**）/ 复制诊断信息（地址、版本、SW 支持、缓存接口、在线状态、UA）。
+- 守卫脚本必须排在主脚本**之前**，只用原生 API + 行内 `onclick`：主脚本整体挂掉时按钮仍然可点。
+- 主脚本最后一行 `window.__booted=true`。守卫 5 秒后检查：没 booted → 「启动超时」；booted 但没有 `#pg-form` → 「页面只下载了一半」。
+- `error` / `unhandledrejection` 在 boot 之前触发会直接弹兜底页；boot 之后仍走原来的 toast，不打扰正常使用。
+- 顶层元素绑定一律写 `B("id")`（缺失时返回空对象 + `console.warn` + 记入 `window.__missingIds`），**不要**写 `$("id").onclick=`——一个元素缺失不该让后面几十个按钮全部失效。函数内部取值仍用 `$()`。
+- `#offbar` 是顶栏下方的离线状态条，`renderOffBar()` 三态：不支持 SW（红条，提示换 Chrome/Safari 或在微信里「在浏览器打开」）、缓存未就绪（黄条 + 现在缓存）、就绪（隐藏），60 秒刷新一次。
+- 历史页共用同一套守卫（位于 `history_template.html` / `history_core.js`，重新构建会保留），锚点检查用 `#hstat`。
+- 回归测试：`t_boot.py`（正常启动不遮挡、缺失 id 不抛错、状态条三态、手动触发兜底页、390/320px 无横向溢出、历史页同样）。
 
 ## 地质图层（QGIS → 网页，2026-11）
 

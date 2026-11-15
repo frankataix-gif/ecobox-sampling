@@ -82,9 +82,73 @@ main{padding:12px;max-width:760px;margin:0 auto}
 textarea,input{font-family:inherit}
 #toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);background:rgba(15,23,42,.92);color:#fff;padding:10px 16px;border-radius:10px;font-size:13.5px;opacity:0;transition:opacity .25s;z-index:400;max-width:88vw;text-align:center;line-height:1.5;pointer-events:none}
 #viewer{position:fixed;inset:0;background:rgba(0,0,0,.9);z-index:300;display:flex;align-items:center;justify-content:center}
+
+/* 启动失败兜底 / 离线状态条（P0） */
+#offbar{position:sticky;top:42px;z-index:45;display:flex;gap:8px;align-items:center;padding:8px 12px;font-size:12.5px;line-height:1.5;background:#fef3c7;color:#92400e;border-bottom:1px solid #fde68a}
+#offbar.bad{background:#fee2e2;color:#991b1b;border-bottom-color:#fecaca}
+#offbar.hidden{display:none}
+#offbar button{margin-left:auto;flex:0 0 auto;border:none;border-radius:8px;padding:7px 10px;font-size:12px;font-weight:600;background:#92400e;color:#fff;min-height:30px}
+#offbar.bad button{background:#b91c1c}
 </style>
 </head>
 <body>
+<div id="bootfail" style="display:none;position:fixed;inset:0;z-index:500;background:#f4f6f9;padding:18px;overflow:auto">
+  <div style="max-width:420px;margin:8vh auto 0;background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:18px">
+    <h3 style="font-size:17px;margin-bottom:8px">⚠️ 页面没能启动</h3>
+    <p id="bf_msg" style="font-size:13.5px;line-height:1.7;color:#475569"></p>
+    <button class="btn primary block" onclick="location.reload()" style="margin-top:12px">重新加载</button>
+    <button class="btn secondary block" onclick="bf_redownload()" style="margin-top:8px">重新下载离线副本</button>
+    <button class="btn secondary block" onclick="bf_copy()" style="margin-top:8px">复制诊断信息</button>
+    <p id="bf_diag" style="font-size:11px;color:#94a3b8;word-break:break-all;margin-top:10px;line-height:1.6"></p>
+  </div>
+</div>
+<script>
+/* 启动守卫：脚本没跑完 / 页面半加载 / 浏览器不支持离线时给出可自救的界面，而不是白屏。
+   这里刻意用行内 onclick，保证主脚本整体挂掉时按钮仍然可用。 */
+(function(){
+  var shown=false;
+  window.__booted=false;
+  function diag(why){
+    return [("原因："+why),("地址："+location.href),("版本："+(window.APP_VER||"?")),
+      ("SW："+("serviceWorker" in navigator?"支持":"不支持")),("缓存接口："+("caches" in window?"有":"无")),
+      ("在线："+(navigator.onLine?"是":"否")),("UA："+(navigator.userAgent||""))].join(" ｜ ");
+  }
+  window.bootFail=function(why){
+    window.__bootWhy=why;
+    if(shown)return;shown=true;
+    var box=document.getElementById("bootfail");
+    if(!box){
+      box=document.createElement("div");box.id="bootfail";
+      box.setAttribute("style","position:fixed;inset:0;z-index:500;background:#fff;padding:24px;font:14px/1.7 -apple-system,sans-serif");
+      box.innerHTML="<b>页面没能启动</b><p>"+why+"</p><p>请完全关掉再打开；仍不行请联网后清除本页数据重进。</p>";
+      document.body.appendChild(box);return;
+    }
+    box.style.display="block";
+    document.getElementById("bf_msg").textContent=why+"。常见原因：手机浏览器清理了缓存、在微信等内置浏览器里打开、或页面只下载了一半。";
+    document.getElementById("bf_diag").textContent=diag(why);
+  };
+  window.bf_redownload=function(){
+    if(!navigator.onLine){alert("现在没有网络，请连上网再重新下载离线副本。");return}
+    try{sessionStorage.clear()}catch(e){}
+    var jobs=[];
+    if("caches" in window)jobs.push(caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k)}))}).catch(function(){}));
+    if("serviceWorker" in navigator)jobs.push(navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.unregister()}))}).catch(function(){}));
+    Promise.all(jobs).catch(function(){}).then(function(){location.replace(location.pathname+"?r="+Date.now())});
+  };
+  window.bf_copy=function(){
+    var t=(window.__bootWhy||"")+"\n"+((document.getElementById("bf_diag")||{}).textContent||"");
+    if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(function(){alert("诊断信息已复制，可以发给我")},function(){alert(t)});
+    else alert(t);
+  };
+  setTimeout(function(){
+    if(!window.__booted)window.bootFail("启动超时：脚本没有跑完");
+    else if(!document.getElementById("hstat"))window.bootFail("页面不完整：可能只下载了一部分");
+  },5000);
+  addEventListener("error",function(e){if(!window.__booted&&e&&e.message)window.bootFail("脚本错误："+e.message)},true);
+  addEventListener("unhandledrejection",function(e){if(!window.__booted)window.bootFail("启动异常："+((e.reason&&e.reason.message)||e.reason||""))});
+})();
+</script>
+
 <header>
   <a class="hbtn" href="sampling_helper.html">← 野外取样</a>
   <span class="title">取样历史记录</span>
@@ -128,6 +192,15 @@ textarea,input{font-family:inherit}
 <div id="viewer" class="hidden" style="display:none"><img id="vimg" style="max-width:96vw;max-height:80vh;border-radius:8px"></div>
 <script>
 const $=id=>document.getElementById(id);
+/* 安全绑定：元素缺失时只丢这一个功能，不会让后面所有绑定连带失效 */
+const B=(id)=>{
+  const el=document.getElementById(id);
+  if(el)return el;
+  (window.__missingIds=window.__missingIds||[]).push(id);
+  console.warn("[bind] 缺少元素 #"+id);
+  return {};
+};
+
 const xesc=s=>String(s??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
 const toast=(m,ms=2600)=>{const t=$("toast");t.textContent=m;t.style.opacity=1;clearTimeout(t._t);t._t=setTimeout(()=>t.style.opacity=0,ms)};
 const pad=n=>String(n).padStart(2,"0");
@@ -379,7 +452,7 @@ async function renderDataStat(){
     <br>持久化存储：${ps==="granted"?"✅ 已开启（系统不会自动清理）":ps==="denied"?"⚠️ 未开启（空间紧张时可能被清理）":"—"}
     <br>上次备份：${lb?stamp(lb):"⚠️ 还没导出过"}`;
 }
-$("btn_health").onclick=async()=>{
+B("btn_health").onclick =async()=>{
   const b=$("btn_health");b.disabled=true;b.textContent="体检中…";
   try{
     const all=await S.all(),m=await mirrorInfo();
@@ -394,7 +467,7 @@ $("btn_health").onclick=async()=>{
   }catch(e){toast("体检失败："+(e.message||e),5000)}
   finally{b.disabled=false;b.textContent="🩺 数据体检 / 从镜像修复";renderDataStat()}
 };
-$("btn_backup").onclick=async()=>{
+B("btn_backup").onclick =async()=>{
   const all=await S.all();
   const data=[];
   for(const s of all){
@@ -414,7 +487,7 @@ $("btn_backup").onclick=async()=>{
   const a=document.createElement("a");a.href=URL.createObjectURL(f);a.download=f.name;a.click();
   toast("已导出备份文件");renderDataStat();
 };
-$("btn_csv").onclick=async()=>{
+B("btn_csv").onclick =async()=>{
   const all=(await S.all()).sort((a,b)=>String(a.sample_time||"").localeCompare(String(b.sample_time||"")));
   const els=new Set();
   all.forEach(s=>(s.assays||[]).forEach(a=>a&&a.element&&els.add(a.element)));
@@ -447,7 +520,7 @@ wireChips("f_type",v=>listType=v);
 wireChips("f_maint",v=>listMaint=v);
 wireChips("f_sync",v=>listSync=v);
 $("q").addEventListener("input",()=>{listQ=$("q").value;renderList()});
-$("syncbtn").onclick=async()=>{
+B("syncbtn").onclick =async()=>{
   if(!navigator.onLine){toast("当前没有网络，记录都在本机",3500);return}
   const pend=(await S.all()).filter(s=>s.status!=="synced");
   if(!pend.length){toast("没有待同步记录",3000);return}
@@ -772,6 +845,19 @@ async function openFromUrl(){
   if(row)openResultSheet(row);
   else toast("本机没有找到 "+sid,4000);
 }
+/* 离线可用性提示：历史页没有独立缓存逻辑，只看 SW 是否在管这一页 */
+(function(){
+  const bar=$("offbar");if(!bar)return;
+  if(!("serviceWorker" in navigator)||!navigator.serviceWorker.controller){
+    bar.className="offbar bad";
+    $("offbar_txt").textContent="这个浏览器不支持离线缓存：请用 Chrome / Safari / Edge 打开（微信里点右上角「在浏览器打开」）";
+    $("offbar_btn").style.display="none";
+    return;
+  }
+  bar.className="offbar hidden";
+})();
+window.__booted=true;
+
 
 </script>
 </body>
