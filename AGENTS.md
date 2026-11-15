@@ -132,7 +132,8 @@ SW 侧还有第二道保险：`refreshShell()` 抓到的新页面若 `APP_VER` �
 
 - 为什么：`*.github.io` 在国内网络不稳（现场华为/OPPO 常打不开），Cloudflare 上的自家域名可靠得多。两处内容相同，**对外只宣传 ops 这个地址**。
 - 线上：`https://ops.ecoboxmine.com/sampling/sampling_helper.html`、`.../sampling_history.html`。
-- 架构：`ecobox-ops` Worker 里 `/sampling/*` → R2 桶 `ecobox-finance` 的 `sampling/` 前缀（`serveSampling()`，带 ETag/304、防目录穿越）。**改页面只传文件，不动 Worker 代码**。
+- 架构（2026-11-15 起）：**独立 Worker `ecobox-sampling`** + route `ops.ecoboxmine.com/sampling/*`，源码 `ops/sampling_worker.js`，只绑 R2 `ecobox-finance`（无 D1、无密钥）。route 比工作台的 `ops.ecoboxmine.com/*` 更具体，先命中，所以**工作台整版重部署也碰不到取样**。带 ETag/304、防目录穿越、`_health` 探活、`x-served-by: ecobox-sampling`。
+- **不要再从这个仓部署 `ecobox-ops`**：它属于工作台（D1 9c9f6539…、财务照片、定时备份）。取样只改 `sampling_worker.js` 和 R2 里的文件。
 - 部署：`py -3.12 ops\push_sampling.py $env:CLOUDFLARE_API_TOKEN`（`--files-only` 只传文件、`--code-only` 只更新 Worker、`--no-verify` 跳过线上校验）。走 Cloudflare API，**不需要 GitHub 写权限**。
 - 新增静态文件必须同时加进 `ops/push_sampling.py` 的 `FILES`/`DIRS`，否则线上 404；`sampling_sw.js` 的 `STATIC`/`CONFIG` 也要对得上。
 - 缓存头：`*.html`、`*.js`、`version.txt` 一律 `no-store`（否则「立即更新」永远拿不到新版本）；其余 1 小时。
@@ -140,9 +141,10 @@ SW 侧还有第二道保险：`refreshShell()` 抓到的新页面若 `APP_VER` �
 - 工作台入口：`ops/index.html` 顶部 tab 末尾追加「🧪 取样」按钮（`data-ext`），新窗口打开 `/sampling/sampling_helper.html`。
 - 两个地址是不同源 ⇒ **各自独立的 IndexedDB 和离线副本**，装到桌面要认准一个；`manifest.json` 的 `id` 用 `"./"` 才能同时适配 `/ecobox-sampling/` 和 `/sampling/`。
 - 发布前自检：`py devtools\check_ops_page.py`（抽 `ops/index.html` 内联脚本过 `node --check`）+ `py devtools\check_page.py sampling_helper.html sampling_history.html`（同样会抓「同名函数声明两次」这类整页挂掉的错）；线上验收 `py devtools\t_ops_live.py`、`py devtools\t_migrate.py`。
-- **部署护栏**：`push_sampling.py` 会先比对本机 `ops/index.html` 和线上内联页面的长度，本机明显更短就拒绝部署（`--force` 可越过）。原因是踩过一次：用本地旧版 `ops/` 构建，把线上「财务照片 / 定时备份」那批功能整片覆盖回退了。**动 `ops/` 之前先确认本地是线上那一版**（可直接从 `GET /accounts/{acc}/workers/scripts/ecobox-ops` 的 multipart 里解出 `globalThis.__OPS_PAGE__` 和 Worker 源码）。
+- **部署护栏（历史，2026-11-15 前）**：旧脚本曾比对本机 `ops/index.html` 与线上内联页面的长度来阻止"旧 ops 覆盖新功能"。取样改成独立 Worker 后这条已删除——本仓不再部署 `ecobox-ops`，也就无从回退工作台。要改工作台请去工作台自己的仓/流程。
 - 上传走 Cloudflare API，跨境链路会偶发超时：`call()` 已有 300s + 3 次重试，且页面/`version.txt` 排在最前面先传。
-- **2026-11-15 事故**：07:26:51/53 有人/某流程往 `ecobox-ops` 推了一版**不含 `serveSampling`** 的 bundle（`/workers/scripts/ecobox-ops/versions` 里成对出现 `upload` + `triggered_by:secret`），线上 `/sampling/*` 全 404 十几分钟，手机端表现为黑屏/空白。随后重推我方 bundle 恢复。⇒ **`ecobox-ops` 不属于我们独占**：任何一次工作台部署都会把取样路由抹掉。根治办法是给取样单独一个 Worker + 更具体的 route（`ops.ecoboxmine.com/sampling/*`），不要继续寄生在 `ecobox-ops` 里。
+- 部署脚本 `push_sampling.py` 现在的流程：`node --check sampling_worker.js` → 上传 `ecobox-sampling` → 确保 route → 线上校验（重试传播、断言 `no-store`、断言 `x-served-by` 确实是本 Worker，否则退出码非 0）。新增 `devtools/t_isolation.py` 专测"取样独立、工作台不受影响"。
+- **2026-11-15 事故**：07:26:51/53 有人/某流程往 `ecobox-ops` 推了一版**不含 `serveSampling`** 的 bundle（`/workers/scripts/ecobox-ops/versions` 里成对出现 `upload` + `triggered_by:secret`），线上 `/sampling/*` 全 404 十几分钟，手机端表现为黑屏/空白；07:39:59 又出现一次 `ecobox-ops` 部署。⇒ 已按上面的方式把取样剥离成独立 Worker + 独立 route，事故形态不再成立。
 - Worker 里出现过两次同类 bug：正则字面量被写成 `\\.` / `^\\/+`（双反斜杠），导致条件永远不成立。已改为 `\.`，并在 `verify()` 里断言 `.html` 响应头必须是 `no-store`（否则"立即更新"永远拿不到新版，用户看到的是缓存里的旧页面）。改 `ops/worker.js` 后建议 grep `chr(92)*2` 确认没有残留。
 
 ## 换地址 / 换手机：数据搬家（2026-11）

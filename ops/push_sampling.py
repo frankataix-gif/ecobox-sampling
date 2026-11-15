@@ -1,18 +1,20 @@
 """把野外取样 App 推到 ops.ecoboxmine.com/sampling/（Cloudflare，不经过 GitHub）。
 
-做两件事：
+做三件事：
 1. 把页面/图标/离线地图等静态文件传进 R2（PHOTOS 桶的 sampling/ 前缀）
-2. 重新构建并上传 ecobox-ops Worker（只换代码，D1 结构、数据、密钥都不动）
+2. 上传 ecobox-sampling 这个**独立** Worker（只读 R2，不碰工作台的 D1 / 数据 / 密钥）
+3. 确保 route `ops.ecoboxmine.com/sampling/*` 指向它（比工作台的域名更具体，先命中）
+
+取样与工作台（ecobox-ops）互不影响：工作台整版重部署也不会把取样路由抹掉。
 
 用法（token 走环境变量或参数）：
     $env:CLOUDFLARE_API_TOKEN = "..."   ;  py -3.12 ops/push_sampling.py
     py -3.12 ops/push_sampling.py --files-only   只传文件
-    py -3.12 ops/push_sampling.py --code-only    只更新 Worker 代码
+    py -3.12 ops/push_sampling.py --code-only    只更新 Worker 代码 + route
 """
 import io
 import json
 import os
-import re
 import socket
 import sys
 import time
@@ -25,10 +27,12 @@ sys.stdout.reconfigure(encoding="utf-8")
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # ecobox-sampling/
 OPS = os.path.join(ROOT, "ops")
 API = "https://api.cloudflare.com/client/v4"
-WORKER = "ecobox-ops"
+WORKER = "ecobox-sampling"
 BUCKET = "ecobox-finance"
 PREFIX = "sampling/"
 BASE_URL = "https://ops.ecoboxmine.com/sampling/"
+ZONE_NAME = "ecoboxmine.com"
+ROUTE_PATTERN = "ops.ecoboxmine.com/sampling/*"
 TOKEN = os.environ.get("CLOUDFLARE_OPS_TOKEN") or os.environ.get("CLOUDFLARE_API_TOKEN") or ""
 ACCOUNT = os.environ.get("CF_ACCOUNT_ID", "")
 
@@ -111,52 +115,37 @@ def upload(acc, files):
     print("共 %d 个文件，%.1f MB" % (len(files), total / 1024 / 1024))
 
 
-def build():
-    sys.path.insert(0, OPS)
-    import build as b
-    b.main()
+def js_check():
+    """部署前先过 node --check，避免把语法错的 Worker 推上线。"""
+    import subprocess
+    import tempfile
 
-
-def check_not_regressing(acc):
-    """本地页面明显比线上短，就要求显式 --force（踩过一次坑：旧 ops 页面覆盖了新功能）。"""
-    if "--force" in sys.argv:
-        return
-    try:
-        req = urllib.request.Request(
-            "%s/accounts/%s/workers/scripts/%s" % (API, acc, WORKER),
-            headers={"Authorization": "Bearer " + TOKEN})
-        with urllib.request.urlopen(req, timeout=120) as r:
-            blob = r.read().decode("utf-8", "replace")
-    except (urllib.error.HTTPError, urllib.error.URLError):
-        return
-    m = re.search(r'globalThis\.__OPS_PAGE__ = "(.*?)";\n', blob, re.S)
-    live_len = len(json.loads('"' + m.group(1) + '"')) if m else 0
-    local_len = len(io.open(os.path.join(OPS, "index.html"), encoding="utf-8").read())
-    print("页面长度：本地 %d / 线上 %d" % (local_len, live_len))
-    if live_len and local_len < live_len * 0.95:
-        raise SystemExit("本地 ops 页面比线上短 %.0f%%，可能基于旧版；确认无误再加 --force"
-                         % ((1 - local_len / live_len) * 100))
+    src = io.open(os.path.join(OPS, "sampling_worker.js"), encoding="utf-8").read()
+    fd, tmp = tempfile.mkstemp(suffix=".mjs")
+    os.close(fd)
+    io.open(tmp, "w", encoding="utf-8").write(src)
+    r = subprocess.run(["node", "--check", tmp], capture_output=True, text=True)
+    os.unlink(tmp)
+    if r.returncode:
+        raise SystemExit("sampling_worker.js 语法错误：\n" + (r.stderr or "")[:800])
+    print("sampling_worker.js 语法 OK")
 
 
 def deploy(acc):
-    db = (os.environ.get("CF_D1_ID") or d1_id(acc))
-    if not db:
-        raise SystemExit("读不到 D1 id（可设 CF_D1_ID）")
-    src = io.open(os.path.join(OPS, "dist", "worker.js"), encoding="utf-8").read()
+    """只上传 ecobox-sampling 自己的代码：一个只读 R2 的静态服务，不挂 D1、不带头任何密钥。"""
+    src = io.open(os.path.join(OPS, "sampling_worker.js"), encoding="utf-8").read()
     meta = {
-        "main_module": "worker.js",
+        "main_module": "sampling_worker.js",
         "compatibility_date": "2026-01-01",
-        "bindings": [
-            {"type": "d1", "name": "DB", "id": db},
-            {"type": "r2_bucket", "name": "PHOTOS", "bucket_name": BUCKET},
-        ],
+        "bindings": [{"type": "r2_bucket", "name": "PHOTOS", "bucket_name": BUCKET}],
         "observability": {"enabled": True},
     }
     boundary = "----sampling" + uuid.uuid4().hex
     body = io.BytesIO()
     body.write(("--%s\r\nContent-Disposition: form-data; name=\"metadata\"\r\n\r\n" % boundary).encode())
     body.write(json.dumps(meta).encode() + b"\r\n")
-    body.write(("--%s\r\nContent-Disposition: form-data; name=\"worker.js\"; filename=\"worker.js\"\r\n"
+    body.write(("--%s\r\nContent-Disposition: form-data; name=\"sampling_worker.js\"; "
+                "filename=\"sampling_worker.js\"\r\n"
                 "Content-Type: application/javascript+module\r\n\r\n" % boundary).encode())
     body.write(src.encode() + b"\r\n")
     body.write(("--%s--\r\n" % boundary).encode())
@@ -164,15 +153,40 @@ def deploy(acc):
              ctype="multipart/form-data; boundary=" + boundary)
     if not r.get("success", True):
         raise SystemExit("Worker 上传失败：%s" % r)
-    print("Worker 已更新：%s（D1 %s，密钥未改动）" % (WORKER, db))
+    print("Worker 已更新：%s（只读 R2 %s，无 D1 / 无密钥）" % (WORKER, BUCKET))
 
 
-def d1_id(acc):
-    r = call("GET", "/accounts/%s/workers/scripts/%s/settings" % (acc, WORKER))
-    for b in (r.get("result") or {}).get("bindings") or []:
-        if b.get("type") == "d1" and b.get("name") == "DB":
-            return b.get("database_id") or b.get("id")
-    return ""
+def zone_id():
+    r = call("GET", "/zones?name=" + ZONE_NAME)
+    res = r.get("result") or []
+    if not res:
+        raise SystemExit("找不到 zone %s（token 需要 Zone:Read）" % ZONE_NAME)
+    return res[0]["id"]
+
+
+def ensure_route(zid):
+    """挂一条比工作台更具体的 route；已存在且指向我们就跳过。"""
+    r = call("GET", "/zones/%s/workers/routes" % zid)
+    for x in r.get("result") or []:
+        if x.get("pattern") == ROUTE_PATTERN:
+            if x.get("script") == WORKER:
+                print("route 已就位：%s -> %s" % (ROUTE_PATTERN, WORKER))
+                return
+            raise SystemExit("route %s 已存在但指向 %s，先人工确认" % (ROUTE_PATTERN, x.get("script")))
+    r = call("POST", "/zones/%s/workers/routes" % zid,
+             body={"pattern": ROUTE_PATTERN, "script": WORKER})
+    if not r.get("success", True):
+        raise SystemExit("建 route 失败：%s" % r)
+    print("route 已创建：%s -> %s" % (ROUTE_PATTERN, WORKER))
+
+
+def _fetch(url):
+    req = urllib.request.Request(url, headers={
+        "cache-control": "no-cache",
+        "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+                      "(KHTML, like Gecko) Chrome/126.0 Safari/537.36"})
+    with urllib.request.urlopen(req, timeout=60) as r:
+        return r.read(), (r.headers.get("cache-control") or ""), (r.headers.get("x-served-by") or "")
 
 
 def verify(acc):
@@ -180,29 +194,30 @@ def verify(acc):
     bad = []
     for rel in ("version.txt", "sampling_helper.html", "sampling_history.html", "sampling_sw.js"):
         url = BASE_URL + rel + "?cb=" + str(int(time.time() * 1000))
-        req = urllib.request.Request(url, headers={
-            "cache-control": "no-cache",
-            "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
-                          "(KHTML, like Gecko) Chrome/126.0 Safari/537.36"})
-        data = cc = None
-        for attempt in range(6):
+        data = cc = who = None
+        # 新 route 传播 + 边缘刷新都需要几秒，统一重试到由本 Worker 服务为止
+        for attempt in range(8):
             try:
-                with urllib.request.urlopen(req, timeout=60) as r:
-                    data, cc = r.read(), (r.headers.get("cache-control") or "")
-                break
+                data, cc, who = _fetch(url if attempt == 0 else url + "&n=" + str(attempt))
             except urllib.error.HTTPError as e:
-                if e.code != 404 or attempt == 5:
+                data = None
+                if e.code != 404 or attempt == 7:
                     print("  %-26s HTTP %s" % (rel, e.code))
                     bad.append(rel)
                     break
-                time.sleep(2)  # 刚部署完边缘还在传播
+            if data is not None and who == WORKER:
+                break
+            time.sleep(2)
         if data is None:
             continue
         extra = " = " + data.decode("utf-8", "replace").strip() if rel == "version.txt" else ""
-        print("  %-26s %s %8.1f KB%s  [%s]" % (rel, 200, len(data) / 1024, extra, cc))
-        if rel.endswith(".html") and "no-store" not in (cc or ""):
+        print("  %-26s %s %8.1f KB%s  [%s | %s]" % (rel, 200, len(data) / 1024, extra, cc, who or "?"))
+        if rel.endswith(".html") and "no-store" not in cc:
             print("    ✗ 页面缓存头不是 no-store：更新会卡住")
             bad.append(rel + "(cache-control)")
+        if who != WORKER:
+            print("    ✗ 不是 %s 在服务（%s）：route 没生效或被别的 Worker 抢了" % (WORKER, who or "无标识"))
+            bad.append(rel + "(route)")
     if bad:
         raise SystemExit("线上校验未通过：%s" % ", ".join(bad))
 
@@ -218,9 +233,9 @@ def main():
         print("上传 %d 个文件到 R2 %s/%s" % (len(files), BUCKET, PREFIX))
         upload(acc, files)
     if not files_only:
-        check_not_regressing(acc)
-        build()
+        js_check()
         deploy(acc)
+        ensure_route(zone_id())
     if "--no-verify" not in sys.argv:
         verify(acc)
     print("\n入口：%s" % BASE_URL)
