@@ -6,6 +6,8 @@
  * 这里通过更具体的 route（ops.ecoboxmine.com/sampling/*）挂在同一个域名下，
  * 用户看到的地��和 IndexedDB 都不变。
  */
+import { handleApi } from "./sampling_api.js";
+
 const PREFIX = "sampling/";
 const DEFAULT_FILE = "sampling_helper.html";
 
@@ -43,6 +45,14 @@ async function readObject(env, rel) {
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
+
+    // 上行接口：与工作台共用同一个 D1 / R2，但代码完全独立。
+    // 挂在 /sampling/api/*（跨域时走这条）与 /api/*（sampling.ecoboxmine.com 上）两处入口。
+    if (url.pathname === "/api" || url.pathname.startsWith("/api/") ||
+        url.pathname === "/sampling/api" || url.pathname.startsWith("/sampling/api/")) {
+      return handleApi(req, env, url);
+    }
+
     if (req.method !== "GET" && req.method !== "HEAD") {
       return plain("method not allowed", 405, { allow: "GET, HEAD" });
     }

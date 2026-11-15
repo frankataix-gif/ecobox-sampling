@@ -128,16 +128,21 @@ SW 侧还有第二道保险：`refreshShell()` 抓到的新页面若 `APP_VER` �
 - Pages 推送后 30–60 秒生效；验证 `licences.html` 200 且大小 ≈92 KB。
 - 线上更新后老客户端可能仍吃旧 SW：刷新两次，或 DevTools → Application → Service Workers → Unregister。
 
-## 发布到 ops.ecoboxmine.com/sampling/（2026-11，**正式入口**）
+## 发布到 sampling.ecoboxmine.com（2026-11，**正式入口**）
 
-- 为什么：`*.github.io` 在国内网络不稳（现场华为/OPPO 常打不开），Cloudflare 上的自家域名可靠得多。两处内容相同，**对外只宣传 ops 这个地址**。
-- 线上：`https://ops.ecoboxmine.com/sampling/sampling_helper.html`、`.../sampling_history.html`。
-- 架构（2026-11-15 起）：**独立 Worker `ecobox-sampling`** + route `ops.ecoboxmine.com/sampling/*`，源码 `ops/sampling_worker.js`，只绑 R2 `ecobox-finance`（无 D1、无密钥）。route 比工作台的 `ops.ecoboxmine.com/*` 更具体，先命中，所以**工作台整版重部署也碰不到取样**。带 ETag/304、防目录穿越、`_health` 探活、`x-served-by: ecobox-sampling`。
+- 为什么：`*.github.io` 在国内网络不稳（现场华为/OPPO 常打不开），Cloudflare 上的自家域名可靠得多。两处内容相同，**对外只宣传 `https://sampling.ecoboxmine.com/`**。
+- 线上：`https://sampling.ecoboxmine.com/`、`.../sampling_history.html`（旧入口 `https://ops.ecoboxmine.com/sampling/` 仍在，两个源数据不互通）。
+- 架构（2026-11-15 起）：**独立 Worker `ecobox-sampling`**，自定义域 `sampling.ecoboxmine.com` + 旧路径 route `ops.ecoboxmine.com/sampling/*`，源码 `ops/sampling_worker.js` + `ops/sampling_api.js`。绑 R2 `ecobox-finance` 与**工作台同一个 D1**（数据落在同一处），但脚本与 `ecobox-ops` 完全独立，**没有任何密钥**。route 比工作台的 `ops.ecoboxmine.com/*` 更具体，先命中，所以**工作台整版重部署也碰不到取样**。带 ETag/304、防目录穿越、`/api/health` 探活、`x-served-by: ecobox-sampling`。
 - **不要再从这个仓部署 `ecobox-ops`**：它属于工作台（D1 9c9f6539…、财务照片、定时备份）。取样只改 `sampling_worker.js` 和 R2 里的文件。
+- **独立域名**：`https://sampling.ecoboxmine.com/`（Worker 自定义域）。旧入口 `ops.ecoboxmine.com/sampling/` 继续可用；两者是不同源，**数据各自独立**，换地址要走「设置 → 导出备份 → 导入」。
+- **上行接口**（同一个 Worker，`sampling_api.js`）：`/api/health`、`POST /api/device`（首次登记换 token）、`POST /api/sync`（记录/行程批量上行）、`PUT /api/photo/<sid>/<idx>`（照片直传 R2 `sampling/photos/`）、`POST /api/device/label`、`DELETE /api/sample/<id>`（软删除）。跨域入口是 `/sampling/api/*`。
+- **表由 Worker 自建**：`ensureSchema()` 在首次请求时跑 `CREATE TABLE IF NOT EXISTS`，表名统一 `samp_` 前缀（`samp_samples` / `samp_photos` / `samp_trips` / `samp_trip_points` / `samp_devices` / `samp_revisions` / `samp_geo_catalog` / `samp_geo_packs` / `samp_migrations`）。所以加字段不需要控制台权限，发一版 Worker 即可。
+- **身份不挡路**：手机端本地生成 `device_id`，第一次联网静默 `POST /api/device` 换长期 token，存在 kv `device_creds`；断网照样取样，记录排队。记录人字段可选，空值落为「未署名」。
+- **GPS 与采样时间不可改**：接口层直接拒绝（`immutable_gps` / `immutable_time`），只允许改备注、描述、含量、照片。
 - 部署：`py -3.12 ops\push_sampling.py $env:CLOUDFLARE_API_TOKEN`（`--files-only` 只传文件、`--code-only` 只更新 Worker、`--no-verify` 跳过线上校验）。走 Cloudflare API，**不需要 GitHub 写权限**。
 - 新增静态文件必须同时加进 `ops/push_sampling.py` 的 `FILES`/`DIRS`，否则线上 404；`sampling_sw.js` 的 `STATIC`/`CONFIG` 也要对得上。
 - 缓存头：`*.html`、`*.js`、`version.txt` 一律 `no-store`（否则「立即更新」永远拿不到新版本）；其余 1 小时。
-- Worker 里 `/sampling/*` 排在 `/api/` 路由之前；未登录也能访问（取样页不需要登录态）。
+- 请求分流：`/api/*`（独立域）与 `/sampling/api/*`（旧路径）先进 `handleApi`，其余走静态。取样页不需要登录态。
 - 工作台入口：`ops/index.html` 顶部 tab 末尾追加「🧪 取样」按钮（`data-ext`），新窗口打开 `/sampling/sampling_helper.html`。
 - 两个地址是不同源 ⇒ **各自独立的 IndexedDB 和离线副本**，装到桌面要认准一个；`manifest.json` 的 `id` 用 `"./"` 才能同时适配 `/ecobox-sampling/` 和 `/sampling/`。
 - 发布前自检：`py devtools\check_ops_page.py`（抽 `ops/index.html` 内联脚本过 `node --check`）+ `py devtools\check_page.py sampling_helper.html sampling_history.html`（同样会抓「同名函数声明两次」这类整页挂掉的错）；线上验收 `py devtools\t_ops_live.py`、`py devtools\t_migrate.py`。

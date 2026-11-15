@@ -33,6 +33,10 @@ PREFIX = "sampling/"
 BASE_URL = "https://ops.ecoboxmine.com/sampling/"
 ZONE_NAME = "ecoboxmine.com"
 ROUTE_PATTERN = "ops.ecoboxmine.com/sampling/*"
+DOMAIN_HOST = "sampling.ecoboxmine.com"
+DOMAIN_URL = "https://sampling.ecoboxmine.com/"
+# 工作台的库：取样数据必须落在同一处，但脚本与 ecobox-ops 完全独立
+D1_ID = os.environ.get("CF_D1_ID", "9c9f6539-a564-461c-8ba8-e04a2f7eb198")
 TOKEN = os.environ.get("CLOUDFLARE_OPS_TOKEN") or os.environ.get("CLOUDFLARE_API_TOKEN") or ""
 ACCOUNT = os.environ.get("CF_ACCOUNT_ID", "")
 
@@ -120,40 +124,49 @@ def js_check():
     import subprocess
     import tempfile
 
-    src = io.open(os.path.join(OPS, "sampling_worker.js"), encoding="utf-8").read()
-    fd, tmp = tempfile.mkstemp(suffix=".mjs")
-    os.close(fd)
-    io.open(tmp, "w", encoding="utf-8").write(src)
-    r = subprocess.run(["node", "--check", tmp], capture_output=True, text=True)
-    os.unlink(tmp)
-    if r.returncode:
-        raise SystemExit("sampling_worker.js 语法错误：\n" + (r.stderr or "")[:800])
-    print("sampling_worker.js 语法 OK")
+    for name in ("sampling_worker.js", "sampling_api.js"):
+        src = io.open(os.path.join(OPS, name), encoding="utf-8").read()
+        fd, tmp = tempfile.mkstemp(suffix=".mjs")
+        os.close(fd)
+        io.open(tmp, "w", encoding="utf-8").write(src)
+        r = subprocess.run(["node", "--check", tmp], capture_output=True, text=True)
+        os.unlink(tmp)
+        if r.returncode:
+            raise SystemExit("%s 语法错误：\n%s" % (name, (r.stderr or "")[:800]))
+        print("%s 语法 OK" % name)
 
 
 def deploy(acc):
-    """只上传 ecobox-sampling 自己的代码：一个只读 R2 的静态服务，不挂 D1、不带头任何密钥。"""
-    src = io.open(os.path.join(OPS, "sampling_worker.js"), encoding="utf-8").read()
+    """只上传 ecobox-sampling 自己的代码：静态托管 + 取样上行接口。
+
+    绑同一个 D1（工作台的库）和同一个 R2 桶，但脚本与 ecobox-ops 完全独立。
+    """
+    mods = {}
+    for name in ("sampling_worker.js", "sampling_api.js"):
+        mods[name] = io.open(os.path.join(OPS, name), encoding="utf-8").read()
     meta = {
         "main_module": "sampling_worker.js",
         "compatibility_date": "2026-01-01",
-        "bindings": [{"type": "r2_bucket", "name": "PHOTOS", "bucket_name": BUCKET}],
+        "bindings": [
+            {"type": "r2_bucket", "name": "PHOTOS", "bucket_name": BUCKET},
+            {"type": "d1", "name": "DB", "id": D1_ID},
+        ],
         "observability": {"enabled": True},
     }
     boundary = "----sampling" + uuid.uuid4().hex
     body = io.BytesIO()
     body.write(("--%s\r\nContent-Disposition: form-data; name=\"metadata\"\r\n\r\n" % boundary).encode())
     body.write(json.dumps(meta).encode() + b"\r\n")
-    body.write(("--%s\r\nContent-Disposition: form-data; name=\"sampling_worker.js\"; "
-                "filename=\"sampling_worker.js\"\r\n"
-                "Content-Type: application/javascript+module\r\n\r\n" % boundary).encode())
-    body.write(src.encode() + b"\r\n")
+    for name, src in mods.items():
+        body.write(("--%s\r\nContent-Disposition: form-data; name=\"%s\"; filename=\"%s\"\r\n"
+                    "Content-Type: application/javascript+module\r\n\r\n" % (boundary, name, name)).encode())
+        body.write(src.encode() + b"\r\n")
     body.write(("--%s--\r\n" % boundary).encode())
     r = call("PUT", "/accounts/%s/workers/scripts/%s" % (acc, WORKER), raw=body.getvalue(),
              ctype="multipart/form-data; boundary=" + boundary)
     if not r.get("success", True):
         raise SystemExit("Worker 上传失败：%s" % r)
-    print("Worker 已更新：%s（只读 R2 %s，无 D1 / 无密钥）" % (WORKER, BUCKET))
+    print("Worker 已更新：%s（R2 %s + D1 %s，无密钥）" % (WORKER, BUCKET, D1_ID[:8] + "…"))
 
 
 def zone_id():
@@ -187,6 +200,49 @@ def _fetch(url):
                       "(KHTML, like Gecko) Chrome/126.0 Safari/537.36"})
     with urllib.request.urlopen(req, timeout=60) as r:
         return r.read(), (r.headers.get("cache-control") or ""), (r.headers.get("x-served-by") or "")
+
+
+def ensure_domain(acc, zid):
+    """独立域名 sampling.ecoboxmine.com → ecobox-sampling（幂等）。"""
+    r = call("GET", "/accounts/%s/workers/domains" % acc)
+    for d in r.get("result") or []:
+        if d.get("hostname") == DOMAIN_HOST:
+            print("自定义域已就位：%s -> %s" % (DOMAIN_HOST, d.get("service")))
+            return
+    body = json.dumps({"environment": "production", "hostname": DOMAIN_HOST,
+                       "service": WORKER, "zone_id": zid}).encode()
+    r = call("PUT", "/accounts/%s/workers/domains" % acc, raw=body, ctype="application/json")
+    if not r.get("success", True):
+        print("警告：自定义域创建失败（可能缺 DNS 权限）：%s" % r)
+        return
+    print("自定义域已创建：%s -> %s" % (DOMAIN_HOST, WORKER))
+
+
+def verify_domain():
+    print("\n独立域名：")
+    bad = []
+    try:
+        data, cc, who = _fetch(DOMAIN_URL)
+    except Exception as e:
+        print("  ✗ %s 打不开：%s" % (DOMAIN_URL, e))
+        bad.append("domain")
+        data = None
+    if data is not None:
+        print("  %-26s 200 %8.1f KB  [%s]" % ("/", len(data) / 1024, who or "?"))
+        if who != WORKER or "no-store" not in cc:
+            print("    ✗ 首页不是本 Worker 的 no-store 响应")
+            bad.append("domain(root)")
+    try:
+        data, cc, who = _fetch(DOMAIN_URL + "api/health")
+        j = json.loads(data)
+        print("  %-26s 200 %s" % ("/api/health", j.get("service")))
+        if not j.get("ok"):
+            bad.append("domain(api)")
+    except Exception as e:
+        print("  ✗ /api/health 失败：%s" % e)
+        bad.append("domain(api)")
+    if bad:
+        raise SystemExit("独立域名校验未通过：%s" % ", ".join(bad))
 
 
 def verify(acc):
@@ -235,10 +291,13 @@ def main():
     if not files_only:
         js_check()
         deploy(acc)
-        ensure_route(zone_id())
+        zid = zone_id()
+        ensure_route(zid)
+        ensure_domain(acc, zid)
     if "--no-verify" not in sys.argv:
         verify(acc)
-    print("\n入口：%s" % BASE_URL)
+        verify_domain()
+    print("\n入口：%s\n独立域：%s" % (BASE_URL, DOMAIN_URL))
 
 
 if __name__ == "__main__":
