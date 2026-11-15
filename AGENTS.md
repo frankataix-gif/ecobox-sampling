@@ -128,6 +128,19 @@ SW 侧还有第二道保险：`refreshShell()` 抓到的新页面若 `APP_VER` �
 - Pages 推送后 30–60 秒生效；验证 `licences.html` 200 且大小 ≈92 KB。
 - 线上更新后老客户端可能仍吃旧 SW：刷新两次，或 DevTools → Application → Service Workers → Unregister。
 
+## 发布到 ops.ecoboxmine.com/sampling/（2026-11，**正式入口**）
+
+- 为什么：`*.github.io` 在国内网络不稳（现场华为/OPPO 常打不开），Cloudflare 上的自家域名可靠得多。两处内容相同，**对外只宣传 ops 这个地址**。
+- 线上：`https://ops.ecoboxmine.com/sampling/sampling_helper.html`、`.../sampling_history.html`。
+- 架构：`ecobox-ops` Worker 里 `/sampling/*` → R2 桶 `ecobox-finance` 的 `sampling/` 前缀（`serveSampling()`，带 ETag/304、防目录穿越）。**改页面只传文件，不动 Worker 代码**。
+- 部署：`py -3.12 ops\push_sampling.py $env:CLOUDFLARE_API_TOKEN`（`--files-only` 只传文件、`--code-only` 只更新 Worker、`--no-verify` 跳过线上校验）。走 Cloudflare API，**不需要 GitHub 写权限**。
+- 新增静态文件必须同时加进 `ops/push_sampling.py` 的 `FILES`/`DIRS`，否则线上 404；`sampling_sw.js` 的 `STATIC`/`CONFIG` 也要对得上。
+- 缓存头：`*.html`、`*.js`、`version.txt` 一律 `no-store`（否则「立即更新」永远拿不到新版本）；其余 1 小时。
+- Worker 里 `/sampling/*` 排在 `/api/` 路由之前；未登录也能访问（取样页不需要登录态）。
+- 工作台入口：`ops/index.html` 顶部 tab 末尾追加「🧪 取样」按钮（`data-ext`），新窗口打开 `/sampling/sampling_helper.html`。
+- 两个地址是不同源 ⇒ **各自独立的 IndexedDB 和离线副本**，装到桌面要认准一个；`manifest.json` 的 `id` 用 `"./"` 才能同时适配 `/ecobox-sampling/` 和 `/sampling/`。
+- 发布前自检：`py devtools\check_ops_page.py`（抽 `ops/index.html` 内联脚本过 `node --check`）+ `node --check` 检查 `ops/worker.js`（复制成 `.mjs`）；线上验收 `py devtools\t_ops_live.py`（加载 / SW 作用域 / 缓存 / 断网冷启动 / 历史页）。
+
 ## 数据模型不变式（用户反复强调，不许再动摇）
 
 1. **取样记录只对「坐标 + 地质事实」负责**：坐标、时间、观察、样品类型、化验、照片。

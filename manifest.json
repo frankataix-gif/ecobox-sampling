@@ -4,7 +4,7 @@
   "description": "矿区野外取样、GPS 轨迹、离线地图与导出工具",
   "start_url": "sampling_helper.html",
   "scope": "./",
-  "id": "/ecobox-sampling/",
+  "id": "./",
   "display": "standalone",
   "display_override": ["standalone", "minimal-ui", "browser"],
   "orientation": "portrait",

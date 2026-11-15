@@ -414,8 +414,11 @@ async function showApp() {
     if (g !== "系统" && !ms.length) continue;
     tabs.push(["g:" + g, g]);
   }
-  $("#tabs").innerHTML = tabs.map(([k, t]) => `<button data-tab="${k}" class="${S.tab === k ? "on" : ""}">${t}</button>`).join("");
+  $("#tabs").innerHTML = tabs.map(([k, t]) => `<button data-tab="${k}" class="${S.tab === k ? "on" : ""}">${t}</button>`).join("")
+    + `<button data-ext="/sampling/sampling_helper.html" title="野外取样：装到桌面后，没信号也能打开">🧪 取样</button>`;
   $("#tabs").onclick = (e) => {
+    const x = e.target.closest("[data-ext]");
+    if (x) { window.open(x.dataset.ext, "_blank", "noopener"); return; }
     const b = e.target.closest("[data-tab]");
     if (!b) return;
     enterApp(b.dataset.tab);

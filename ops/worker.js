@@ -691,6 +691,34 @@ async function runBackup(env) {
   return { key: key, bytes: body.length, kept: keys.length - drop.length };
 }
 
+/* ---------- 野外取样 App 静态文件（R2 → PHOTOS 桶的 sampling/ 前缀） ---------- */
+const SAMPLING_TYPES = {
+  html: "text/html; charset=utf-8", js: "application/javascript; charset=utf-8",
+  json: "application/json; charset=utf-8", txt: "text/plain; charset=utf-8",
+  css: "text/css; charset=utf-8", png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg",
+  svg: "image/svg+xml", webmanifest: "application/manifest+json", geojson: "application/geo+json",
+  ico: "image/x-icon", webp: "image/webp", woff2: "font/woff2",
+};
+
+async function serveSampling(req, env, rel) {
+  if (req.method !== "GET" && req.method !== "HEAD") return err("method not allowed", 405);
+  rel = String(rel || "").replace(/^\/+/, "");
+  if (!rel || rel.endsWith("/")) rel = "sampling_helper.html";
+  if (rel.includes("..")) return err("bad path", 400);
+  let obj = null;
+  try { obj = await env.PHOTOS.get("sampling/" + rel); } catch (e) { return err("storage unavailable", 500); }
+  if (!obj) return new Response("404 " + rel, { status: 404, headers: { "content-type": "text/plain; charset=utf-8" } });
+  const ext = (rel.split(".").pop() || "").toLowerCase();
+  const h = new Headers();
+  h.set("content-type", SAMPLING_TYPES[ext] || "application/octet-stream");
+  h.set("etag", obj.httpEtag);
+  // 页面 / SW / 版本探针必须实时，否则"立即更新"永远拿不到新版本
+  h.set("cache-control", /\.(html|js)$/.test(rel) || rel === "version.txt" ? "no-store" : "public, max-age=3600");
+  h.set("x-content-type-options", "nosniff");
+  if (req.headers.get("if-none-match") === obj.httpEtag) return new Response(null, { status: 304, headers: h });
+  return new Response(req.method === "HEAD" ? null : obj.body, { headers: h });
+}
+
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
@@ -702,6 +730,12 @@ export default {
       const html = u ? PAGE : LOGIN_PAGE;
       return new Response(html, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
     }
+
+    /* /sampling/* —— 野外取样 App（离线 PWA）。文件放在 R2（PHOTOS 桶）的 sampling/ 前缀下，
+       改页面只需重新上传文件，不必动这份 Worker 代码。 */
+    if (path === "/sampling") return Response.redirect(url.origin + "/sampling/", 302);
+    if (path.startsWith("/sampling/")) return serveSampling(req, env, path.slice("/sampling/".length));
+
     if (!path.startsWith("/api/")) return err("not found", 404);
 
     // 写操作只接受同源页面（防 CSRF）

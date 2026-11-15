@@ -11,3 +11,11 @@ geo/
 # local-only licence / area data (never publish)
 licences.local.json
 areas.local.json
+# ops worker build output / python cache
+ops/dist/
+ops/__pycache__/
+
+
+# 本地截图
+shots/
+

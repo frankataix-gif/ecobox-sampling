@@ -1,0 +1,187 @@
+"""把野外取样 App 推到 ops.ecoboxmine.com/sampling/（Cloudflare，不经过 GitHub）。
+
+做两件事：
+1. 把页面/图标/离线地图等静态文件传进 R2（PHOTOS 桶的 sampling/ 前缀）
+2. 重新构建并上传 ecobox-ops Worker（只换代码，D1 结构、数据、密钥都不动）
+
+用法（token 走环境变量或参数）：
+    $env:CLOUDFLARE_API_TOKEN = "..."   ;  py -3.12 ops/push_sampling.py
+    py -3.12 ops/push_sampling.py --files-only   只传文件
+    py -3.12 ops/push_sampling.py --code-only    只更新 Worker 代码
+"""
+import io
+import json
+import os
+import sys
+import urllib.error
+import urllib.request
+import uuid
+
+sys.stdout.reconfigure(encoding="utf-8")
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # ecobox-sampling/
+OPS = os.path.join(ROOT, "ops")
+API = "https://api.cloudflare.com/client/v4"
+WORKER = "ecobox-ops"
+BUCKET = "ecobox-finance"
+PREFIX = "sampling/"
+BASE_URL = "https://ops.ecoboxmine.com/sampling/"
+TOKEN = os.environ.get("CLOUDFLARE_OPS_TOKEN") or os.environ.get("CLOUDFLARE_API_TOKEN") or ""
+ACCOUNT = os.environ.get("CF_ACCOUNT_ID", "")
+
+FILES = [
+    "sampling_helper.html", "sampling_history.html", "licences.html", "sampling_sw.js",
+    "manifest.json", "version.txt", "clear.html", "index.html",
+    "areas.json", "licences.json", "samples.json",
+    "icon-192.png", "icon-512.png", "icon-maskable-512.png", "icon.svg",
+    "apple-touch-icon.png", "geo_1230se.jpg",
+]
+DIRS = ["geo", "geo_packs"]
+
+TYPES = {
+    ".html": "text/html; charset=utf-8", ".js": "application/javascript; charset=utf-8",
+    ".json": "application/json; charset=utf-8", ".txt": "text/plain; charset=utf-8",
+    ".geojson": "application/geo+json", ".png": "image/png", ".jpg": "image/jpeg",
+    ".svg": "image/svg+xml", ".webmanifest": "application/manifest+json",
+}
+
+
+def call(method, path, body=None, raw=None, ctype=None):
+    headers = {"Authorization": "Bearer " + TOKEN}
+    data = None
+    if raw is not None:
+        data = raw
+        headers["content-type"] = ctype or "application/octet-stream"
+    elif body is not None:
+        data = json.dumps(body).encode()
+        headers["content-type"] = "application/json"
+    req = urllib.request.Request(API + path, data=data, method=method, headers=headers)
+    try:
+        with urllib.request.urlopen(req, timeout=120) as r:
+            txt = r.read().decode("utf-8", "replace")
+            return json.loads(txt) if txt.strip().startswith("{") else {"raw": txt}
+    except urllib.error.HTTPError as e:
+        raise SystemExit("HTTP %s %s %s\n%s" % (e.code, method, path, e.read().decode("utf-8", "replace")[:500]))
+
+
+def account_id():
+    global ACCOUNT
+    if not ACCOUNT:
+        ACCOUNT = call("GET", "/accounts")["result"][0]["id"]
+    return ACCOUNT
+
+
+def collect():
+    out = []
+    for name in FILES:
+        p = os.path.join(ROOT, name)
+        if os.path.isfile(p):
+            out.append((name, p))
+    for d in DIRS:
+        for dirpath, _, names in os.walk(os.path.join(ROOT, d)):
+            for n in names:
+                p = os.path.join(dirpath, n)
+                rel = os.path.relpath(p, ROOT).replace("\\", "/")
+                out.append((rel, p))
+    return sorted(out)
+
+
+def upload(acc, files):
+    total = 0
+    for rel, p in files:
+        data = io.open(p, "rb").read()
+        ext = os.path.splitext(p)[1].lower()
+        r = call("PUT", "/accounts/%s/r2/buckets/%s/objects/%s%s" % (acc, BUCKET, PREFIX, rel),
+                 raw=data, ctype=TYPES.get(ext, "application/octet-stream"))
+        if not r.get("success", True):
+            raise SystemExit("上传失败：%s %s" % (rel, r))
+        total += len(data)
+        print("  ↑ %-34s %7.1f KB" % (rel, len(data) / 1024))
+    print("共 %d 个文件，%.1f MB" % (len(files), total / 1024 / 1024))
+
+
+def build():
+    sys.path.insert(0, OPS)
+    import build as b
+    b.main()
+
+
+def deploy(acc):
+    db = (os.environ.get("CF_D1_ID") or d1_id(acc))
+    if not db:
+        raise SystemExit("读不到 D1 id（可设 CF_D1_ID）")
+    src = io.open(os.path.join(OPS, "dist", "worker.js"), encoding="utf-8").read()
+    meta = {
+        "main_module": "worker.js",
+        "compatibility_date": "2026-01-01",
+        "bindings": [
+            {"type": "d1", "name": "DB", "id": db},
+            {"type": "r2_bucket", "name": "PHOTOS", "bucket_name": BUCKET},
+        ],
+        "observability": {"enabled": True},
+    }
+    boundary = "----sampling" + uuid.uuid4().hex
+    body = io.BytesIO()
+    body.write(("--%s\r\nContent-Disposition: form-data; name=\"metadata\"\r\n\r\n" % boundary).encode())
+    body.write(json.dumps(meta).encode() + b"\r\n")
+    body.write(("--%s\r\nContent-Disposition: form-data; name=\"worker.js\"; filename=\"worker.js\"\r\n"
+                "Content-Type: application/javascript+module\r\n\r\n" % boundary).encode())
+    body.write(src.encode() + b"\r\n")
+    body.write(("--%s--\r\n" % boundary).encode())
+    r = call("PUT", "/accounts/%s/workers/scripts/%s" % (acc, WORKER), raw=body.getvalue(),
+             ctype="multipart/form-data; boundary=" + boundary)
+    if not r.get("success", True):
+        raise SystemExit("Worker 上传失败：%s" % r)
+    print("Worker 已更新：%s（D1 %s，密钥未改动）" % (WORKER, db))
+
+
+def d1_id(acc):
+    r = call("GET", "/accounts/%s/workers/scripts/%s/settings" % (acc, WORKER))
+    for b in (r.get("result") or {}).get("bindings") or []:
+        if b.get("type") == "d1" and b.get("name") == "DB":
+            return b.get("database_id") or b.get("id")
+    return ""
+
+
+def verify(acc):
+    print("\n线上校验：")
+    for rel in ("version.txt", "sampling_helper.html", "sampling_history.html", "sampling_sw.js"):
+        url = BASE_URL + rel + "?cb=" + str(int(__import__("time").time()))
+        try:
+            req = urllib.request.Request(url, headers={"cache-control": "no-cache",
+                                                       "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+                                                                     "AppleWebKit/537.36 (KHTML, like Gecko) "
+                                                                     "Chrome/126.0 Safari/537.36"})
+            with urllib.request.urlopen(req, timeout=60) as r:
+                data = r.read()
+                extra = ""
+                if rel == "version.txt":
+                    extra = " = " + data.decode("utf-8", "replace").strip()
+                print("  %-26s %s %8.1f KB%s" % (rel, r.status, len(data) / 1024, extra))
+        except urllib.error.HTTPError as e:
+            print("  %-26s HTTP %s" % (rel, e.code))
+
+
+def main():
+    if not TOKEN:
+        raise SystemExit("缺 CLOUDFLARE_API_TOKEN（或 CLOUDFLARE_OPS_TOKEN）")
+    acc = account_id()
+    files_only = "--files-only" in sys.argv
+    code_only = "--code-only" in sys.argv
+    if not code_only:
+        files = collect()
+        print("上传 %d 个文件到 R2 %s/%s" % (len(files), BUCKET, PREFIX))
+        upload(acc, files)
+    if not files_only:
+        build()
+        deploy(acc)
+    if "--no-verify" not in sys.argv:
+        verify(acc)
+    print("\n入口：%s" % BASE_URL)
+
+
+if __name__ == "__main__":
+    main()
+    sys.stdout.flush()
+    sys.stderr.flush()
+    os._exit(0)  # Windows 上 urllib 连接不释放会让进程挂住
