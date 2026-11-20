@@ -308,6 +308,52 @@ async function handleStatus(env, url) {
   return json({ ok: true, items: rows.results || [], server_time: nowIso() });
 }
 
+/* 下行：since 之后的记录（含照片地址）。<img> 带不上 Authorization，照片单独走公开 GET。 */
+async function handlePull(env, url) {
+  const since = url.searchParams.get("since") || "";
+  const base = url.pathname.startsWith("/sampling/api") ? "/sampling/api" : "/api";
+  const limit = Math.max(1, Math.min(200, +(url.searchParams.get("limit") || 100)));
+  const rows = await env.DB.prepare(
+    `SELECT sample_id, device_id, payload, rev, status, server_updated_at, deleted_at
+     FROM samp_samples WHERE server_updated_at > ? ORDER BY server_updated_at ASC LIMIT ?`
+  ).bind(since, limit).all();
+  const items = [];
+  for (const r of rows.results || []) {
+    let payload = {};
+    try { payload = JSON.parse(r.payload || "{}"); } catch (e) {}
+    const ph = await env.DB.prepare(
+      "SELECT idx, key, size, name, kind FROM samp_photos WHERE sample_id=? ORDER BY idx"
+    ).bind(r.sample_id).all();
+    items.push({
+      ...payload,
+      sample_id: r.sample_id,
+      rev: r.rev,
+      deleted: !!r.deleted_at,
+      device_id: r.device_id,
+      server_updated_at: r.server_updated_at,
+      photos: (ph.results || []).map((p) => ({
+        idx: p.idx, key: p.key, size: p.size, name: p.name, kind: p.kind,
+        url: base + "/photo/" + encodeURIComponent(r.sample_id) + "/" + p.idx,
+      })),
+    });
+  }
+  return json({ ok: true, items, count: items.length, server_time: nowIso() });
+}
+
+async function handlePhotoGet(env, sid, idx) {
+  const row = await env.DB.prepare(
+    "SELECT key FROM samp_photos WHERE sample_id=? AND idx=?").bind(sid, idx).first();
+  if (!row || !row.key) return new Response("not found", { status: 404 });
+  const obj = await env.PHOTOS.get(row.key);
+  if (!obj) return new Response("not found", { status: 404 });
+  return new Response(obj.body, {
+    headers: {
+      "Content-Type": (obj.httpMetadata && obj.httpMetadata.contentType) || "image/jpeg",
+      "Cache-Control": "public, max-age=31536000, immutable",
+    },
+  });
+}
+
 async function handleDelete(env, device, sid) {
   const row = await env.DB.prepare(
     "SELECT sample_id, device_id FROM samp_samples WHERE sample_id=?").bind(sid).first();
@@ -354,11 +400,15 @@ export async function handleApi(req, env, url) {
 
   if (path === "device" && method === "POST") return handleRegister(req, env);
 
+  const photoGet = path.match(/^photo\/([^/]+)\/(\d+)$/);
+  if (photoGet && method === "GET") return handlePhotoGet(env, decodeURIComponent(photoGet[1]), +photoGet[2]);
+
   const device = await authDevice(req, env);
   if (!device) return json({ ok: false, error: "unauthorized" }, 401);
 
   if (path === "sync" && method === "POST") return handleSync(req, env, device);
   if (path === "status" && method === "GET") return handleStatus(env, url);
+  if (path === "samples" && method === "GET") return handlePull(env, url);
 
   if (path === "device/label" && method === "POST") {
     const body = await req.json().catch(() => ({}));

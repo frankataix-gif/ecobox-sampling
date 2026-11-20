@@ -469,7 +469,7 @@ progress{width:100%;height:10px;margin-top:8px}
     </div>
     <div class="card">
       <h3>🔄 版本与帮助</h3>
-      <p style="font-size:13px;margin:0 0 10px">当前版本 <b id="set_ver">20261115-1210</b></p>
+      <p style="font-size:13px;margin:0 0 10px">当前版本 <b id="set_ver">20261115-1214</b></p>
       <button class="btn primary block hidden" id="btn_now" style="margin-bottom:8px">⬆️ 立即更新到 <span id="now_ver"></span></button>
       <button class="btn secondary block" id="btn_update">🔄 检查更新</button>
       <details style="margin-top:10px">
@@ -1652,6 +1652,70 @@ async function syncAll(quiet){
   return {ok, fail, trips};
 }
 
+/* ============ 下行同步：把云端（D1）的记录拉回本机 ============ */
+/* 只补不改：本机没上传的改动不会被覆盖；照片只留 R2 地址，不占本机配额 */
+async function pullCloud(opts){
+  opts=opts||{};
+  if(!navigator.onLine)return {add:0,upd:0,keep:0,del:0,offline:true};
+  let creds=await ensureDevice();
+  if(!creds.token){ // 刚开机网络还没通：等一下再登记一次
+    await new Promise(r=>setTimeout(r,2000));
+    creds=await ensureDevice();
+    if(!creds.token)return {add:0,upd:0,keep:0,del:0,error:"no_token"};
+  }
+  const local=await S.all();
+  const byId=new Map();local.forEach(s=>{if(s.sample_id)byId.set(s.sample_id,s)});
+  let since=(await store.get("cloud_pull_at"))||"";
+  const st={add:0,upd:0,keep:0,del:0,mark:since};
+  for(let page=0;page<8;page++){
+    const r=await fetch(API_BASE+"/samples?since="+encodeURIComponent(since)+"&limit=200",
+      {headers:{Authorization:"Bearer "+creds.token}});
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok||!j.ok)throw new Error(j.error||("HTTP "+r.status));
+    const items=j.items||[];
+    for(const rs of items){
+      const id=rs.sample_id;if(!id)continue;
+      const l=byId.get(id);
+      if(rs.deleted){
+        if(l&&l.id!=null){await S.del(l.id);byId.delete(id);st.del++}
+        continue;
+      }
+      if(l&&l.status!=="synced"){st.keep++;continue}
+      if(l&&(rs.rev||0)<=(l.rev||0))continue;
+      const rec={...rs,status:"synced",rev:rs.rev||1};
+      delete rec.id;delete rec.deleted;delete rec.device_id;delete rec.server_updated_at;
+      rec.photos=(rs.photos||[]).map(p=>({name:p.name,kind:p.kind,key:p.key,url:p.url,size:p.size}));
+      if(l)rec.id=l.id;
+      await S.put(rec);byId.set(id,rec);
+      if(l)st.upd++;else st.add++;
+    }
+    const last=items.length?items[items.length-1].server_updated_at:"";
+    if(last)st.mark=last;
+    if(items.length<200||!last||last===since)break;
+    since=last;
+  }
+  if(st.mark)await store.set("cloud_pull_at",st.mark);
+  if(st.add||st.upd||st.del){
+    await refreshSampleCache();await refreshPend();
+    if(typeof renderList==="function")renderList();
+  }
+  return st;
+}
+
+/* 旧库（workers.dev）只补本机没有的：给老数据留一条尾巴，不覆盖新库 */
+async function mergeOldCloud(items){
+  const local=await S.all(),byId=new Map();
+  local.forEach(s=>{if(s.sample_id)byId.set(s.sample_id,s)});
+  let add=0;
+  for(const rs of items){
+    if(!rs||!rs.sample_id||byId.has(rs.sample_id))continue;
+    const rec={...rs,status:"synced"};delete rec.id;delete rec._synced_at;
+    await S.put(rec);byId.set(rs.sample_id,rec);add++;
+  }
+  if(add){await refreshSampleCache();await refreshPend()}
+  return add;
+}
+
 async function autoSync(s){
   if(!navigator.onLine) return;
   try{ await uploadSample(s); refreshPend(); }
@@ -1811,27 +1875,20 @@ async function pullSamples(){
   btns.forEach(b=>{b.disabled=true;b.textContent="⏳ 拉取中…"});
   try{
     if(!navigator.onLine)throw new Error("当前无网络");
-    let remote;
-    try{remote=await fetchCloud()}
-    catch(e){
-      if(e.message==="访问令牌不对")throw new Error("访问令牌不对：用带 ?t= 的链接打开一次即可，或在「设置 → 高级」里填入");
-      throw e;
-    }
-    const local=await S.all();
-    const byId=new Map();local.forEach(s=>{if(s.sample_id)byId.set(s.sample_id,s)});
-    let add=0,upd=0,keep=0;
-    for(const rs of remote){
-      if(!rs||!rs.sample_id)continue;
-      const rec={...rs,status:"synced"};delete rec._synced_at;
-      const l=byId.get(rs.sample_id);
-      if(!l){delete rec.id;await S.put(rec);byId.set(rs.sample_id,rec);add++}
-      else if(l.status==="synced"){rec.id=l.id;await S.put(rec);upd++}
-      else keep++; // 本机有未同步修改，保留本机
-    }
-    const msg=`云端 ${remote.length} 条：新增 ${add}，更新 ${upd}`+(keep?`，保留本机未同步 ${keep}`:"");
+    const a=await pullCloud({quiet:true});
+    if(a.error)throw new Error("设备还没登记好，保持联网几秒再试");
+    let old=0,oldErr="";
+    try{const items=await fetchCloud();if(items.length)old=await mergeOldCloud(items)}
+    catch(e){oldErr=(e&&e.message==="访问令牌不对")?"旧库令牌不对":String(e&&e.message||e).slice(0,60)}
+    const msg=`云端：新增 ${a.add}，更新 ${a.upd}`+
+      (a.keep?`，本机有改动先留着 ${a.keep}`:"")+
+      (a.del?`，删掉 ${a.del}`:"")+
+      (old?`，旧库补 ${old}`:"")+
+      (oldErr?`（${oldErr}）`:"");
     if(info)info.textContent=msg;
     toast(msg,7000);
-    await refreshSampleCache();await refreshPend();await renderList();
+    await refreshSampleCache();await refreshPend();
+    if(typeof renderList==="function")renderList();
     if($("set_stat")&&!$("pg-set").classList.contains("hidden"))renderSetStats();
   }catch(e){
     const m="恢复失败："+(e&&e.message||e);
@@ -2975,7 +3032,7 @@ if(pwaBtn)pwaBtn.onclick=doInstall;
 renderInstall();
 
 /* ============ 版本检查：发布新版本后自动弹「更新」条 ============ */
-const APP_VER="20261115-1210";
+const APP_VER="20261115-1214";
 const UPD_SNOOZE=30*60*1000; // 点「稍后」只压半小时；版本号一变立刻再提醒
 let updVer="",updSnoozedVer="",updSnoozedAt=0;
 function hideUpdateTip(){const t=$("update_tip");if(!t)return;t.style.display="none";t.classList.remove("flash")}
@@ -3264,7 +3321,9 @@ B("login_pwd").onkeydown =e=>{if(e.key==="Enter")submitLogin()};
   }catch(e){}
   try{await loadAreas();await mergeLegacyStores();await dedupeSamples()}catch(e){toast("矿区配置读取失败："+String(e&&e.message||e).slice(0,60),6000)}
   await loadSet();await resetForm();await restoreDraft();await refreshPend();await refreshSampleCache();await TR.load();setTimeout(resumeTrack,800);
-  setTimeout(()=>syncAll(true).catch(()=>{}),2500); // 有网就静默补传积压
+  setTimeout(()=>{ // 先等设备登记好，把云端别的设备传的拉下来，再把本机积压的传上去
+  ensureDevice().then(()=>pullCloud({quiet:true})).then(()=>syncAll(true)).catch(()=>{});
+},1500); // 有网就静默补传积压
   // 记录人可选：不填也能取样，上传后归属显示"未署名"，可在设置里补
   const name=(await store.get("user"))||(await store.get("recorder"))||"";
   $("f_recorder").value=name;

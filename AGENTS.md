@@ -134,8 +134,11 @@ SW 侧还有第二道保险：`refreshShell()` 抓到的新页面若 `APP_VER` �
 - 线上：`https://sampling.ecoboxmine.com/`、`.../sampling_history.html`（旧入口 `https://ops.ecoboxmine.com/sampling/` 仍在，两个源数据不互通）。
 - 架构（2026-11-15 起）：**独立 Worker `ecobox-sampling`**，自定义域 `sampling.ecoboxmine.com` + 旧路径 route `ops.ecoboxmine.com/sampling/*`，源码 `ops/sampling_worker.js` + `ops/sampling_api.js`。绑 R2 `ecobox-finance` 与**工作台同一个 D1**（数据落在同一处），但脚本与 `ecobox-ops` 完全独立，**没有任何密钥**。route 比工作台的 `ops.ecoboxmine.com/*` 更具体，先命中，所以**工作台整版重部署也碰不到取样**。带 ETag/304、防目录穿越、`/api/health` 探活、`x-served-by: ecobox-sampling`。
 - **不要再从这个仓部署 `ecobox-ops`**：它属于工作台（D1 9c9f6539…、财务照片、定时备份）。取样只改 `sampling_worker.js` 和 R2 里的文件。
-- **独立域名**：`https://sampling.ecoboxmine.com/`（Worker 自定义域）。旧入口 `ops.ecoboxmine.com/sampling/` 继续可用；两者是不同源，**数据各自独立**，换地址要走「设置 → 导出备份 → 导入」。
+- **独立域名**：`https://sampling.ecoboxmine.com/`（Worker 自定义域）。旧入口 `ops.ecoboxmine.com/sampling/` 继续可用；两者是不同源，本机 IndexedDB 各自独立，但云端的 D1 是同一份（开机自动补下来，见下行接口），换地址不再必须导出导入。
 - **上行接口**（同一个 Worker，`sampling_api.js`）：`/api/health`、`POST /api/device`（首次登记换 token）、`POST /api/sync`（记录/行程批量上行）、`PUT /api/photo/<sid>/<idx>`（照片直传 R2 `sampling/photos/`）、`POST /api/device/label`、`DELETE /api/sample/<id>`（软删除）。跨域入口是 `/sampling/api/*`。
+- **下行接口（2026-11-21 起，之前只进不出）**：`GET /api/samples?since=<ISO>&limit<=200` 返回 `since` 之后改动过的记录（`items[]` 带 `rev`、`photos[].url`、`deleted`），`GET /api/photo/<sid>/<idx>` 直接把 R2 里的照片流出来（`<img>` 带不上 Authorization，所以这条公开读，靠 `sample_id`+`idx` 定位）。两个路由都在 `handleApi` 里，路径前缀分别是 `/api/*` 和 `/sampling/api/*`。
+- **下行同步是“只补不改”**：`pullCloud()` 拉回云端记录，`sample_id` 已存在且本机 `status!=="synced"` 的一律跳过（本机没传的改动优先），服务端 `rev` 不更高的跳过，`deleted` 的本地删掉；进度记在 kv `cloud_pull_at`，开机 1.5s 静默拉一次，「设置 → 从云端恢复记录」是手动入口。照片只落 R2 地址，不写 blob，避免占本机配额。
+- **照片地址必须跟入口前缀**：`handlePull` 用 `url.pathname` 判断当前是 `/api` 还是 `/sampling/api` 再拼 `photos[].url`；写成写死的 `/api/photo/...` 会在 `ops.ecoboxmine.com/sampling/` 上 404（那是工作台的 route）。`devtools/t_cloud_pull.py` 断言了这一点。
 - **表由 Worker 自建**：`ensureSchema()` 在首次请求时跑 `CREATE TABLE IF NOT EXISTS`，表名统一 `samp_` 前缀（`samp_samples` / `samp_photos` / `samp_trips` / `samp_trip_points` / `samp_devices` / `samp_revisions` / `samp_geo_catalog` / `samp_geo_packs` / `samp_migrations`）。所以加字段不需要控制台权限，发一版 Worker 即可。
 - **身份不挡路**：手机端本地生成 `device_id`，第一次联网静默 `POST /api/device` 换长期 token，存在 kv `device_creds`；断网照样取样，记录排队。记录人字段可选，空值落为「未署名」。
 - **GPS 与采样时间不可改**：接口层直接拒绝（`immutable_gps` / `immutable_time`），只允许改备注、描述、含量、照片。
@@ -148,7 +151,7 @@ SW 侧还有第二道保险：`refreshShell()` 抓到的新页面若 `APP_VER` �
 - 发布前自检：`py devtools\check_ops_page.py`（抽 `ops/index.html` 内联脚本过 `node --check`）+ `py devtools\check_page.py sampling_helper.html sampling_history.html`（同样会抓「同名函数声明两次」这类整页挂掉的错）；线上验收 `py devtools\t_ops_live.py`、`py devtools\t_migrate.py`。
 - **部署护栏（历史，2026-11-15 前）**：旧脚本曾比对本机 `ops/index.html` 与线上内联页面的长度来阻止"旧 ops 覆盖新功能"。取样改成独立 Worker 后这条已删除——本仓不再部署 `ecobox-ops`，也就无从回退工作台。要改工作台请去工作台自己的仓/流程。
 - 上传走 Cloudflare API，跨境链路会偶发超时：`call()` 已有 300s + 3 次重试，且页面/`version.txt` 排在最前面先传。
-- 部署脚本 `push_sampling.py` 现在的流程：`node --check sampling_worker.js` → 上传 `ecobox-sampling` → 确保 route → 线上校验（重试传播、断言 `no-store`、断言 `x-served-by` 确实是本 Worker，否则退出码非 0）。新增 `devtools/t_isolation.py` 专测"取样独立、工作台不受影响"。
+- 部署脚本 `push_sampling.py` 现在的流程：`node --check sampling_worker.js` → 上传 `ecobox-sampling` → 确保 route → 线上校验（重试传播、断言 `no-store`、断言 `x-served-by` 确实是本 Worker，否则退出码非 0）。新增 `devtools/t_isolation.py` 专测"取样独立、工作台不受影响"，`devtools/t_cloud_pull.py` 专测跨设备下行同步（干净浏览器开机自动拉回、本机改动不被覆盖、云端删除跟着删、两个入口的照片地址都对）。
 - **2026-11-15 事故**：07:26:51/53 有人/某流程往 `ecobox-ops` 推了一版**不含 `serveSampling`** 的 bundle（`/workers/scripts/ecobox-ops/versions` 里成对出现 `upload` + `triggered_by:secret`），线上 `/sampling/*` 全 404 十几分钟，手机端表现为黑屏/空白；07:39:59 又出现一次 `ecobox-ops` 部署。⇒ 已按上面的方式把取样剥离成独立 Worker + 独立 route，事故形态不再成立。
 - Worker 里出现过两次同类 bug：正则字面量被写成 `\\.` / `^\\/+`（双反斜杠），导致条件永远不成立。已改为 `\.`，并在 `verify()` 里断言 `.html` 响应头必须是 `no-store`（否则"立即更新"永远拿不到新版，用户看到的是缓存里的旧页面）。改 `ops/worker.js` 后建议 grep `chr(92)*2` 确认没有残留。
 
