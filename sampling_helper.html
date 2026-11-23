@@ -362,6 +362,7 @@ progress{width:100%;height:10px;margin-top:8px}
         <button id="msamp" title="跳到全部野外取样点">🪨</button>
         <button id="mlic" title="跳到矿证范围">📜</button>
         <button id="mzone" title="跳到潜在验证区">🎯</button>
+        <button id="mplant" title="跳到厂区（北区/南区）">🏭</button>
         <button id="mgeo" title="地质图层开关">⛏</button>
         <button id="mdl" title="下载离线地图">⬇</button>
       </div>
@@ -469,7 +470,7 @@ progress{width:100%;height:10px;margin-top:8px}
     </div>
     <div class="card">
       <h3>🔄 版本与帮助</h3>
-      <p style="font-size:13px;margin:0 0 10px">当前版本 <b id="set_ver">20261115-1214</b></p>
+      <p style="font-size:13px;margin:0 0 10px">当前版本 <b id="set_ver">20261123-1000</b></p>
       <button class="btn primary block hidden" id="btn_now" style="margin-bottom:8px">⬆️ 立即更新到 <span id="now_ver"></span></button>
       <button class="btn secondary block" id="btn_update">🔄 检查更新</button>
       <details style="margin-top:10px">
@@ -640,11 +641,13 @@ const LITHO_COLOR={O:'#e1d5c0',N:'#cfb3a0',M2:'#cabdd7',M:'#b0a4bb',M1:'#998fa3'
 /* ============ 43131矿区周边农村道路（OSM，勿手改） ============ */
 let ROADS=[];
 let PARCELS=[];
+let DESIGN=[],CONTOURS=[];
 let GEOIMG=[];
 /* ============ 图层开关（地质图页勾选，地图照此绘制） ============ */
 let LAYER={img:{},grp:{}}; // 缺省=显示，0=关闭
 const GEO_GROUPS=[["litho","岩性分区"],["abc","A/B/C 潜力分区"],["faults","断层线"],
-  ["veins","实测矿脉"],["occs","矿点"],["parcels","土地证地块"],["roads","农村道路"]];
+  ["veins","实测矿脉"],["occs","矿点"],["parcels","土地证地块"],["roads","农村道路"],
+  ["design","厂区设计（北区/南区）"],["contours","厂区等高线 2m"]];
 function layerOn(id){
   const i=id.indexOf(":"),box=(id.slice(0,i)==="img"?LAYER.img:LAYER.grp);
   return box[id.slice(i+1)]!==0;
@@ -2231,6 +2234,41 @@ function initMap(){if(map){map.draw();return}
         else{ctx.strokeStyle='rgba(239,68,68,.8)';ctx.lineWidth=1;ctx.stroke()}
       }
     }
+    // 厂区设计（北区生活区 / 南区重选工厂）
+    if(layerOn("grp:design")&&DESIGN.length){
+      const[da,do1]=map.toLL(0,0),[db,do2]=map.toLL(w,h);
+      const dv=b=>!(b[2]<Math.min(da,db)||b[0]>Math.max(da,db)||b[3]<Math.min(do1,do2)||b[1]>Math.max(do1,do2));
+      for(const D of DESIGN){
+        if(!dv(D.b))continue;
+        const north=D.k==="north",col=north?"#0ea5e9":"#f59e0b",dcol=north?"#0369a1":"#b45309";
+        ctx.beginPath();let lcx=0,lcy=0;
+        D.r.forEach((pt,i)=>{const[qx,qy]=map.toPx(pt[0],pt[1]);lcx+=qx;lcy+=qy;i?ctx.lineTo(qx,qy):ctx.moveTo(qx,qy)});
+        ctx.closePath();
+        ctx.save();ctx.globalAlpha=.18;ctx.fillStyle=col;ctx.fill();ctx.restore();
+        ctx.strokeStyle=dcol;ctx.lineWidth=2.2;ctx.setLineDash([8,4]);ctx.stroke();ctx.setLineDash([]);
+        ctx.fillStyle=dcol;ctx.font="bold 13px sans-serif";
+        ctx.fillText(D.n,lcx/D.r.length+4,lcy/D.r.length);
+      }
+    }
+    // 厂区 2m 等高线：棕色细线，每 10m 加粗，放大后标高程
+    if(layerOn("grp:contours")&&CONTOURS.length&&map.z>=11){
+      const[ca,co1]=map.toLL(0,0),[cb,co2]=map.toLL(w,h);
+      const cv=b=>!(b[2]<Math.min(ca,cb)||b[0]>Math.max(ca,cb)||b[3]<Math.min(co1,co2)||b[1]>Math.max(co1,co2));
+      ctx.lineJoin="round";ctx.lineCap="round";
+      for(const C of CONTOURS){
+        const major=C.e%10===0;
+        if(map.z<13&&!major)continue;
+        if(!cv(C.b))continue;
+        ctx.beginPath();
+        C.p.forEach((pt,i)=>{const[qx,qy]=map.toPx(pt[0],pt[1]);i?ctx.lineTo(qx,qy):ctx.moveTo(qx,qy)});
+        ctx.strokeStyle=major?"rgba(146,64,14,.8)":"rgba(146,64,14,.45)";
+        ctx.lineWidth=major?1.5:0.9;ctx.stroke();
+        if(major&&map.z>=15){
+          const mid=C.p[Math.floor(C.p.length/2)],[mx,my]=map.toPx(mid[0],mid[1]);
+          if(mx>0&&mx<w&&my>0&&my<h){ctx.fillStyle="#7c2d12";ctx.font="bold 10px sans-serif";ctx.fillText(Math.round(C.e)+"m",mx+2,my-3)}
+        }
+      }
+    }
     // 矿证边界（视野内的才画）
     const[vLa,vLo]=map.toLL(0,0),[vLb,vLo2]=map.toLL(w,h);
     ctx.strokeStyle="rgba(0,0,0,.85)";ctx.lineWidth=1.5;ctx.fillStyle="rgba(0,0,0,.9)";ctx.font="10px sans-serif";
@@ -2421,6 +2459,15 @@ function initMap(){if(map){map.draw();return}
     map.z=z;map.cx=lon2x(lo,12);map.cy=lat2y(la,12);map.draw();
     toast(`已定位到 ${ZONES.length} 个潜在验证区`);
   };
+  B("mplant").onclick =()=>{ // 视野移到厂区设计（北区 + 南区）
+    if(!DESIGN.length){toast("未嵌入厂区设计数据");return}
+    let a1=90,o1=180,a2=-90,o2=-180;
+    for(const D of DESIGN){a1=Math.min(a1,D.b[0]);o1=Math.min(o1,D.b[1]);a2=Math.max(a2,D.b[2]);o2=Math.max(o2,D.b[3])}
+    const span=Math.max(a2-a1,o2-o1);
+    let z=17;if(span>.02)z=15;else if(span>.012)z=16;
+    map.z=z;map.cx=lon2x((o1+o2)/2,12);map.cy=lat2y((a1+a2)/2,12);map.draw();
+    toast("已定位到厂区（北区 / 南区）");
+  };
   B("mgeo").onclick =()=>{ // 地图上留个口子：直接进地质图页挑选
     const b=document.querySelector('nav button[data-pg="pg-geo"]');
     if(b)b.click();
@@ -2438,7 +2485,9 @@ async function regIndex(){ // 区域清单：联网刷新，离线用缓存
   return cached||{packs:[]};
 }
 async function regPack(id){ // 包体：本机优先，联网自动下载
+  const meta=(REG.list||[]).find(x=>x.id===id);
   let p=await store.get("geo_pack_"+id);
+  if(p&&meta&&meta.v&&(p.v||1)<meta.v)p=null;
   if(!p&&navigator.onLine){try{const r=await fetch("geo_packs/"+id+".json");
     if(r.ok){p=await r.json();await store.set("geo_pack_"+id,p)}}catch(e){}}
   return p||null;
@@ -2448,7 +2497,7 @@ async function selectRegion(id,quiet){
   if(!p){if(!quiet)toast("该区域数据未下载，联网后点选自动获取");return false}
   REG.cur=id;
   GEO=p.geo||{litho:[],abc:[],faults:[],veins:[],occs:[]};
-  ZONES=p.zones||[];ROADS=p.roads||[];PARCELS=p.parcels||[];
+  ZONES=p.zones||[];ROADS=p.roads||[];PARCELS=p.parcels||[];DESIGN=p.design||[];CONTOURS=p.contours||[];
   GEOIMG=(p.geoimg||[]).map(g=>({...g}));
   await store.set("region",id);
   renderRegChips();if(map)map.draw();
@@ -2466,7 +2515,7 @@ async function renderRegChips(){
   bar.querySelectorAll("button").forEach(b=>b.onclick=()=>selectRegion(b.dataset.id));
 }
 /* ============ 地质图页：选资料、开关图层（选择一直记住） ============ */
-function layerCount(k){return k==="roads"?ROADS.length:k==="parcels"?PARCELS.length:(GEO[k]||[]).length}
+function layerCount(k){return k==="roads"?ROADS.length:k==="parcels"?PARCELS.length:k==="design"?DESIGN.length:k==="contours"?CONTOURS.length:(GEO[k]||[]).length}
 async function setAllLayers(on){
   for(const[k]of GEO_GROUPS)LAYER.grp[k]=on?1:0;
   for(const g of GEOIMG)LAYER.img[g.src]=on?1:0;
@@ -3032,7 +3081,7 @@ if(pwaBtn)pwaBtn.onclick=doInstall;
 renderInstall();
 
 /* ============ 版本检查：发布新版本后自动弹「更新」条 ============ */
-const APP_VER="20261115-1214";
+const APP_VER="20261123-1000";
 const UPD_SNOOZE=30*60*1000; // 点「稍后」只压半小时；版本号一变立刻再提醒
 let updVer="",updSnoozedVer="",updSnoozedAt=0;
 function hideUpdateTip(){const t=$("update_tip");if(!t)return;t.style.display="none";t.classList.remove("flash")}

@@ -361,7 +361,10 @@ go/no-go 由人拍板并记 decision log。取样点永不写入矿证归属（�
 - **旧地址提示**：`ops.ecoboxmine.com/sampling/*` 上出现「已搬到 sampling.ecoboxmine.com」条，
   `bottom` 取 `nav` 实际高度 +8（压在底栏之上，不挡按钮），点「知道了」写 `kv.moved_notice` 不再打扰。
 - **一键回归**：`py -3.12 devtools/run_tests.py` 串跑 `t_sync_api` / `t_isolation` / `t_ops_live` /
-  `t_move_notice` / `t_map_points` / `t_client_sync` / `t_migrate`，只报结论；需要 `$env:CLOUDFLARE_API_TOKEN`（`t_isolation` 用）。
+  `t_move_notice` / `t_map_points` / `t_layers` / `t_site_plan` / `t_client_sync` / `t_migrate`，只报结论；
+  需要 `$env:CLOUDFLARE_API_TOKEN`（`t_isolation` 用）。`t_site_plan` 抓地图画布的棕色/蓝色/橙色像素数，
+  确认等高线与厂区面真的画出来了（关图层后归零）。
+- 测线上页面时用手机 UA 抓 `geo_packs/*.json`：裸 `urllib` 的 UA 会被 Cloudflare 挡成 403。
 - 内联样式写成的浮层在 Chrome 里会被规范化成 `z-index: 9999`（冒号后有空格），Playwright 的
   `[style*='z-index:9999']` 匹配不到，写选择器时要带空格。
 
@@ -396,6 +399,18 @@ go/no-go 由人拍板并记 decision log。取样点永不写入矿证归属（�
   `runDl(jobs,label,meta)` 成功后写 `kv.dl_log`（保留 10 条：label / 张数 / z 范围 / bbox / 时间），
   面板底部「📚 已下载的区域」列出并带「查看」跳回；赞比亚与矿区按钮也用同一套判定置灰。
 - 坑：`openDl()` 从地质图页调用时 `map` 还是 null（地图只在进 pg-map 时初始化），已改成先切到地图页再开面板。
+
+## 厂区设计图层：北区/南区 + 2m 等高线（2026-11-23）
+
+- 来源：QGIS 导出的三个 KML（WGS84 经纬度），`北区_生活区.kml`、`南区_重选工厂.kml`、`厂区等高线2m.kml`（153 条线，线名就是高程 `1272m`）。
+- 生成：`devtools/build_site_plan.py --src <KML 目录>` 把三个文件写进 `geo_packs/serenje.json` 的
+  `design[{n,k,r,b}]`（面，k=north/south）与 `contours[{e,p,b}]`（线，e=高程），RDP 抽稀 1e-5°（约 1.1 m），
+  面积误差 <0.05%（北区 2960→249 点、南区 1261→128 点）；同一目录里别家公司矿证的 KML 按文件名「北/南」过滤掉。
+- 地图：`DESIGN` 蓝(#0ea5e9)/橙(#f59e0b) 半透明面 + 虚线边 + 名称；`CONTOURS` 棕色线（`e%10==0` 加粗，
+  z<13 只画 10m 整数倍，z≥15 才标高程），两者都**不受 ⛏ 地质开关影响**。
+- 地图新增 `🏭` 按钮（`#mplant`）：视野直接跳到北区+南区范围（z=16）。
+- 资料包带版本号：`geo_packs/index.json` 每个包写 `v`，`regPack()` 发现本机缓存的 `p.v` 比清单旧就重新下载
+  （否则手机上一直用老包，新图层永远不出现）。
 
 ## 底部导航（2026-11 改版）
 
