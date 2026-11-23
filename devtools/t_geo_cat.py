@@ -90,7 +90,26 @@ with sync_playwright() as p:
     pg.click('#geo_page input[data-lay="grp:contours"]')
     pg.wait_for_timeout(600)
 
-    # 8. 删分类 → 回到默认分类
+    # 8. 顶部标签：点哪个跳哪个
+    n_tab = pg.evaluate("() => document.querySelectorAll('#cat_tabs button').length")
+    n_grp = pg.evaluate("() => CAT.groups.length")
+    names = pg.evaluate("() => [...document.querySelectorAll('#cat_tabs button')].map(b => b.textContent)")
+    check("标签齐全", n_tab == n_grp and "地质图" in names[0] and "矿点" in names[1],
+          "%d 个 / %s" % (n_tab, " ".join(names)))
+    pg.click('#cat_tabs button[data-cattab="site"]')
+    pg.wait_for_timeout(1200)
+    top = pg.evaluate("() => document.getElementById('catv_site').getBoundingClientRect().top")
+    check("点标签跳到该分类", -10 <= top <= 220, "top=%.0f" % top)
+    lit = pg.evaluate("""() => [...document.querySelectorAll('#cat_tabs button')]
+        .filter(b => getComputedStyle(b).backgroundColor === 'rgb(22, 101, 52)')
+        .map(b => b.dataset.cattab)""")
+    check("标签跟着高亮", lit == ["site"], str(lit))
+    pg.evaluate("() => document.getElementById('catv_road').scrollIntoView()")
+    pg.wait_for_timeout(700)
+    bar = pg.evaluate("() => document.getElementById('cat_tabs').getBoundingClientRect().top")
+    check("标签条吸顶", -10 <= bar <= 90, "top=%.0f" % bar)
+
+    # 9. 删分类 → 回到默认分类
     pg.click('#geo_page button[data-editmode]')
     pg.wait_for_timeout(800)
     pg.once("dialog", lambda d: d.accept())

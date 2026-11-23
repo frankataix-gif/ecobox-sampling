@@ -470,7 +470,7 @@ progress{width:100%;height:10px;margin-top:8px}
     </div>
     <div class="card">
       <h3>🔄 版本与帮助</h3>
-      <p style="font-size:13px;margin:0 0 10px">当前版本 <b id="set_ver">20261123-1003</b></p>
+      <p style="font-size:13px;margin:0 0 10px">当前版本 <b id="set_ver">20261124-1003</b></p>
       <button class="btn primary block hidden" id="btn_now" style="margin-bottom:8px">⬆️ 立即更新到 <span id="now_ver"></span></button>
       <button class="btn secondary block" id="btn_update">🔄 检查更新</button>
       <details style="margin-top:10px">
@@ -2530,7 +2530,7 @@ const CAT_DEF={litho:"geo",faults:"geo",veins:"geo",abc:"pred",parcels:"right",r
 let CAT={groups:[{id:"map",n:"🗺 地质图",lock:1},{id:"occ",n:"⛏ 矿点",lock:1},
   {id:"geo",n:"🪨 地质"},{id:"pred",n:"🎯 找矿预测"},{id:"site",n:"🏭 工程/厂区"},
   {id:"right",n:"📜 权属"},{id:"road",n:"🛣 交通/设施"}],map:{}};
-let CAT_READY=false,CAT_EDIT=false;
+let CAT_READY=false,CAT_EDIT=false,CAT_LOCK=0;
 function normCat(){ // 固定组永远在最前两位，且不会被删掉
   const out=CAT_FIXED.map(f=>{const t=CAT.groups.find(g=>g.id===f.id);return{...f,...(t||{}),lock:1}});
   for(const g of CAT.groups)if(!CAT_FIXED.some(f=>f.id===g.id))out.push({...g});
@@ -2583,6 +2583,31 @@ async function catEdit(cmd){
   }
   await saveCat();renderGeoPage();
 }
+function markTab(id,center){ // 顶部标签高亮，顺便把标签条滚到中间
+  const bar=$("cat_tabs");if(!bar)return;
+  for(const b of bar.querySelectorAll("button")){
+    const on=b.dataset.cattab===id;
+    b.style.background=on?"#166534":"#fff";
+    b.style.color=on?"#fff":"var(--text)";
+    b.style.borderColor=on?"#166534":"var(--border)";
+    if(on&&center)bar.scrollTo({left:b.offsetLeft-(bar.clientWidth-b.clientWidth)/2,behavior:"smooth"});
+  }
+}
+function scrollBox(el){ // 往上找真正能滚的容器（页面或 main）
+  for(let p=el.parentElement;p;p=p.parentElement){
+    if(/(auto|scroll)/.test(getComputedStyle(p).overflowY)&&p.scrollHeight>p.clientHeight+4)return p;
+  }
+  return document.scrollingElement||document.documentElement;
+}
+function gotoCat(id){ // 滚到分类顶部，落在吸顶标签条下面
+  const v=$("catv_"+id);if(!v)return;
+  const box=scrollBox(v),doc=box===document.scrollingElement;
+  const bar=$("cat_tabs");
+  const top=box.scrollTop+v.getBoundingClientRect().top-(doc?0:box.getBoundingClientRect().top);
+  box.scrollTo({top:Math.max(0,top-(bar?bar.offsetHeight:0)-8),behavior:"smooth"});
+  CAT_LOCK=Date.now()+900; // 平滑滚动期间别让滚动监听抢走高亮
+  markTab(id,true);
+}
 async function renderGeoPage(){
   if(!CAT_READY){await loadCat();CAT_READY=true}
   const el=$("geo_page");if(!el)return;
@@ -2617,30 +2642,33 @@ async function renderGeoPage(){
   };
   const order=CAT.groups.slice();
   if(byG.misc)order.push({id:"misc",n:"📦 未分类",misc:1});
-  let secs="";
+  let secs="",tabs="";
   order.forEach((g,gi)=>{
     const list=byG[g.id]||[];
     const imgs=list.filter(L=>L.kind==="img"),vecs=list.filter(L=>L.kind!=="img");
     const bits=[];
     if(imgs.length)bits.push(`${imgs.length} 张`);
     if(vecs.length)bits.push(`${vecs.length} 层 · ${vecs.reduce((a,b)=>a+b.count,0)} 个要素`);
+    tabs+=`<button data-cattab="${g.id}" style="flex:none;border:1px solid var(--border);background:#fff;color:var(--text);border-radius:999px;padding:5px 11px;font-size:13px;white-space:nowrap">${g.n}</button>`;
     const tools=(CAT_EDIT&&!g.lock&&!g.misc)?`<span style="margin-left:auto;display:flex;gap:4px">
       ${btn(`data-catedit="rename:${g.id}"`,"✏️")}${btn(`data-catedit="up:${g.id}"`,"↑")}
       ${btn(`data-catedit="down:${g.id}"`,"↓")}${btn(`data-catedit="del:${g.id}"`,"🗑")}</span>`:"";
-    secs+=`<div style="display:flex;align-items:center;gap:8px;padding:12px 0 2px${gi?";border-top:1px solid var(--border)":""}">
+    let blk=`<div style="display:flex;align-items:center;gap:8px;padding:12px 0 2px">
       <b style="font-size:14px">${g.n}</b>
       <span style="font-size:12px;color:var(--muted)">${bits.join(" · ")||"—"}</span>${tools}</div>`;
     if(!list.length){
-      secs+=`<div style="font-size:12px;color:var(--muted);padding:4px 0 8px">${g.id==="map"?"本区域没有配准图幅":g.misc?"没有未归类的资料":"这一类还没有资料"}</div>`;
-      return;
+      blk+=`<div style="font-size:12px;color:var(--muted);padding:4px 0 8px">${g.id==="map"?"本区域没有配准图幅":g.misc?"没有未归类的资料":"这一类还没有资料"}</div>`;
+    }else{
+      blk+=list.map(layerRow).join("");
     }
-    secs+=list.map(layerRow).join("");
+    secs+=`<div id="catv_${g.id}" style="scroll-margin-top:60px${gi?";border-top:1px solid var(--border)":""}">${blk}</div>`;
   });
   const zm=await T.byZoom().catch(()=>({}));
   const tn=Object.values(zm).reduce((a,b)=>a+b,0);
   el.innerHTML=
     `<div class="card"><h3>📍 区域资料包</h3>${packs.join("")||'<p class="hint">区域清单还没加载</p>'}</div>
-     <div class="card"><h3>🧭 资料分类 <span style="font-weight:400;color:var(--muted);font-size:12px">地质图 · 矿点固定在前</span></h3>
+     <div class="card"><h3>🧭 资料分类 <span style="font-weight:400;color:var(--muted);font-size:12px">点标签直接跳</span></h3>
+       <div id="cat_tabs" style="position:sticky;top:0;z-index:6;background:var(--card);margin:0 -6px;padding:6px;display:flex;gap:6px;overflow-x:auto;-webkit-overflow-scrolling:touch;border-bottom:1px solid var(--border)">${tabs}</div>
        ${secs}
        <div class="row" style="margin-top:10px">
          <button class="btn secondary" data-all="on">全部显示</button>
@@ -2664,12 +2692,35 @@ async function renderGeoPage(){
   el.onclick=e=>{
     const b=e.target.closest("button");if(!b)return;
     if(b.dataset.pack)selectRegion(b.dataset.pack).then(()=>renderGeoPage());
+    else if(b.dataset.cattab)gotoCat(b.dataset.cattab);
     else if(b.dataset.all)setAllLayers(b.dataset.all==="on");
     else if(b.dataset.dl)openDl();
     else if(b.dataset.newcat)newCat();
     else if(b.dataset.editmode){CAT_EDIT=!CAT_EDIT;renderGeoPage()}
     else if(b.dataset.catedit)catEdit(b.dataset.catedit);
   };
+  // 滚动时让顶部标签跟着亮
+  const box=scrollBox(el),tgt=box===document.scrollingElement?window:box;
+  if(!tgt.__catSpy){
+    tgt.__catSpy=1;
+    let raf=0;
+    tgt.addEventListener("scroll",()=>{
+      if(raf)return;
+      raf=requestAnimationFrame(()=>{
+        raf=0;
+        if(Date.now()<CAT_LOCK)return;
+        const vs=[...document.querySelectorAll('#geo_page [id^="catv_"]')];
+        if(!vs.length)return;
+        const bar=$("cat_tabs"),by=bar?bar.getBoundingClientRect().bottom:0;
+        let cur=null; // 顶上标签条下面那个分类就是当前分类
+        for(const v of vs){
+          const t=v.getBoundingClientRect().top;
+          if(t>=by-10&&(!cur||t<cur.t))cur={t,id:v.id};
+        }
+        markTab((cur?cur.id:vs[vs.length-1].id).slice(5),false);
+      });
+    },{passive:true});
+  }
 }
 
 async function autoRegion(lat,lon){ // 未选区时：按视野中心或 GPS 位置自动命中
@@ -3183,7 +3234,7 @@ if(pwaBtn)pwaBtn.onclick=doInstall;
 renderInstall();
 
 /* ============ 版本检查：发布新版本后自动弹「更新」条 ============ */
-const APP_VER="20261123-1003";
+const APP_VER="20261124-1003";
 const UPD_SNOOZE=30*60*1000; // 点「稍后」只压半小时；版本号一变立刻再提醒
 let updVer="",updSnoozedVer="",updSnoozedAt=0;
 function hideUpdateTip(){const t=$("update_tip");if(!t)return;t.style.display="none";t.classList.remove("flash")}
