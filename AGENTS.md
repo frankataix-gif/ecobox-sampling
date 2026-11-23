@@ -460,6 +460,22 @@ go/no-go 由人拍板并记 decision log。取样点永不写入矿证归属（�
 - 回归：`devtools/t_settings.py`（七卡标题、恢复入口唯一、出发前清单、切换记录人可登录、云端状态文案、
   起始页开关、资料入口位置）；`devtools/t_nav.py`（两种宽度的导航高度/名称/不溢出/不挡内容）。
 
+## 取样记录同步：「矿点」组直接列出记录表的内容（2026-11-24）
+
+- 数据源：`records.json`（随 App 上传，`sampling_sw.js` 的 `CONFIG` 网络优先、断网回退缓存）。
+  生成：`py -3.12 devtools/build_records.py <ops 的 samples.json>` → 只留页面要用的短字段
+  （`id/at/lat/lon/area/cat/sub/mineral/desc/assays/lic/by/st/photos`），按时间倒序。
+  **记录表的快照变了就重跑一次再 push**，App 不会自己去 ops 拉（两站不同源，ops 还要登录）。
+- 界面：`renderGeoPage()` 里「⛏ 矿点」组末尾拼 `recBlock()`；默认收起，点「展开」按矿区分组列出全部记录
+  （时间 · 类别 · 照片数），点整行复用现成的 `viewDetail()` 弹层看详情和照片，底部「在记录表中打开 ↗」，
+  落到 `https://ops.ecoboxmine.com/records.html`。
+- 字段两套都认：`recNorm()` 先读 `records.json` 的短字段，再退回 ops 快照的 `sample_id/datetime/area_id/...`。
+- **照片归拢**：记录表读的是媒体库 `ecobox-media`（`/m/photos/<样品号>/NN.jpg`），取样 App 传的是自己 worker，
+  所以 `mirrorPhoto()` 在同一张照片上传后**再放一份**到媒体库，地址回写 `p.url`（备份/记录表就带上它）；
+  断网或失败不影响取样同步，下次 `mirrorBackfill()`（启动 8 秒后跑，每次最多 8 张）接着补。
+- 回归：`devtools/t_records.py`（40 条、挂在矿点组、展开 40 行、缩略图能加载、详情有照片、入口地址、
+  开关不受影响、`mirrorPhoto` 的 key/凭证/回写地址）——媒体库那步用 `page.route` 拦下来，不写真线上。
+
 ## 本机环境坑（PowerShell）
 
 - `py -3.12 - <<'PY'` 这种 heredoc **不支持**；`py -c "...\"...\"..."` 里的引号会被 PowerShell 吃掉。

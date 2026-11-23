@@ -43,7 +43,7 @@ ACCOUNT = os.environ.get("CF_ACCOUNT_ID", "")
 FILES = [
     "sampling_helper.html", "sampling_history.html", "licences.html", "sampling_sw.js",
     "manifest.json", "version.txt", "clear.html", "index.html",
-    "areas.json", "licences.json", "samples.json",
+    "areas.json", "licences.json", "samples.json", "records.json",
     "icon-192.png", "icon-512.png", "icon-maskable-512.png", "icon.svg",
     "apple-touch-icon.png", "geo_1230se.jpg",
 ]
