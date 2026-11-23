@@ -470,7 +470,7 @@ progress{width:100%;height:10px;margin-top:8px}
     </div>
     <div class="card">
       <h3>🔄 版本与帮助</h3>
-      <p style="font-size:13px;margin:0 0 10px">当前版本 <b id="set_ver">20261124-1005</b></p>
+      <p style="font-size:13px;margin:0 0 10px">当前版本 <b id="set_ver">20261124-1007</b></p>
       <button class="btn primary block hidden" id="btn_now" style="margin-bottom:8px">⬆️ 立即更新到 <span id="now_ver"></span></button>
       <button class="btn secondary block" id="btn_update">🔄 检查更新</button>
       <details style="margin-top:10px">
@@ -1471,7 +1471,7 @@ function viewDetail(s){
   const urls=[];
   const row=(k,v)=>v?`<div style="display:flex;gap:8px;font-size:14px;margin-bottom:5px"><span style="color:var(--muted);min-width:64px">${k}</span><span>${v}</span></div>`:"";
   const coord=s.latitude!=null?`${(+s.latitude).toFixed(6)}, ${(+s.longitude).toFixed(6)}`:"";
-  const fromCloud=s._src==="cloud";
+  const fromCloud=s._src==="cloud",fromRec=s._src==="records";
   m.innerHTML=`<div class="box"><h3>${xesc(s.sample_id)}${fromCloud?' <span class="badge" style="background:#e0f2fe;color:#075985">☁️ 云端</span>':""}</h3>
     <div class="thumbs">${(s.photos||[]).map(p=>{
       const u=p.blob?URL.createObjectURL(p.blob):(p.url||"");if(p.blob&&u)urls.push(u);
@@ -1492,9 +1492,10 @@ function viewDetail(s){
     ${row("备注",xesc(s.remark))}
     ${row("同步错误",xesc(s.sync_err))}
     ${coord?`<button class="btn secondary block" data-copy style="margin-top:10px">📋 复制坐标</button>`:""}
-    <a class="btn secondary block" href="sampling_history.html?sid=${encodeURIComponent(s.sample_id)}" style="margin-top:8px;text-decoration:none;text-align:center;display:block">🧪 完善化验结果 / AI 解读 →</a>
+    ${fromRec?`<a class="btn secondary block" href="${REC_LINK}" target="_blank" rel="noopener" style="margin-top:8px;text-decoration:none;text-align:center;display:block">📋 在记录表中打开 / 编辑 ↗</a>`
+      :`<a class="btn secondary block" href="sampling_history.html?sid=${encodeURIComponent(s.sample_id)}" style="margin-top:8px;text-decoration:none;text-align:center;display:block">🧪 完善化验结果 / AI 解读 →</a>`}
     ${fromCloud?`<button class="btn primary block" data-save style="margin-top:8px">📥 存到本机（可编辑）</button>`:""}
-    ${s.status!=="synced"&&!fromCloud?`<button class="btn primary block" data-sync style="margin-top:8px">🔄 立即同步这条</button>`:""}
+    ${s.status!=="synced"&&!fromCloud&&!fromRec?`<button class="btn primary block" data-sync style="margin-top:8px">🔄 立即同步这条</button>`:""}
     <button class="btn secondary block" data-close style="margin-top:8px">关闭</button></div>`;
   const close=()=>{urls.forEach(u=>URL.revokeObjectURL(u));$("viewer").classList.add("hidden");m.remove()};
   m.querySelectorAll("[data-close]").forEach(b=>b.onclick=close);
@@ -2556,6 +2557,15 @@ function recSample(r){ // 交给现有「详情」弹层，字段对得上
     description:r.desc,assays:r.assays,license_no:r.lic,
     photos:r.photos.map(u=>({url:u})),_src:"records"};
 }
+function recArea(k){ // 没配中文名的矿区：kalomo_south → Kalomo South、chitambo_1230se → Chitambo 1230SE
+  const n=areaName(k);
+  if(n)return n;
+  return String(k||"").split("_").map(w=>{
+    if(!w)return "";
+    const m=w.match(/^([0-9]+)([a-z]{2})$/);
+    return m?m[1]+m[2].toUpperCase():w[0].toUpperCase()+w.slice(1);
+  }).join(" ").trim()||"未归属";
+}
 function recBlock(){
   if(!REC.samples.length)return "";
   const by={};
@@ -2568,7 +2578,7 @@ function recBlock(){
   if(!REC_OPEN)return h;
   for(const k of keys){
     const list=by[k].slice().sort((a,b)=>String(b.at).localeCompare(String(a.at)));
-    h+=`<div style="padding:4px 0 2px"><div style="font-size:12px;color:var(--muted);padding:6px 0 2px">${xesc(areaName(k)||k||"未归属")} · ${list.length} 条</div>`;
+    h+=`<div style="padding:4px 0 2px"><div style="font-size:12px;color:var(--muted);padding:6px 0 2px">${xesc(recArea(k))} · ${list.length} 条</div>`;
     for(const r of list){
       h+=`<div data-rec="${xesc(r.id)}" style="display:flex;align-items:center;gap:9px;padding:7px 0;border-bottom:1px solid #f3f4f6;cursor:pointer">
         ${r.photos[0]?`<img src="${xesc(r.photos[0])}" loading="lazy" style="width:44px;height:44px;object-fit:cover;border-radius:8px;flex:none">`
@@ -3329,7 +3339,7 @@ if(pwaBtn)pwaBtn.onclick=doInstall;
 renderInstall();
 
 /* ============ 版本检查：发布新版本后自动弹「更新」条 ============ */
-const APP_VER="20261124-1005";
+const APP_VER="20261124-1007";
 const UPD_SNOOZE=30*60*1000; // 点「稍后」只压半小时；版本号一变立刻再提醒
 let updVer="",updSnoozedVer="",updSnoozedAt=0;
 function hideUpdateTip(){const t=$("update_tip");if(!t)return;t.style.display="none";t.classList.remove("flash")}

@@ -55,6 +55,14 @@ with sync_playwright() as p:
     }""")
     check("缩略图能加载", thumb[0] and thumb[1] > 0, "w=%s" % thumb[1])
 
+    # 4b. 按矿区归类，没配名字的也念得出来
+    labels = pg.evaluate("""() => [...document.querySelectorAll('#catv_occ div')]
+        .filter(d => /· \\d+ 条/.test(d.textContent) && d.children.length === 0)
+        .map(d => d.textContent.trim())""")
+    joined = " / ".join(labels[1:])
+    check("按矿区分组", any("Serenje 1330NW" in x for x in labels) and any("Kalomo South" in x for x in labels), joined)
+    check("未配名的矿区可读", any("Chitambo 1230SE" in x for x in labels) and any("未归属" in x for x in labels), joined)
+
     # 5. 点一行 → 详情弹层，带照片
     first = pg.evaluate("() => document.querySelector('#catv_occ [data-rec]').dataset.rec")
     pg.click('#catv_occ [data-rec]')
@@ -68,6 +76,12 @@ with sync_playwright() as p:
     }""", first)
     check("点开记录有详情", bool(modal) and first in modal["title"], "%s" % (modal or {}).get("title", ""))
     check("详情里有照片", bool(modal) and modal["imgs"] > 0, "img=%s" % (modal or {}).get("imgs"))
+    ro = pg.evaluate("""() => {
+      const m = [...document.querySelectorAll('.modal')].filter(x => x.getBoundingClientRect().width > 0).pop();
+      return m ? {sync: m.innerText.includes('立即同步这条'),
+                  link: [...m.querySelectorAll('a')].some(a => a.href.includes('records.html'))} : null;
+    }""")
+    check("记录表来的只读", bool(ro) and ro["sync"] is False and ro["link"] is True, "%s" % (ro or {}))
     pg.evaluate("() => document.querySelectorAll('.modal').forEach(m => m.remove())")
     pg.wait_for_timeout(400)
 
