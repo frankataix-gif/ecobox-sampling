@@ -282,10 +282,6 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
 .fin-seg{display:flex;background:var(--chip);border-radius:12px;padding:3px;margin:0 0 12px}
 .fin-seg button{flex:1;border:0;background:transparent;padding:10px;font-size:15px;font-weight:600;color:var(--mut);border-radius:9px}
 .fin-seg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08)}
-.ph{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
-.ph img{width:64px;height:64px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
-.ph .pht{position:relative;display:inline-block;line-height:0}
-.ph .pht b{position:absolute;top:-7px;right:-7px;width:22px;height:22px;line-height:20px;text-align:center;border-radius:50%;background:#111;color:#fff;font-size:15px;font-weight:400;cursor:pointer;border:1px solid #fff}
 .fin-acts{display:flex;gap:8px;margin:10px 0}
 .fin-acts button{flex:1;padding:12px;border:1px solid var(--line);background:var(--card);border-radius:12px;font-size:14px;font-weight:600}
 .fin-acts button.pri{background:var(--teal);color:#fff;border-color:var(--teal)}
@@ -802,7 +798,7 @@ body.td-open{overflow:hidden}
 <button id="updbar" class="updbar" type="button"></button>
 
 <script>
-const BUILD = "2026-11-15 08:57";
+const BUILD = "__BUILD__";
 
 let UPD_SEEN = false;
 let UPD_AT = 0;
@@ -835,55 +831,11 @@ const S = { user: null, tab: "home", logs: [], users: [], from: "", to: "", edit
 let pinBound = false;
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-/* 业务时间统一按赞比亚时间（CAT = UTC+2，无夏令时）算，不跟设备时区也不跟 UTC 走 */
-const TZ_OFF = 2 * 3600e3;
-const zAt = (d = new Date()) => new Date(d.getTime() + TZ_OFF);
-const zDay = (d = new Date()) => zAt(d).toISOString().slice(0, 10);
-const zHM = (d = new Date()) => zAt(d).toISOString().slice(11, 16);
-/* 库里存的是 UTC ISO：显示时换成赞比亚时间；short 只要 MM-DD HH:MM */
-const zStamp = (v, short) => {
-  const t = new Date(String(v == null ? "" : v).replace(" ", "T"));
-  if (!v || isNaN(t)) return v ? String(v) : "";
-  const s = zAt(t).toISOString().replace("T", " ");
-  return short ? s.slice(5, 16) : s.slice(0, 16);
-};
-const iso = zDay;
-const localDay = zDay;
+const iso = (d) => d.toISOString().slice(0, 10);
+/* 业务日期一律按本地时区算：iso() 是 UTC 的，UTC+X 时会差一天 */
+const localDay = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const money = (v) => (v == null ? "-" : finMoney(v));
 const num = (v, d = 3) => (v == null ? "-" : (+v).toLocaleString("en-US", { maximumFractionDigits: d }));
-
-/* ---------- 本地缓存：先把上次的数据画出来，再后台拉最新 ----------
-   慢网/手机上「打开就转圈」主要是等 4 个串行接口；缓存只影响显示，权限和数据仍以服务端为准。 */
-const CACHE_PREFIX = "ops_c1_";
-const CACHE_AGE = 14 * 864e5;                                  // 两周前的缓存不再拿来占屏
-const ckey = (k) => CACHE_PREFIX + (S.user ? S.user.login : "-") + "_" + k;
-function cGet(k) {
-  try {
-    const o = JSON.parse(localStorage.getItem(ckey(k)) || "null");
-    if (!o || o.data == null || Date.now() - (o.at || 0) > CACHE_AGE) return null;
-    return o.data;
-  } catch (e) { return null; }
-}
-function cSet(k, data) {
-  let s;
-  try { s = JSON.stringify({ at: Date.now(), data }); } catch (e) { return; }
-  if (s.length > 3e6) return;                                  // 太大就别占本地存储
-  try { localStorage.setItem(ckey(k), s); }
-  catch (e) { try { localStorage.removeItem(ckey(k)); } catch (_) {} }
-}
-function cClear() {
-  try {
-    Object.keys(localStorage).filter((x) => x.startsWith(CACHE_PREFIX)).forEach((x) => localStorage.removeItem(x));
-  } catch (e) {}
-}
-/* 便宜的内容指纹：判断后台刷新回来的数据到底变没变，变了才重画（不打断滚动） */
-function sigOf(o) {
-  let s;
-  try { s = JSON.stringify(o); } catch (e) { return String(Math.random()); }
-  let h = 0;
-  for (let i = 0; i < s.length; i++) h = (h * 33 + s.charCodeAt(i)) | 0;
-  return s.length + ":" + h;
-}
 const SITES = ["Serenje 1330NW", "Chitambo 1230SE", "Kalomo", "Lusaka 办公室"];
 
 /* ---------- 语言：中文 / English ---------- */
@@ -1372,10 +1324,7 @@ const EN = {
   "🔀 资金调拨核对": "🔀 Transfer reconciliation",
   "产品 / 来源": "Product / source",
   "🏦 资金总览": "🏦 Funds overview",
-  "🏦 公司调款": "🏦 Company transfer", "🏦 公司调拨": "🏦 Company transfer",
-  "公司调拨": "Company transfer", "修改公司调拨": "Edit company transfer",
-  "· 公司账户 → 员工，不算花费": "· company account → staff, not spending",
-  "· 我的账户 → 别的账户，不算花费": "· my account → another account, not spending",
+  "🏦 公司调款": "🏦 Company transfer",
   "🖼 从相册选": "🖼 From album",
   "本月还没有记录": "Nothing recorded this month",
   "允许范围（米）": "Allowed radius (m)",
@@ -1492,28 +1441,6 @@ const EN = {
   "待我处理": "For me",
   "新建客户": "New customer",
   "编辑客户": "Edit customer",
-  "勘探考察": "Site surveys",
-  "新增考察": "New site visit",
-  "编辑考察": "Edit site visit",
-  "考察日期": "Visit date",
-  "矿点 / 靶区": "Site / target",
-  "区域 / 省": "Province / area",
-  "坐标": "GPS",
-  "客户 / 委托方": "Client",
-  "参加人": "Attendees",
-  "考察目的": "Purpose",
-  "现场见闻 / 结论": "Findings",
-  "计划中": "Planned",
-  "已考察": "Visited",
-  "暂缓": "On hold",
-  "现场照片": "Site photos",
-  "记录人": "Recorded by",
-  "矿点 / 靶区必填": "Site / target is required",
-  "考察已记录": "Site visit saved",
-  "还没有考察记录": "No site visits yet",
-  "没有符合条件的考察": "No site visits match",
-  "矿点 / 区域 / 客户 / 见闻": "Site / area / client / findings",
-  "＋ 新增考察": "＋ New site visit",
   "更新本阶段": "Update this stage",
   "阶段已更新": "Stage updated",
   "请填矿区/项目（在「现场信息」里）": "Enter site / project (in “Site info”)",
@@ -1673,17 +1600,6 @@ const EN = {
   "出账": "Out",
   "期初": "Opening",
   "期末": "Closing",
-  "人员资金": "People's funds", "· 期初 + 收到 − 花掉 = 期末": "· opening + received − spent = closing",
-  "结算": "Settle", "已结算": "Settled", "🏦 上缴": "🏦 Return",
-  "本期间没有资金往来 · 点「看谁」可以选固定要看的人": "No movements this period. Tap Who to pick people.",
-  "已隐藏全部人员 · 点「看谁」勾回来": "All people are hidden. Tap Who to bring them back.", "看谁": "Who", "交回金额 ZMW": "Return amount ZMW", "交回给": "Return to",
-  "从哪个口出": "From", "确认结算": "Confirm", "结算上缴": "settlement return", "恢复自动": "Auto",
-  "现在手上": "on hand now", "还没有可选的账号": "No accounts yet",
-  "· 只统计勾上的人，其余账号不参与资金监管": "· only ticked people are tracked",
-  "默认自动：只显示本期间有收付、或手上还有钱的人。勾选后按你选的来。":
-    "Default: shows people with activity or cash on hand. Tick to choose manually.",
-  "上月": "Last month", "自定义": "Custom", "全部期间": "All time", "从": "From", "到": "To",
-  "现在": "now", "收到": "Received", "花掉": "Spent",
   "历史版本": "Old versions",
   "归档月份": "Filing month",
   "归档到": "Filed to",
@@ -1824,7 +1740,6 @@ const EN_RULES = [
   [/^合计 (.+) 笔$/, "Total $1"],
   [/^(.+)还没有记录$/, (m) => tr(m[1]) + " — no records yet"],
   [/^客户 \((.+)\)$/, "Customers ($1)"],
-  [/^勘探考察 \((.+)\)$/, "Site surveys ($1)"],
   [/^近 (.+) 天$/, "Last $1 days"],
   [/^对账日 (.+)$/, "Reconciliation date $1"],
   [/^搜索「(.+)」$/, "Search “$1”"],
@@ -1836,7 +1751,6 @@ const EN_RULES = [
   [/^(\d+) 项没汇报$/, (m) => m[1] + (m[1] === "1" ? " unreported" : " unreported")],
   [/^确定删除「(.+)」？$/, (m) => "Delete “" + m[1] + "”? "],
   [/^删除客户「(.+)」？$/, (m) => "Delete customer “" + m[1] + "”?"],
-  [/^删除考察「(.+)」？$/, (m) => "Delete site visit “" + m[1] + "”?"],
   [/^删除账号「(.+)」？[\s\S]*$/, (m) => "Delete account “" + m[1] + "”?\nThey can no longer sign in, but their daily reports and ledger entries stay."],
   [/^把「(.+)」名下的 (.+) 条记录并到 (.+)（(.+)）名下？[\s\S]*$/, (m) => "Move " + m[2] + " records from “" + m[1] + "” to " + m[3] + " (" + m[4] + ")?\nThis cannot be split again."],
   [/^🏠 私人 (.+)$/, "🏠 Personal $1"],
@@ -2055,11 +1969,11 @@ async function api(path, opts = {}) {
     });
     let data = {};
     try { data = await r.json(); } catch {}
-    if (r.status === 401 && path !== "/me") { cClear(); showLogin(); throw new Error(data.error || "请先登录"); }
+    if (r.status === 401 && path !== "/me") { showLogin(); throw new Error(data.error || "请先登录"); }
     if (!r.ok) throw new Error(data.error || "请求失败 " + r.status);
     if (mut && !opts.quiet && !/^\/(login|logout|setup)\b/.test(path)) {
       const txt = opts.toast || (opts.method === "DELETE" ? "已删除" : "已保存");
-      toast(txt + " · " + zHM());
+      toast(txt + " · " + new Date().toTimeString().slice(0, 5));
     }
     return data;
   } finally {
@@ -2101,20 +2015,7 @@ async function showApp() {
   }
   document.documentElement.lang = isEN() ? "en" : "zh-CN";
   paintWho();
-  /* 模块目录不常变：先用缓存把目录/页签画出来，再后台核对一遍 */
-  if (!MODS.length) {
-    const cm = cGet("modules");
-    if (Array.isArray(cm) && cm.length) MODS = cm;
-  }
-  if (!MODS.length) {
-    try { MODS = (await api("/modules")).modules || []; cSet("modules", MODS); } catch (e) { if (!MODS.length) MODS = []; }
-  } else {
-    api("/modules").then((r) => {
-      const m = r.modules || [];
-      if (sigOf(m) === sigOf(MODS)) return;
-      MODS = m; cSet("modules", m); buildTabs(); render();
-    }).catch(() => {});
-  }
+  try { MODS = (await api("/modules")).modules || []; } catch (e) { if (!MODS.length) MODS = []; }
   buildTabs();
   /* 独立页地址：#<页>，刷新/后退都能回到同一页 */
   const deep = decodeURIComponent((location.hash || "").replace(/^#/, ""));
@@ -2130,9 +2031,9 @@ async function showApp() {
     catch (e) { showUpd(e.message, "bad"); }
   };
   resetUpdbar();
-  /* 首屏先出：待办只在角标/提醒里用到，放到渲染之后再拉，别挡着页面 */
+  try { await loadTodos(); } catch (e) {}
   render();
-  loadTodos().then(() => { maybeLateAlert(); if (S.tab === "todo" && !TD_PANEL) render(); }).catch(() => {});
+  maybeLateAlert();
 }
 
 function paintWho() {
@@ -2149,11 +2050,8 @@ function tabCur(keys) {
 function buildTabs() {
   const tabs = [["home", tr("目录")], ["status", tr("动态")], ["g:系统", tr("系统")]];
   const cur = tabCur(tabs.map(([k]) => k));
-  $("#tabs").innerHTML = tabs.map(([k, t]) => `<button data-tab="${k}" class="${cur === k ? "on" : ""}">${t}</button>`).join("")
-    + `<button data-ext="/sampling/sampling_helper.html" title="野外取样：装到桌面后，没信号也能打开">🧪 取样</button>`;
+  $("#tabs").innerHTML = tabs.map(([k, t]) => `<button data-tab="${k}" class="${cur === k ? "on" : ""}">${t}</button>`).join("");
   $("#tabs").onclick = (e) => {
-    const x = e.target.closest("[data-ext]");
-    if (x) { window.open(x.dataset.ext, "_blank", "noopener"); return; }
     const b = e.target.closest("[data-tab]");
     if (!b) return;
     enterApp(b.dataset.tab);
@@ -2166,7 +2064,7 @@ let MODS = []; // 服务器 /api/modules 下发的模块目录
 const allowed = (k) =>
   !!k && !!S.user && (S.user.role === "admin" || (S.user.modules || []).includes(k));
 const TAB_KEY = { todo: "todo", log: "log", company: "company", users: "users", mine: "mine", fin: "finance", lang: "lang",
-  punch: "punch", export: "export", customer: "customer", survey: "survey", bank: "bank", finacct: "finacct", bankdoc: "bankdoc" };
+  punch: "punch", export: "export", customer: "customer", bank: "bank", finacct: "finacct", bankdoc: "bankdoc" };
 const modDesc = (m) => (isEN() && m.d_en ? m.d_en : m.d);
 
 /* 快捷（置顶）：存在账号上，换设备也跟着走 */
@@ -2202,7 +2100,7 @@ function modCard(x) {
 }
 
 function homeHtml() {
-  const hour = Number(zHM().slice(0, 2));
+  const hour = new Date().getHours();
   const hi = hour < 11 ? "早上好" : hour < 14 ? "中午好" : hour < 18 ? "下午好" : "晚上好";
   const vis = MODS.filter((m) => allowed(m.k) && !m.navOnly && (!m.soon || S.user.role === "admin"));
   /* 分组次序跟顶部页签一致；配置里新出现的组追加在最后 */
@@ -2268,14 +2166,11 @@ const prodQty = (r) => (Number(r.qty) > 0 ? { n: Number(r.qty), u: r.unit || "kg
 const prodMine = (r) => r.user_id === S.user.id || S.user.role === "admin" || S.user.role === "manager";
 
 async function loadProd() {
+  const now = new Date();
+  const to = localDay(now);
   /* 累计要基于全部历史，所以多取一段；列表仍只显示最近 PROD_DAYS 天 */
-  const to = zDay();
   S.logsAll = (await api(`/logs?from=2000-01-01&to=${to}`)).logs || [];
-  prodSplit();
-}
-/* 列表只留最近 PROD_DAYS 天（缓存先上屏时也要按同一口径切） */
-function prodSplit() {
-  const cut = zDay(new Date(Date.now() - (PROD_DAYS - 1) * 864e5));
+  const cut = localDay(new Date(now.getTime() - (PROD_DAYS - 1) * 864e5));
   S.logs = S.logsAll.filter((r) => String(r.day) >= cut);
 }
 
@@ -2713,17 +2608,12 @@ async function loadTodos() {
   const r = await api("/todos", { quiet: true });
   TODOS = r.todos || [];
   TD_RAW = JSON.stringify(TODOS);
-  cSet("todos", TODOS);
-  if (!TPEOPLE.length) {
-    const cp = cGet("people");
-    if (Array.isArray(cp) && cp.length) TPEOPLE = cp;
-  }
-  if (!TPEOPLE.length) { try { TPEOPLE = (await api("/people", { quiet: true })).people || []; cSet("people", TPEOPLE); } catch (e) {} }
+  if (!TPEOPLE.length) { try { TPEOPLE = (await api("/people", { quiet: true })).people || []; } catch (e) {} }
 }
 
 const overdue = (t) => t.status !== "done" && !!t.due && daysLeft(t.due) < 0;
 const lateForMe = () => TODOS.filter((t) => overdue(t) && (isMine(t) || isMaker(t) || (t.scope === "company" && !t.owner)));
-const NOTE_TIME = (n) => zStamp(n.created_at, true);
+const NOTE_TIME = (n) => String(n.created_at || "").slice(5, 16).replace("T", " ");
 
 const REPORT_FLAGS = { progress: "推进了", blocked: "卡住了", idle: "今天没动" };
 const todayStr = () => iso(new Date());
@@ -3061,7 +2951,7 @@ function tdPanelHtml(t) {
       ${all.length ? all.map((n) => noteLine(n, t)).join("") : `<div class="mut" style="font-size:12.5px">${esc(tr("还没有留言"))}</div>`}
       <div class="td-psec">📎 ${esc(tr("附件"))} <i>${files.length}</i></div>
       ${files.length ? files.map((f) => tdAttRow(f, t.id, canTouch(t))).join("") : `<div class="mut" style="font-size:12.5px">${esc(tr("还没有附件"))}</div>`}
-      ${t.status === "done" && t.done_at ? `<div class="td-psec">✅ ${esc(tr("结案"))}</div><div class="mut" style="font-size:12.5px">${esc(zStamp(t.done_at))} · ${esc(tr(t.review_result === "pass" ? "已审核通过" : "已完成"))}</div>` : ""}
+      ${t.status === "done" && t.done_at ? `<div class="td-psec">✅ ${esc(tr("结案"))}</div><div class="mut" style="font-size:12.5px">${esc(String(t.done_at).slice(0, 16).replace("T", " "))} · ${esc(tr(t.review_result === "pass" ? "已审核通过" : "已完成"))}</div>` : ""}
     </div>
     <div class="td-pfoot">${bar ? `<div class="td-pbar">${bar}</div>` : ""}${composer}</div>`;
 }
@@ -3800,7 +3690,7 @@ function mineHtml() {
       <tr><th>${esc(tr(`姓名`))}</th><td>${esc(S.user.name)}</td></tr>
       <tr><th>${esc(tr(`账号`))}</th><td>${esc(S.user.login)}</td></tr>
       <tr><th>${esc(tr(`角色`))}</th><td>${ROLE_ZH[S.user.role] || "员工"}</td></tr>
-      <tr><th>${esc(tr(`上次登录`))}</th><td>${esc(zStamp(S.user.last_login) || "—")}</td></tr>
+      <tr><th>${esc(tr(`上次登录`))}</th><td>${esc((S.user.last_login || "").slice(0, 16).replace("T", " ") || "—")}</td></tr>
     </table></div>
   <div class="card"><h3>${esc(tr(`改密码`))}</h3>
     <label>${esc(tr(`原密码`))}</label><input id="p_old" type="password">
@@ -3955,78 +3845,41 @@ function finFloatOf(uid) {
 }
 
 /* 资金保管链：公司 → 个人 → 个人，每层都满足「期初 + 流入 − 流出 = 手上」 */
-/* 人员资金：按期间看每人「期初 + 收到（公司 / 同事） − 花掉 = 期末」；选「全部」时期末就是现在手上 */
-let FINFR = "m";                                   // m 本月 · p 上月 · y 本年 · a 全部 · c 自定义
-let FINFA = "", FINFB = "";
-const dayBefore = (d) => { const t = new Date(d + "T00:00:00Z"); t.setUTCDate(t.getUTCDate() - 1); return t.toISOString().slice(0, 10); };
-const monthStartOf = (d) => d.slice(0, 7) + "-01";
-const monthEndOf = (m) => new Date(Date.UTC(Number(m.slice(0, 4)), Number(m.slice(5, 7)), 0)).toISOString().slice(0, 10);
-function finFundsRange() {
-  const today = zDay(), m = today.slice(0, 7);
-  if (FINFR === "a") return { a: "", b: "", label: tr("全部期间") };
-  if (FINFR === "p") {
-    const d = new Date(m + "-01T00:00:00Z"); d.setUTCMonth(d.getUTCMonth() - 1);
-    const pm = d.toISOString().slice(0, 7);
-    return { a: monthStartOf(pm), b: monthEndOf(pm), label: tr("上月") + " " + pm };
-  }
-  if (FINFR === "y") return { a: today.slice(0, 4) + "-01-01", b: today, label: tr("本年") + " " + today.slice(0, 4) };
-  if (FINFR === "c") {
-    const a = FINFA || monthStartOf(today), b = FINFB || today;
-    return { a: a > b ? b : a, b: b < a ? a : b, label: tr("自定义") + " " + (a > b ? b : a) + " ~ " + (b < a ? a : b) };
-  }
-  return { a: monthStartOf(today), b: today, label: tr("本月") + " " + m };
-}
-/* 一个人的期间账：期初 + 收到（公司 / 同事） − 花掉 = 期末 */
-function finPersonPeriod(uid, rng) {
-  const a = (rng && rng.a) || "", b = (rng && rng.b) || "";
-  const acc = (FIN.accounts || []).find((x) => x.uid === uid) || {};
-  const since = acc.since || "";
-  const bal = (u, upto) => { const x = finAcct(u, null, upto || null); return x.cash + x.card; };
-  const ini = a ? bal(uid, dayBefore(a)) : ((Number(acc.cash) || 0) + (Number(acc.card) || 0));
-  let inTotal = 0, outTotal = 0, fromCo = 0, fromPeer = 0, spent = 0, move = 0;
-  const toWhom = new Map(), fromWhom = new Map();
-  for (const e of FIN.entries || []) {
-    const d = String(e.date);
-    if (since && d <= since) continue;
-    if (a && d < a) continue;
-    if (b && d > b) continue;
-    const amt = Number(e.amount) || 0;
-    if (!amt) continue;
-    if (e.kind === "transfer" || e.kind === "float") {
-      if (e.to_uid === uid) {
-        inTotal += amt;
-        const from = e.uid || "";
-        if (from === FINCO) fromCo += amt;
-        else { fromPeer += amt; fromWhom.set(from, (fromWhom.get(from) || 0) + amt); }
-      }
-      if (e.uid === uid) { outTotal += amt; const to = e.to_uid || ""; toWhom.set(to, (toWhom.get(to) || 0) + amt); }
-    } else if (e.kind === "move" && e.uid === uid) {
-      inTotal += amt; outTotal += amt; move += amt;
-    } else if (e.uid === uid) {
-      if (e.kind === "in") inTotal += amt;
-      else { outTotal += amt; if (e.kind === "out") spent += amt; }
-    }
-  }
-  const hand = ini + inTotal - outTotal;
-  return { ini, inTotal, outTotal, hand, fromCo, fromPeer, spent, move, toWhom, fromWhom, now: a ? bal(uid) : hand };
-}
-
-/* 人员资金看谁：null = 只自动显示「有资金往来」的人；数组 = 手工勾选的人（存在本机） */
-let FINFSHOW = null;
-try { const v = JSON.parse(localStorage.getItem("ecobox.finfunds.show") || "null"); if (Array.isArray(v)) FINFSHOW = v; } catch (e) {}
-const finFundsSaved = (arr) => { FINFSHOW = arr; try { localStorage.setItem("ecobox.finfunds.show", JSON.stringify(arr)); } catch (e) {} };
-const finFundsWanted = (uid, p) => (FINFSHOW ? FINFSHOW.includes(uid) : !!(p.ini || p.inTotal || p.outTotal || p.hand));
-const finFundsNodes = () => (((FIN.accounts || []).some((x) => x.uid === FINCO) ? [{ uid: FINCO, name: tr("公司账户"), co: true }] : []))
-  .concat(finPeople().map((p) => ({ uid: p.login, name: p.name || p.login })));
-
-function finChainRowsHtml(rng) {
-  const a = (rng && rng.a) || "";
-  const canSettle = FIN.owner || FIN.me.role === "admin";
+function finChainRowsHtml() {
+  const nodes = [{ uid: FINCO, name: tr("公司账户"), co: true }]
+    .concat(finPeople().map((p) => ({ uid: p.login, name: p.name || p.login })));
   const out = [];
-  for (const n of finFundsNodes()) {
-    const p = finPersonPeriod(n.uid, rng);
-    if (!n.co && !finFundsWanted(n.uid, p)) continue;
-    const { ini, inTotal, outTotal, hand, fromCo, fromPeer, spent, move, toWhom, fromWhom, now } = p;
+  for (const n of nodes) {
+    const acc = (FIN.accounts || []).find((x) => x.uid === n.uid) || {};
+    const since = acc.since || "";
+    const ini = (Number(acc.cash) || 0) + (Number(acc.card) || 0);
+    const a = finAcct(n.uid);
+    const hand = a.cash + a.card;
+    const inTotal = a.src.cash + a.src.card - ini;
+    const outTotal = a.out.cash + a.out.card;
+    let fromCo = 0, fromPeer = 0, spent = 0, move = 0;
+    const toWhom = new Map(), fromWhom = new Map();
+    for (const e of FIN.entries || []) {
+      if (since && String(e.date) <= since) continue;
+      const amt = Number(e.amount) || 0;
+      if (!amt) continue;
+      if (e.kind === "transfer" || e.kind === "float") {
+        if (e.to_uid === n.uid) {
+          const from = e.uid || "";
+          if (from === FINCO) fromCo += amt;
+          else { fromPeer += amt; fromWhom.set(from, (fromWhom.get(from) || 0) + amt); }
+        }
+        if (e.uid === n.uid) {
+          const to = e.to_uid || "";
+          toWhom.set(to, (toWhom.get(to) || 0) + amt);
+        }
+      } else if (e.kind === "move" && e.uid === n.uid) {
+        move += amt;
+      } else if (e.kind === "out" && e.uid === n.uid) {
+        spent += amt;
+      }
+    }
+    if (!n.co && !ini && !inTotal && !outTotal && !hand) continue;
     const inOther = inTotal - fromCo - fromPeer - move;
     const outOther = outTotal - spent - move - [...toWhom.values()].reduce((s, v) => s + v, 0);
     const detail = [];
@@ -4043,101 +3896,13 @@ function finChainRowsHtml(rng) {
     if (toParts.length) detail.push(toParts.join("、"));
     if (move) detail.push(tr("取现/存现") + " " + finMoney(move) + tr("（卡 ↔ 现金）"));
     if (outOther > 0.005) detail.push(tr("其它支出") + " " + finMoney(outOther));
-    const nowTxt = a && Math.abs(now - hand) > 0.005 ? ` · ${tr("现在")} ${finMoney(now)}` : "";
-    const settle = canSettle && !n.co && now > 0.005
-      ? `<button class="ghost" data-settle="${esc(n.uid)}" style="font-size:11px;padding:2px 8px;margin-left:6px">${esc(tr(`结算`))}</button>` : "";
     out.push(`<div class="chain-row" data-chain="${esc(n.uid)}">
-      <div class="chain-h"><b>${esc(n.name)}</b><span>${esc(tr(a ? "期末" : "手上"))} ${finMoney(hand)}${esc(nowTxt)}</span>${settle}</div>
-      <div class="chain-e">${esc(tr("期初"))} ${finMoney(ini)} + ${esc(tr("收到"))} ${finMoney(inTotal)} − ${esc(tr("花掉"))} ${finMoney(outTotal)} = ${esc(tr(a ? "期末" : "手上"))} ${finMoney(hand)}</div>
+      <div class="chain-h"><b>${esc(n.name)}</b><span>${esc(tr("手上"))} ${finMoney(hand)}</span></div>
+      <div class="chain-e">${esc(tr("期初"))} ${finMoney(ini)} + ${esc(tr("流入"))} ${finMoney(inTotal)} − ${esc(tr("流出"))} ${finMoney(outTotal)} = ${esc(tr("手上"))} ${finMoney(hand)}</div>
       ${detail.length ? `<div class="chain-d">${esc(detail.join(" · "))}</div>` : ""}
     </div>`);
   }
   return out.join("");
-}
-
-/* 看谁：勾上的人进统计，没勾的人只是能登录平台，不参与资金监管 */
-function finFundsPickSheet() {
-  const nodes = finFundsNodes().filter((n) => !n.co);
-  const box = document.createElement("div");
-  box.className = "fin-dim";
-  box.innerHTML = `<div class="fin-sheet">
-    <h3>${esc(tr(`看谁`))} <span class="mut" style="font-weight:400;font-size:12px">${esc(tr(`· 只统计勾上的人，其余账号不参与资金监管`))}</span></h3>
-    <div class="fin-list" style="margin:8px 0">
-      ${nodes.map((n) => {
-        const p = finPersonPeriod(n.uid, finFundsRange());
-        const on = finFundsWanted(n.uid, p);
-        return `<label class="fin-fr" style="align-items:center;gap:8px">
-          <span><input type="checkbox" data-pick="${esc(n.uid)}" ${on ? "checked" : ""} style="width:auto;margin-right:8px">${esc(n.name)}</span>
-          <b style="font-weight:400;font-size:12px;color:var(--mut)">${finMoney(p.hand)}</b></label>`;
-      }).join("") || `<div class="empty">${esc(tr(`还没有可选的账号`))}</div>`}
-    </div>
-    <p class="mut" style="margin:0">${esc(tr(`默认自动：只显示本期间有收付、或手上还有钱的人。勾选后按你选的来。`))}</p>
-    <div class="r" style="margin-top:8px">
-      <button class="ghost" id="fp_auto">${esc(tr(`恢复自动`))}</button>
-      <button id="fp_ok">${esc(tr(`保存`))}</button>
-    </div>
-  </div>`;
-  document.body.appendChild(box);
-  const close = () => box.remove();
-  box.onclick = (e) => { if (e.target === box) close(); };
-  $("#fp_auto", box).onclick = () => { finFundsSaved(null); close(); render(); };
-  $("#fp_ok", box).onclick = () => {
-    const arr = [...box.querySelectorAll("[data-pick]")].filter((c) => c.checked).map((c) => c.dataset.pick);
-    finFundsSaved(arr); close(); render();
-  };
-}
-
-/* 结算：核对完剩余现金，交回公司账户或交回负责人，系统自动记一笔「上缴」调拨 */
-function finSettleSheet(uid) {
-  const rng = finFundsRange();
-  const p = finPersonPeriod(uid, rng);
-  const targets = [{ login: FINCO, name: tr("公司账户") }];
-  const ownerLogin = FIN.ownerLogin || "";
-  if (ownerLogin && ownerLogin !== uid) targets.push({ login: ownerLogin, name: tr("负责人") + " · " + finNameOf(ownerLogin) });
-  const rest = Math.max(0, Math.round(p.now * 100) / 100);
-  const box = document.createElement("div");
-  box.className = "fin-dim";
-  box.innerHTML = `<div class="fin-sheet">
-    <h3>${esc(tr(`结算`))} · ${esc(finNameOf(uid))} <span class="mut" style="font-weight:400;font-size:12px">${esc(rng.label)}</span></h3>
-    <div class="mut" style="margin:6px 0 0">${esc(tr("期初"))} ${finMoney(p.ini)} + ${esc(tr("收到"))} ${finMoney(p.inTotal)} − ${esc(tr("花掉"))} ${finMoney(p.outTotal)} = ${esc(tr("期末"))} ${finMoney(p.hand)} · ${esc(tr("现在手上"))} ${finMoney(p.now)}</div>
-    <div class="r" style="margin-top:8px">
-      <div><label>${esc(tr(`交回金额 ZMW`))}</label><input id="fs_amt" type="text" inputmode="decimal" data-money="1" value="${rest ? finMoney(rest) : ""}"></div>
-      <div><label>${esc(tr(`日期`))}</label><input id="fs_date" type="date" value="${esc(zDay())}"></div>
-    </div>
-    <div class="r" style="margin-top:8px">
-      <div><label>${esc(tr(`交回给`))}</label><select id="fs_to">${targets.map((t) => `<option value="${esc(t.login)}">${esc(t.name)}</option>`).join("")}</select></div>
-      <div><label>${esc(tr(`从哪个口出`))}</label><select id="fs_ch"><option value="cash">${esc(tr(`现金`))}</option><option value="card">${esc(tr(`银行`))}</option></select></div>
-    </div>
-    <label>${esc(tr(`备注`))}</label><input id="fs_note" value="${esc(tr(`结算上缴`))}">
-    <p class="mut" id="fs_msg" style="min-height:1em;margin:8px 0 0"></p>
-    <div class="r" style="margin-top:8px"><button class="ghost" id="fs_x">${esc(tr(`取消`))}</button><button id="fs_ok">${esc(tr(`确认结算`))}</button></div>
-  </div>`;
-  document.body.appendChild(box);
-  const close = () => box.remove();
-  box.onclick = (e) => { if (e.target === box) close(); };
-  $("#fs_x", box).onclick = close;
-  /* 公司账户只有银行口 */
-  const lockCo = () => { if ($("#fs_to", box).value === FINCO) $("#fs_ch", box).value = "card"; };
-  $("#fs_to", box).onchange = lockCo;
-  lockCo();
-  $("#fs_ok", box).onclick = async () => {
-    const amount = moneyNum($("#fs_amt", box).value);
-    const to = $("#fs_to", box).value;
-    const ch = $("#fs_ch", box).value;
-    if (!(amount > 0)) return void ($("#fs_msg", box).textContent = tr("金额要大于 0"));
-    try {
-      await api("/fin/entries", {
-        method: "POST",
-        body: {
-          kind: "transfer", cat: "", ft: "life", uid, ch, to_uid: to,
-          to_ch: to === FINCO ? "card" : ch, amount,
-          date: $("#fs_date", box).value, note: $("#fs_note", box).value || tr("结算上缴"), photos: [],
-        },
-        toast: tr("已结算") + " " + finMoney(amount) + " ZMW",
-      });
-      close(); await loadFin(); render();
-    } catch (err) { $("#fs_msg", box).textContent = err.message; }
-  };
 }
 
 /* ---------- 银行水单：解析 + 与系统账对账 ---------- */
@@ -4265,9 +4030,7 @@ const finFavRank = (u) => {
 };
 
 const finPeople = () => {
-  const us = (FIN.users || [])
-    .filter((u) => u.login !== FINCO && !String(u.login).includes("#del"))
-    .map((u) => ({ login: u.login, name: u.name, role: u.role, ghost: false }));
+  const us = (FIN.users || []).filter((u) => u.login !== FINCO).map((u) => ({ login: u.login, name: u.name, role: u.role, ghost: false }));
   const known = new Set(us.map((u) => u.login));
   for (const a of FIN.accounts || []) {
     if (a.uid === FINCO || known.has(a.uid)) continue;
@@ -4299,17 +4062,16 @@ async function loadFin() {
   FIN = await api("/fin/bootstrap");
 }
 
-/* 时间范围起点（YYYY-MM-DD，赞比亚时间），本周从周一起算 */
+/* 时间范围起点（YYYY-MM-DD），本周从周一起算 */
 function finFrom() {
-  const today = zDay();
-  if (FINR === "day") return today;
-  if (FINR === "year") return today.slice(0, 4) + "-01-01";
-  if (FINR === "week") {
-    const d = new Date(today + "T00:00:00Z");
-    d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));   // 周一
-    return d.toISOString().slice(0, 10);
-  }
-  return today.slice(0, 7) + "-01";
+  const n = new Date();
+  const y = n.getFullYear(), m = n.getMonth(), d = n.getDate();
+  let dt = new Date(y, m, 1);
+  if (FINR === "day") dt = new Date(y, m, d);
+  else if (FINR === "week") dt = new Date(y, m, d - ((n.getDay() + 6) % 7));
+  else if (FINR === "year") dt = new Date(y, 0, 1);
+  const p = (x) => String(x).padStart(2, "0");
+  return `${dt.getFullYear()}-${p(dt.getMonth() + 1)}-${p(dt.getDate())}`;
 }
 
 function finHtml() {
@@ -4422,7 +4184,7 @@ function finHtml() {
         : `<i class="fin-inv n">${esc(tr(`无票`))}</i>`;
     const stTag = finAcctOf(e) === "bank" && e.state && e.state !== "recorded"
       ? ` <i class="fin-inv ${e.state === "reconciled" ? "y" : "w"}">${esc(tr(FIN_STATE_ZH[e.state] || e.state))}</i>` : "";
-    const markBtns = FINMARK && canMark && !isAll
+    const markBtns = FINMARK && canMark
       ? `<div class="fin-mark">
           <button data-setinv="${esc(e.id)}" data-inv="1" class="${Number(e.inv) ? "on" : ""}">${esc(tr(`有票`))}</button>
           <button data-setinv="${esc(e.id)}" data-inv="0" class="${Number(e.inv) ? "" : "on"}">${esc(tr(`无票`))}</button>
@@ -4434,7 +4196,7 @@ function finHtml() {
         ${ph ? `<div class="ph">${ph}</div>` : ""}
         ${markBtns}</div>
       <div class="a">${sign}${finMoney(e.amount)}<small>${esc(label)}</small></div>
-      ${!isAll && (FIN.owner || FIN.canAll || e.uid === FIN.me.uid) ? `<button class="ghost fin-more" data-finmore="${e.id}" title="${esc(tr(`更多`))}">⋯</button>` : ""}
+      ${(FIN.owner || FIN.canAll || e.uid === FIN.me.uid) ? `<button class="ghost fin-more" data-finmore="${e.id}" title="${esc(tr(`更多`))}">⋯</button>` : ""}
     </div>`;
   };
   const rows = finch === "bank" ? bankBook() : list.map(entryRow).join("");
@@ -4491,28 +4253,15 @@ function finHtml() {
     </div>
   </div>`;
 
-  /* 人员资金只在「全部」视图出：个人账户页只看自己那本账，别再重复一遍监管口径 */
-  const fundsRng = finFundsRange();
-  const fundsHtml = !canAll || !isAll ? "" : `<div class="fin-acct">
-    <div class="n">👥 ${esc(tr(`人员资金`))} <span class="mut" style="font-weight:400;font-size:12px">${esc(tr(`· 期初 + 收到 − 花掉 = 期末`))}</span><button class="ghost" id="fin_fpick" style="margin-left:auto">⚙ ${esc(tr(`看谁`))}</button></div>
-    <div class="fin-seg" style="margin:8px 0 6px">${[["m", "本月"], ["p", "上月"], ["y", "本年"], ["a", "全部"], ["c", "自定义"]]
-      .map(([k, t]) => `<button data-funds="${k}" class="${FINFR === k ? "on" : ""}">${esc(tr(t))}</button>`).join("")}</div>
-    ${FINFR === "c" ? `<div class="r" style="margin-bottom:6px">
-      <div><label>${esc(tr(`从`))}</label><input id="funds_a" type="date" value="${esc(fundsRng.a)}"></div>
-      <div><label>${esc(tr(`到`))}</label><input id="funds_b" type="date" value="${esc(fundsRng.b)}"></div>
-    </div>` : ""}
-    <div class="mut" style="margin:0 0 6px">${esc(fundsRng.label)}</div>
-    ${finChainRowsHtml(fundsRng) || (Array.isArray(FINFSHOW)
-      ? `<div class="mut fin-funds-empty" style="padding:6px 0">${esc(tr(`已隐藏全部人员 · 点「看谁」勾回来`))}</div>`
-      : `<div class="mut fin-funds-empty" style="padding:6px 0">${esc(tr(`本期间没有资金往来 · 点「看谁」可以选固定要看的人`))}</div>`)}
+  const chainHtml = !canAll ? "" : `<div class="fin-acct">
+    <div class="n">🏦 ${esc(tr(`资金保管链`))} <span class="mut" style="font-weight:400;font-size:12px">${esc(tr(`· 期初 + 流入 − 流出 = 手上`))}</span></div>
+    ${finChainRowsHtml()}
   </div>`;
 
-  /* 全部视图只看不改：不给操作按钮（要动钱先进对应账户） */
-  const actions = !ro && !isAll ? `<div class="fin-acts">
+  const actions = !ro ? `<div class="fin-acts">
     ${!isAll && !coView && (FIN.canAll || FIN.owner) ? `<button id="fin_transfer">${esc(tr(`🔀 调拨`))}</button>` : ""}
-    ${coView && FIN.canCo ? `<button id="fin_cosend">${esc(tr(`🏦 公司调拨`))}</button>` : ""}
+    ${FIN.canCo ? `<button id="fin_cosend">${esc(tr(`🏦 公司调款`))}</button>` : ""}
     ${!coView ? `<button id="fin_move">${esc(tr(`🔁 取现`))}</button>` : ""}
-    ${!coView ? `<button id="fin_settle">${esc(tr(`🏦 上缴`))}</button>` : ""}
     <button id="fin_mark"${FINMARK ? ` class="pri"` : ""}>${FINMARK ? "✅ 标完了" : "🧾 补票"}</button>
   </div>` : "";
 
@@ -4586,8 +4335,7 @@ function finHtml() {
     ${orphanHtml}
     ${acctHtml}
     ${anaBar}
-    ${fundsHtml}
-    ${FINANA ? coHtml + floatHtml + trHtml + catHtml : ""}
+    ${FINANA ? coHtml + chainHtml + floatHtml + trHtml + catHtml : ""}
     ${actions}
     ${coView ? "" : `<div class="fin-seg" style="margin-bottom:6px">${[["cash", `💵 ${tr("现金")}`], ["bank", `🏦 ${tr("银行")}`]].map(([k, t]) => `<button data-finch="${k}" class="${FINCH === k ? "on" : ""}">${esc(t)}</button>`).join("")}</div>`}
     <div class="fin-seg">${["day", "week", "month", "year"].map((k) => `<button data-finrange="${k}" class="${FINR === k ? "on" : ""}">${FINR_ZH[k]}</button>`).join("")}</div>
@@ -5139,7 +4887,8 @@ function finCardFind(id) {
 
 /* 上传原件：只归档，不解析；同一份文件（同主体）自动识别重复 */
 function finBankDocSheet(cardId) {
-  const month = zDay().slice(0, 7);
+  const now = new Date();
+  const month = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
   const fixed = cardId ? finCardFind(cardId) : null;
   const opts = finCardOpts(cardId || "");
   const box = document.createElement("div");
@@ -5582,8 +5331,8 @@ async function finBankOpen(id) {
 }
 
 /* ---------- 照片区（记一笔 / 编辑 / 取现 共用） ---------- */
-function finPhotoHtml(p, label) {
-  return `<label>${esc(tr(label || `单据照片`))} <span id="${p}_phn" style="font-weight:400;color:var(--mut)">0/6</span></label>
+function finPhotoHtml(p) {
+  return `<label>${esc(tr(`单据照片`))} <span id="${p}_phn" style="font-weight:400;color:var(--mut)">0/6</span></label>
     <div class="r" style="gap:8px;margin-bottom:6px">
       <button class="ghost" type="button" id="${p}_cam">${esc(tr(`📷 拍照`))}</button>
       <button class="ghost" type="button" id="${p}_alb">${esc(tr(`🖼 从相册选`))}</button>
@@ -5665,7 +5414,7 @@ function finSheet(presetTo, presetKind, editEntry) {
     <select id="ff_kind"${edit ? " disabled" : ""}><option value="out">${esc(tr(`支出`))}</option><option value="in">${esc(tr(`收入`))}</option></select>
     <div class="r" style="margin-top:8px">
       <div><label>${esc(tr(`金额 ZMW`))} <i class="req">*</i></label><input id="ff_amt" type="text" inputmode="decimal" data-money="1" value="${edit ? finMoney(d.amount) : ""}"></div>
-      <div><label>${esc(tr(`日期`))}</label><input id="ff_date" type="date" value="${esc(edit ? d.date : zDay())}"></div>
+      <div><label>${esc(tr(`日期`))}</label><input id="ff_date" type="date" value="${esc(edit ? d.date : new Date().toISOString().slice(0, 10))}"></div>
     </div>
     <label>${esc(tr(`备注`))} <i class="req">*</i></label><input id="ff_note" placeholder="${esc(tr(`比如：去矿区打车`))}" value="${esc(d.note || "")}">
     <div id="ff_out">
@@ -5836,7 +5585,7 @@ function finMoveSheet() {
     <select id="fm_dir"><option value="card2cash">${esc(tr(`取现 · 银行 → 现金`))}</option><option value="cash2card">${esc(tr(`存现 · 现金 → 银行`))}</option></select>
     <div class="r" style="margin-top:8px">
       <div><label>${esc(tr(`金额 ZMW`))}</label><input id="fm_amt" type="text" inputmode="decimal" data-money="1"></div>
-      <div><label>${esc(tr(`日期`))}</label><input id="fm_date" type="date" value="${zDay()}"></div>
+      <div><label>${esc(tr(`日期`))}</label><input id="fm_date" type="date" value="${new Date().toISOString().slice(0, 10)}"></div>
     </div>
     <label>${esc(tr(`备注`))}</label><input id="fm_note" placeholder="${esc(tr(`比如：ATM 取现`))}">
     ${finPhotoHtml("fm")}
@@ -5865,17 +5614,16 @@ function finTransferSheet(editEntry, presetFrom) {
   const edit = editEntry || null;
   const people = finPeople();
   const coOpt = { login: FINCO, name: "公司账户", role: "", co: true };
-  /* 一个账户只做一件事：个人账户只能「从自己出去」，公司账户只能「从公司出去」，
-     所以出方是定死的，不给下拉里选来选去（历史记录编辑时仍按原出方） */
-  const isCo = (presetFrom || (edit && edit.uid)) === FINCO;
-  const mine = isCo ? coOpt : { login: FIN.me.uid, name: finNameOf(FIN.me.uid) };
-  const funds = [mine];
+  const canMove = FIN.canAll || FIN.owner;
+  /* 调拨只从自己（或公司账户，有权限的人）出去：不给别人记账 */
+  const meOpt = { login: FIN.me.uid, name: finNameOf(FIN.me.uid) };
+  const funds = canMove ? (FIN.canCo ? [meOpt, coOpt] : [meOpt]) : [meOpt];
   const fromList = edit && !funds.some((p) => p.login === edit.uid) ? [...funds, { login: edit.uid, name: finNameOf(edit.uid) }] : funds;
-  const from0 = edit ? edit.uid : mine.login;
+  const from0 = edit ? edit.uid : (presetFrom || FIN.me.uid);
   const box = document.createElement("div");
   box.className = "fin-dim";
   box.innerHTML = `<div class="fin-sheet">
-    <h3>${edit ? (isCo ? "修改公司调拨" : "修改调拨") : (isCo ? "公司调拨" : "资金调拨")} <span class="mut" style="font-weight:400;font-size:12px">${esc(tr(isCo ? `· 公司账户 → 员工，不算花费` : `· 我的账户 → 别的账户，不算花费`))}</span></h3>
+    <h3>${edit ? "修改调拨" : "资金调拨"} <span class="mut" style="font-weight:400;font-size:12px">${esc(tr(`· 户与户之间搬钱，不算花费`))}</span></h3>
     <div class="r">
       <div><label>${esc(tr(`从哪里出`))}</label><select id="ft_from">${fromList.map((p) => `<option value="${esc(p.login)}" ${p.login === from0 ? "selected" : ""}>${esc(p.name || p.login)}</option>`).join("")}</select></div>
       <div><label>${esc(tr(`出账口`))}</label><select id="ft_ch"><option value="cash">${esc(tr(`现金`))}</option><option value="card">${esc(tr(`银行`))}</option></select></div>
@@ -5886,7 +5634,7 @@ function finTransferSheet(editEntry, presetFrom) {
     </div>
     <div class="r" style="margin-top:8px">
       <div><label>${esc(tr(`金额 ZMW`))}</label><input id="ft_amt" type="text" inputmode="decimal" data-money="1" value="${edit ? finMoney(edit.amount) : ""}"></div>
-      <div><label>${esc(tr(`日期`))}</label><input id="ft_date" type="date" value="${esc(edit ? edit.date : zDay())}"></div>
+      <div><label>${esc(tr(`日期`))}</label><input id="ft_date" type="date" value="${esc(edit ? edit.date : new Date().toISOString().slice(0, 10))}"></div>
     </div>
     <p class="mut" id="ft_preview" style="margin:8px 0 0;min-height:2.6em"></p>
     <label>${esc(tr(`备注`))}</label><input id="ft_note" placeholder="${esc(tr(`比如：给 Peter 现金进货`))}" value="${esc(edit ? edit.note || "" : "")}">
@@ -5982,7 +5730,7 @@ function finCsv(name, head, rows) {
 
 function finExport(mode) {
   const v = FINVIEW || { list: [] };
-  const day = zDay();
+  const day = new Date().toISOString().slice(0, 10);
   const chZh = (c) => (c === "card" ? "银行" : "现金");
   const money = (n) => (Number(n) || 0).toFixed(2);
   if (mode === "items") {
@@ -6603,15 +6351,6 @@ function bindFin() {
   pane.querySelectorAll("[data-orphan]").forEach((b) => b.onclick = () => finMergeOrphan(b.dataset.orphan));
   pane.querySelectorAll("[data-fscope]").forEach((b) => b.onclick = () => { FINWHO = b.dataset.fscope; saveFinView(); S.editId = 0; render(); });
   pane.querySelectorAll("[data-finrange]").forEach((b) => b.onclick = () => { FINR = b.dataset.finrange; saveFinView(); render(); });
-  pane.querySelectorAll("[data-funds]").forEach((b) => b.onclick = () => { FINFR = b.dataset.funds; render(); });
-  pane.querySelectorAll("[data-settle]").forEach((b) => b.onclick = () => finSettleSheet(b.dataset.settle));
-  const fsb = $("#fin_settle");
-  if (fsb) fsb.onclick = () => finSettleSheet(FIN.me.uid);
-  const fpk = $("#fin_fpick");
-  if (fpk) fpk.onclick = () => finFundsPickSheet();
-  const fda = $("#funds_a"), fdb = $("#funds_b");
-  if (fda) fda.onchange = () => { FINFA = fda.value; render(); };
-  if (fdb) fdb.onchange = () => { FINFB = fdb.value; render(); };
   pane.querySelectorAll("[data-finch]").forEach((b) => b.onclick = () => { FINCH = b.dataset.finch; render(); });
   pane.querySelectorAll("[data-finv]").forEach((b) => b.onclick = () => { FININV = b.dataset.finv; saveFinView(); render(); });
   const markCnt = () => {
@@ -6709,8 +6448,8 @@ let FEED = null;
 const mediaSrc = (u) => (/^https?:\/\//.test(u) ? u : "/api/fin/photo/" + u);
 const mediaList = (p) => (p.photos || []).map((m) => (typeof m === "string" ? { t: "i", u: m } : m)).filter((m) => m && m.u);
 const KIND = { company: "🏢 公司", prod: "⛏ 生产", export: "🚢 出口" };
-const whenOf = (p) => { const s = zStamp(p.created_at); return s.slice(11, 16) === "00:00" ? s.slice(0, 10) : s; };
-const ago = (t) => { if (!t) return ""; const d = Date.now() - new Date(t).getTime(); if (d < 60000) return "刚刚"; if (d < 3600000) return Math.floor(d / 60000) + " 分钟前"; if (d < 86400000) return Math.floor(d / 3600000) + " 小时前"; if (d < 604800000) return Math.floor(d / 86400000) + " 天前"; return zStamp(t).slice(0, 10); };
+const whenOf = (p) => { const raw = String(p.created_at || ""); return raw.slice(11, 16) === "00:00" ? raw.slice(0, 10) : raw.replace("T", " ").slice(0, 16); };
+const ago = (t) => { if (!t) return ""; const d = Date.now() - new Date(t).getTime(); if (d < 60000) return "刚刚"; if (d < 3600000) return Math.floor(d / 60000) + " 分钟前"; if (d < 86400000) return Math.floor(d / 3600000) + " 小时前"; if (d < 604800000) return Math.floor(d / 86400000) + " 天前"; return String(t || "").slice(0, 10); };
 const fb = (u) => (u.startsWith("feed/old/") ? ` onerror="this.onerror=null;this.src='/api/feed/img/${u.slice(9)}'"` : "");
 const FD_EXP = new Set();
 const FD_OPEN = new Set();
@@ -6730,7 +6469,7 @@ function bindFeed() {
 
 function loadFeed() {
   return api("/feed", { quiet: true })
-    .then((r) => { FEED = r.posts || []; cSet("feed", FEED); drawFeed(); })
+    .then((r) => { FEED = r.posts || []; drawFeed(); })
     .catch((e) => { const el = $("#fd_list"); if (el) el.innerHTML = `<div class="empty">${esc(e.message)}</div>`; });
 }
 
@@ -7128,8 +6867,6 @@ async function renderPane() {
   }
   if (S.tab === "status") {
     pane.innerHTML = feedHtml();
-    const hit = cGet("feed");
-    if (hit && hit.length) { FEED = hit; drawFeed(); }   // 上次的动态先上屏，loadFeed 回来再换
     bindFeed();
     return;
   }
@@ -7139,30 +6876,21 @@ async function renderPane() {
     return;
   }
   if (S.tab === "log") {
-    const paint = () => { pane.innerHTML = prodHtml(); bindProd(pane); };
-    const hit = cGet("logs");
-    const sig = hit ? sigOf(hit) : "";
-    if (hit) { S.logsAll = hit; prodSplit(); paint(); }
-    else pane.innerHTML = `<div class="empty">${esc(tr(`加载中…`))}</div>`;
-    try { await loadProd(); }
-    catch (e) { if (!hit) { pane.innerHTML = `<div class="empty">${esc(e.message)}</div>`; } return; }
-    cSet("logs", S.logsAll);
-    if (sigOf(S.logsAll) !== sig) paint();
-  } else if (S.tab === "fin" || S.tab === "finacct") {
-    const isBook = S.tab === "fin";
-    const paint = () => {
-      if (isBook) { if (!FIN.canAll && FINWHO) FINWHO = ""; pane.innerHTML = finHtml(); bindFin(); }
-      else { pane.innerHTML = finAcctHtml(); bindFinAcct(); }
-    };
-    const hit = cGet("fin");
-    const sig = hit ? sigOf(hit) : "";
-    if (hit) { FIN = hit; paint(); }
-    else pane.innerHTML = `<div class="empty">${esc(tr(`加载中…`))}</div>`;
-    try { await loadFin(); }
-    catch (e) { if (!hit) { pane.innerHTML = `<div class="empty">${esc(e.message)}</div>`; } return; }
-    cSet("fin", FIN);
-    /* 后台更新回来了才重画；正在填写弹层时别动，免得把输入冲掉 */
-    if (sigOf(FIN) !== sig && !$(".fin-dim")) paint();
+    pane.innerHTML = `<div class="empty">${esc(tr(`加载中…`))}</div>`;
+    try { await loadProd(); } catch (e) { pane.innerHTML = `<div class="empty">${esc(e.message)}</div>`; return; }
+    pane.innerHTML = prodHtml();
+    bindProd(pane);
+  } else if (S.tab === "fin") {
+    pane.innerHTML = `<div class="empty">${esc(tr(`加载中…`))}</div>`;
+    try { await loadFin(); } catch (e) { pane.innerHTML = `<div class="empty">${esc(e.message)}</div>`; return; }
+    if (!FIN.canAll && FINWHO) FINWHO = "";
+    pane.innerHTML = finHtml();
+    bindFin();
+  } else if (S.tab === "finacct") {
+    pane.innerHTML = `<div class="empty">${esc(tr(`加载中…`))}</div>`;
+    try { await loadFin(); } catch (e) { pane.innerHTML = `<div class="empty">${esc(e.message)}</div>`; return; }
+    pane.innerHTML = finAcctHtml();
+    bindFinAcct();
   } else if (S.tab === "bank") {
     await bankPane(pane);
   } else if (S.tab === "bankdoc") {
@@ -7198,8 +6926,6 @@ async function renderPane() {
     await exportPane(pane);
   } else if (S.tab === "customer") {
     await customerPane(pane);
-  } else if (S.tab === "survey") {
-    await surveyPane(pane);
   } else if (S.tab === "company") {
     if (!CO.list.length) {
       pane.innerHTML = `<div class="empty">${esc(tr(`加载中…`))}</div>`;
@@ -7213,16 +6939,11 @@ async function renderPane() {
     }
     bindCompany(pane);
   } else if (S.tab === "todo") {
-    const paint = () => { pane.innerHTML = todoHtml(); bindTodo(); tdPollStart(); };
-    const hit = cGet("todos");
-    const sig = hit ? sigOf(hit) : "";
-    let painted = false;
-    if (hit && hit.length) { TODOS = hit; TD_RAW = JSON.stringify(hit); paint(); painted = true; }
-    if (!painted) pane.innerHTML = `<div class="empty">${esc(tr(`加载中…`))}</div>`;
-    try { await loadTodos(); }
-    catch (e) { if (!hit) { pane.innerHTML = `<div class="empty">${esc(e.message)}</div>`; } return; }
-    cSet("todos", TODOS);
-    if (!painted || sigOf(TODOS) !== sig) paint();
+    pane.innerHTML = `<div class="empty">${esc(tr(`加载中…`))}</div>`;
+    try { await loadTodos(); } catch (e) { pane.innerHTML = `<div class="empty">${esc(e.message)}</div>`; return; }
+    pane.innerHTML = todoHtml();
+    bindTodo();
+    tdPollStart();
   } else if (S.tab === "lang") {
     pane.innerHTML = langHtml();
     pane.querySelectorAll("[data-lang]").forEach((b) => b.onclick = () => setLang(b.dataset.lang));
@@ -7231,7 +6952,6 @@ async function renderPane() {
     $("#p_out").onclick = async () => {
       if (!confirm(tr("退出登录？"))) return;
       try { await api("/logout", { method: "POST" }); } catch (e) {}
-      cClear();
       showLogin();
     };
     $("#p_save").onclick = async () => {
@@ -7301,7 +7021,7 @@ const gpsFix = () => new Promise((ok, bad) => {
     (e) => bad(new Error(e.code === 1 ? "定位被拒绝：请在浏览器里允许定位" : "定位失败，到空旷处再试")),
     { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 });
 });
-const hhmm = (v) => (v ? zStamp(v).slice(11, 16) : "");
+const hhmm = (iso) => (iso ? new Date(iso).toTimeString().slice(0, 5) : "");
 
 async function punchPane(pane) {
   pane.innerHTML = `<div class="empty">${esc(tr(`加载中…`))}</div>`;
@@ -7418,7 +7138,7 @@ function bindAtt(pane) {
       const now = new Date();
       const r = await api("/att/punch", {
         method: "POST", quiet: true,
-        body: { lat: g.lat, lng: g.lng, acc: g.acc, d: zDay(now), hm: zHM(now) },
+        body: { lat: g.lat, lng: g.lng, acc: g.acc, d: localDay(now), hm: now.toTimeString().slice(0, 5) },
       });
       toast(r.phase === "in" ? "上班打卡成功" : "下班打卡成功");
       await punchPane(pane);
@@ -7553,148 +7273,6 @@ function bindCust(pane) {
     try {
       await api("/customers/" + CUST.edit.id, { method: "DELETE", toast: "已删除" });
       CUST.edit = null;
-      await render();
-    } catch (e) { toast(e.message, "bad"); }
-  };
-}
-
-/* ================= 勘探考察 ================= */
-const SV = { list: [], q: "", status: "", edit: null, total: 0 };
-const SV_ST = [["plan", "计划中", "📅"], ["done", "已考察", "✅"], ["hold", "暂缓", "⏸️"]];
-const svStOf = (k) => SV_ST.find((x) => x[0] === k) || SV_ST[1];
-/* 谁记的谁能改；管理员 / 管理层可以校正别人的现场记录（和后端口径一致） */
-const svCanEdit = (s) => !s.byLogin || s.byLogin === S.user.login
-  || S.user.role === "admin" || S.user.role === "manager";
-const SV_FIELDS = [
-  ["date", "考察日期", "date"],
-  ["site", "矿点 / 靶区", "text"],
-  ["area", "区域 / 省", "text"],
-  ["gps", "坐标", "text"],
-  ["client", "客户 / 委托方", "text"],
-  ["people", "参加人", "text"],
-  ["purpose", "考察目的", "area"],
-  ["result", "现场见闻 / 结论", "area"],
-  ["note", "备注", "area"],
-];
-/* 不能改的人只看照片，不给上传入口 */
-const svPhotosHtml = (list) => (!list.length ? "" : `<label>${esc(tr(`现场照片`))}</label>
-  <div class="ph">${list.map((k) => `<span class="pht"><img src="/api/fin/photo/${esc(k)}" data-svpv="/api/fin/photo/${esc(k)}" alt=""></span>`).join("")}</div>`);
-
-async function surveyPane(pane) {
-  pane.innerHTML = `<div class="empty">${esc(tr(`加载中…`))}</div>`;
-  try {
-    const qs = [];
-    if (SV.q) qs.push("q=" + encodeURIComponent(SV.q));
-    if (SV.status) qs.push("status=" + encodeURIComponent(SV.status));
-    const r = await api("/surveys" + (qs.length ? "?" + qs.join("&") : ""));
-    SV.list = r.surveys || [];
-    SV.total = Number(r.total) || SV.list.length;
-  } catch (e) {
-    pane.innerHTML = `<div class="empty">${esc(e.message)}</div>`;
-    return;
-  }
-  pane.innerHTML = surveyHtml();
-  bindSurvey(pane);
-}
-
-function surveyHtml() {
-  const rows = SV.list.map((s) => {
-    const [, label, icon] = svStOf(s.status);
-    const sub = [s.date, s.area, s.client].filter(Boolean).join(" · ");
-    const res = String(s.result || "").replace(/\s+/g, " ");
-    return `<button class="row-item" data-sv="${esc(s.id)}">
-      <b>${esc(s.site)} <span class="mut" style="font-weight:400">${icon} ${esc(tr(label))}</span></b>
-      <span class="mut">${esc(sub || "—")}</span>
-      ${s.people ? `<span class="mut">👥 ${esc(s.people)}</span>` : ""}
-      ${res ? `<span class="mut">${esc(res.slice(0, 56))}${res.length > 56 ? "…" : ""}</span>` : ""}
-    </button>`;
-  }).join("");
-  const chips = [["", "全部"], ...SV_ST.map(([k, l]) => [k, l])]
-    .map(([k, l]) => `<button data-svst="${esc(k)}" class="${SV.status === k ? "on" : ""}">${esc(tr(l))}</button>`).join("");
-  return `<div class="card">
-    <h3>${esc(tr(`勘探考察 (${SV.total})`))}</h3>
-    <div class="row">
-      <label>${esc(tr(`搜索`))}<input id="sv-q" placeholder="${esc(tr(`矿点 / 区域 / 客户 / 见闻`))}" value="${esc(SV.q)}"></label>
-      <label>&nbsp;<button id="sv-new" class="btn pri" style="width:100%">${esc(tr(`＋ 新增考察`))}</button></label>
-    </div>
-    <div class="fin-seg" style="margin:10px 0 8px">${chips}</div>
-    ${rows || `<div class="empty">${esc(tr(SV.q || SV.status ? `没有符合条件的考察` : `还没有考察记录`))}</div>`}
-  </div>
-  ${SV.edit !== null ? surveyFormHtml() : ""}`;
-}
-
-function surveyFormHtml() {
-  const s = SV.edit || {};
-  const isNew = !s.id;
-  const canEdit = isNew || svCanEdit(s);
-  const st = s.status || "done";
-  return `<div class="card" id="sv-form">
-    <h3>${esc(tr(isNew ? `新增考察` : `编辑考察`))}</h3>
-    <div class="fin-seg" style="margin:0 0 10px">${SV_ST
-      .map(([k, l, ic]) => `<button data-svset="${k}" class="${st === k ? "on" : ""}">${ic} ${esc(tr(l))}</button>`).join("")}</div>
-    <div class="grid">${SV_FIELDS.map(([k, label, type]) => (type === "area"
-      ? `<label style="grid-column:1/-1">${esc(tr(label))}<textarea data-svf="${k}" rows="2"${canEdit ? "" : " readonly"}>${esc(s[k] || "")}</textarea></label>`
-      : `<label>${esc(tr(label))}${k === "site" ? " *" : ""}<input data-svf="${k}" type="${type}" value="${esc(s[k] || "")}"${canEdit ? "" : " readonly"}></label>`)).join("")}</div>
-    ${canEdit ? finPhotoHtml("svp", `现场照片`) : svPhotosHtml(s.photos || [])}
-    <div class="mut" id="svp_msg" style="font-size:12px"></div>
-    <div style="display:flex;gap:8px;margin-top:12px">
-      ${canEdit ? `<button id="sv-save" class="btn pri" style="flex:1">${esc(tr(`保存`))}</button>` : ""}
-      <button id="sv-cancel" class="btn">${esc(tr(`取消`))}</button>
-      ${isNew || !canEdit ? "" : `<button id="sv-del" class="btn danger">${esc(tr(`删除`))}</button>`}
-    </div>
-    ${isNew || !s.byName ? "" : `<div class="mut" style="margin-top:8px;font-size:12px">${esc(tr(`记录人`))} · ${esc(s.byName)}</div>`}
-  </div>`;
-}
-
-function bindSurvey(pane) {
-  const q = $("#sv-q", pane);
-  if (q) {
-    q.onkeydown = (e) => { if (e.key === "Enter") { SV.q = q.value.trim(); render(); } };
-    q.onblur = () => { if (q.value.trim() !== SV.q) { SV.q = q.value.trim(); render(); } };
-  }
-  const nw = $("#sv-new", pane);
-  if (nw) nw.onclick = () => {
-    SV.edit = { date: new Date().toISOString().slice(0, 10), status: "done", photos: [] };
-    render();
-  };
-  pane.querySelectorAll("[data-svst]").forEach((b) => b.onclick = () => { SV.status = b.dataset.svst; render(); });
-  pane.querySelectorAll("[data-sv]").forEach((b) => b.onclick = () => {
-    const s = SV.list.find((x) => x.id === b.dataset.sv);
-    if (!s) return;
-    SV.edit = { ...s, photos: (s.photos || []).slice() };
-    render();
-  });
-  if (SV.edit === null) return;
-  const cur = SV.edit;
-  const canEdit = !cur.id || svCanEdit(cur);
-  /* 状态只在本地切换，不重画整个表单——重画会把刚上传、还没保存的照片弄丢 */
-  pane.querySelectorAll("[data-svset]").forEach((b) => b.onclick = () => {
-    if (!canEdit) return;
-    cur.status = b.dataset.svset;
-    pane.querySelectorAll("[data-svset]").forEach((x) => x.classList.toggle("on", x === b));
-  });
-  const photos = canEdit ? finPhotoWire(pane, "svp", cur.photos || [], "survey") : { list: cur.photos || [] };
-  pane.querySelectorAll("[data-svpv]").forEach((im) => im.onclick = () => finView(im.dataset.svpv));
-  const cancel = $("#sv-cancel", pane);
-  if (cancel) cancel.onclick = () => { SV.edit = null; render(); };
-  const save = $("#sv-save", pane);
-  if (save) save.onclick = async () => {
-    const body = { status: cur.status || "done", photos: photos.list };
-    pane.querySelectorAll("[data-svf]").forEach((i) => { body[i.dataset.svf] = i.value.trim(); });
-    if (!body.site) return toast(tr(`矿点 / 靶区必填`), "bad");
-    try {
-      if (!cur.id) await api("/surveys", { method: "POST", body, toast: tr(`考察已记录`) });
-      else await api("/surveys/" + cur.id, { method: "PATCH", body, toast: tr(`已保存`) });
-      SV.edit = null;
-      await render();
-    } catch (e) { toast(e.message, "bad"); }
-  };
-  const del = $("#sv-del", pane);
-  if (del) del.onclick = async () => {
-    if (!confirm(tr(`删除考察「${cur.site}」？`))) return;
-    try {
-      await api("/surveys/" + cur.id, { method: "DELETE", toast: tr(`已删除`) });
-      SV.edit = null;
       await render();
     } catch (e) { toast(e.message, "bad"); }
   };
@@ -7955,18 +7533,17 @@ if ("serviceWorker" in navigator && location.protocol === "https:") {
 }
 
 (async () => {
-  /* 先问「我是谁」：登录了就直接进，/status（初始化判断）只有没登录时才需要 */
-  let me = null;
-  try { me = await api("/me"); } catch {}
-  /* /me 是页面刚打开时发的；慢网下它可能在用户登录成功之后才回来，
-     这时别拿旧结果把登录态打回登录页 */
-  if (S.user) return;
-  if (me && me.user) { S.user = me.user; await showApp(); return; }
   try {
     const st = await api("/status");
     if (st.setup_needed) return showSetup();
   } catch {}
-  showLogin();
+  /* /me 是页面刚打开时发的；慢网下它可能在用户登录成功之后才回来，
+     这时别拿旧结果把登录态打回登录页 */
+  try {
+    const r = await api("/me");
+    if (S.user) return;
+    if (r.user) { S.user = r.user; await showApp(); } else showLogin();
+  } catch { if (!S.user) showLogin(); }
 })();
 </script>
 </body>
