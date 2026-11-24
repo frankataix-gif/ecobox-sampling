@@ -290,6 +290,36 @@ def verify(acc):
         raise SystemExit("线上校验未通过：%s" % ", ".join(bad))
 
 
+def build_records():
+    """records.json 跟记录表是同一份快照：部署前用最新的 samples 快照重跑一次。
+
+    快照路径：--records-from <file> > $env:SAMPLES_SNAPSHOT > 仓库里的 samples.json
+    """
+    if "--no-records" in sys.argv:
+        print("跳过 records.json（--no-records）")
+        return
+    src = os.environ.get("SAMPLES_SNAPSHOT", "").strip()
+    for i, a in enumerate(sys.argv):
+        if a == "--records-from" and i + 1 < len(sys.argv):
+            src = sys.argv[i + 1]
+    if not src:
+        # 仓库里的 samples.json 只是 App 自己的 12 条，盖掉会把记录表的 40 条弄丢
+        if os.path.isfile(os.path.join(ROOT, "records.json")):
+            print("records.json 用仓库里的（要刷新：--records-from <samples.json> 或 $env:SAMPLES_SNAPSHOT）")
+            return
+        src = os.path.join(ROOT, "samples.json")
+    if not os.path.isfile(src):
+        print("跳过 records.json（没有快照 %s，用仓库里现成的）" % src)
+        return
+    import subprocess
+
+    r = subprocess.run([sys.executable, os.path.join(ROOT, "devtools", "build_records.py"), src],
+                       capture_output=True, text=True, encoding="utf-8", errors="replace")
+    if r.returncode:
+        raise SystemExit("records.json 生成失败：\n" + (r.stderr or r.stdout or "")[-800:])
+    print((r.stdout or "").strip())
+
+
 def version_check():
     """version.txt 与页面里的 APP_VER 必须一致，否则用户永远看到「有新版本」。"""
     import re
@@ -312,6 +342,8 @@ def main():
         raise SystemExit("缺 CLOUDFLARE_API_TOKEN（或 CLOUDFLARE_OPS_TOKEN）")
     acc = account_id()
     version_check()
+    if "--code-only" not in sys.argv:
+        build_records()
     files_only = "--files-only" in sys.argv
     code_only = "--code-only" in sys.argv
     if not code_only:

@@ -340,6 +340,22 @@ async function handlePull(env, url) {
   return json({ ok: true, items, count: items.length, server_time: nowIso() });
 }
 
+/* 公开：某个样品已经传了哪些照片。记录表 / 取样 App 靠它发现新照片（照片本身本来就公开）。 */
+async function handlePhotoList(env, url, sid) {
+  const base = url.pathname.startsWith("/sampling/api") ? "/sampling/api" : "/api";
+  const rows = await env.DB.prepare(
+    `SELECT idx, size, name, kind, uploaded_at FROM samp_photos WHERE sample_id=? ORDER BY idx LIMIT 60`
+  ).bind(sid).all();
+  return json({
+    ok: true,
+    sample_id: sid,
+    photos: (rows.results || []).map((p) => ({
+      idx: p.idx, size: p.size, name: p.name, kind: p.kind, uploaded_at: p.uploaded_at,
+      url: base + "/photo/" + encodeURIComponent(sid) + "/" + p.idx,
+    })),
+  });
+}
+
 async function handlePhotoGet(env, sid, idx) {
   const row = await env.DB.prepare(
     "SELECT key FROM samp_photos WHERE sample_id=? AND idx=?").bind(sid, idx).first();
@@ -402,6 +418,9 @@ export async function handleApi(req, env, url) {
 
   const photoGet = path.match(/^photo\/([^/]+)\/(\d+)$/);
   if (photoGet && method === "GET") return handlePhotoGet(env, decodeURIComponent(photoGet[1]), +photoGet[2]);
+
+  const photoList = path.match(/^photos\/([^/]+)$/);
+  if (photoList && method === "GET") return handlePhotoList(env, url, decodeURIComponent(photoList[1]));
 
   const device = await authDevice(req, env);
   if (!device) return json({ ok: false, error: "unauthorized" }, 401);

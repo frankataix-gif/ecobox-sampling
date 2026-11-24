@@ -92,6 +92,30 @@ with sync_playwright() as p:
     }""")
     check("有记录表入口", link == "https://ops.ecoboxmine.com/records.html", link)
 
+    # 6b. 打开记录时补上接口里的新照片（记录表快照可能还没收到）
+    pg.route("**/api/photos/*", lambda route: route.fulfill(
+        status=200, content_type="application/json",
+        body='{"ok":true,"sample_id":"X","photos":[{"idx":9,"url":"/sampling/api/photo/X/09.jpg"}]}'))
+    pg.click('#catv_occ [data-rec]')
+    pg.wait_for_timeout(1500)
+    live = pg.evaluate("""() => [...document.querySelectorAll('.modal img')]
+        .map(i => i.getAttribute('src') || '')
+        .filter(s => s.includes('/sampling/api/photo/'))""")
+    check("开详情时补最新照片", len(live) == 1 and live[0].startswith("https://ops.ecoboxmine.com/sampling/api/photo/"),
+          live[:1])
+    pg.unroute("**/api/photos/*")
+    pg.evaluate("() => document.querySelectorAll('.modal').forEach(m => m.remove())")
+    pg.wait_for_timeout(300)
+
+    # 6c. 线上照片清单接口通（记录表 / App 都靠它发现新照片）
+    try:
+        rq = ctx.request.get("https://ops.ecoboxmine.com/sampling/api/photos/M20261022-004", timeout=30000)
+        jd = rq.json()
+        check("照片清单接口", rq.ok and jd.get("ok") is True and isinstance(jd.get("photos"), list),
+              "n=%s" % len(jd.get("photos") or []))
+    except Exception as e:
+        check("照片清单接口", False, str(e)[:80])
+
     # 7. 开关照常（记录块不能挡住图层勾选）
     pg.click('#catv_occ input[data-lay="grp:occs"]')
     pg.wait_for_timeout(600)
