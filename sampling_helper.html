@@ -470,7 +470,7 @@ progress{width:100%;height:10px;margin-top:8px}
     </div>
     <div class="card">
       <h3>🔄 版本与帮助</h3>
-      <p style="font-size:13px;margin:0 0 10px">当前版本 <b id="set_ver">20261124-1007</b></p>
+      <p style="font-size:13px;margin:0 0 10px">当前版本 <b id="set_ver">20261124-1009</b></p>
       <button class="btn primary block hidden" id="btn_now" style="margin-bottom:8px">⬆️ 立即更新到 <span id="now_ver"></span></button>
       <button class="btn secondary block" id="btn_update">🔄 检查更新</button>
       <details style="margin-top:10px">
@@ -2097,7 +2097,7 @@ function lat2y(lat,z){const r=lat*Math.PI/180;return (1-Math.log(Math.tan(r)+1/M
 function x2lon(x,z){return x/Math.pow(2,z)*360-180}
 function y2lat(y,z){const n=Math.PI-2*Math.PI*y/Math.pow(2,z);return 180/Math.PI*Math.atan(0.5*(Math.exp(n)-Math.exp(-n)))}
 // 地图点位气泡：只读展示，修改仍走「历史数据」页
-function showMapPop(s){
+function showMapPop(s,rec){
   const el=$("mappop");if(!el)return;
   const kind=s.kind==="marker"?(s.marker_type||"标记点"):(s.sample_type||"野外取样");
   const when=(s.sample_time||"").replace("T"," ").slice(0,16);
@@ -2111,12 +2111,15 @@ function showMapPop(s){
      </div>
      <div style="color:var(--muted);font-size:12px;margin-top:2px">${kind}${when?" · "+when:""}</div>
      <div style="font-family:ui-monospace,monospace;font-size:12px;margin-top:4px">${(+s.latitude).toFixed(5)}, ${(+s.longitude).toFixed(5)}${acc}</div>
+     ${rec?`<button class="btn secondary" id="pop_rec" style="width:100%;padding:6px 10px;font-size:13px;margin-top:8px">📋 记录表详情 · ${xesc(rec.id)}</button>`:""}
      <div style="display:flex;gap:8px;margin-top:8px">
        <button class="btn secondary" id="pop_center" style="flex:1;padding:6px 10px;font-size:13px">居中</button>
        <button class="btn secondary" id="pop_close" style="flex:1;padding:6px 10px;font-size:13px">关闭</button>
      </div>`;
   el.classList.remove("hidden");
   $("pop_center").onclick=()=>{if(map)map.centerOn(s.latitude,s.longitude)};
+  const rb=$("pop_rec");
+  if(rb)rb.onclick=()=>{el.classList.add("hidden");viewDetail(recSample(rec))};
   $("pop_close").onclick=()=>el.classList.add("hidden");
 }
 
@@ -2305,6 +2308,16 @@ function initMap(){if(map){map.draw();return}
         ctx.beginPath();ctx.arc(px,py,7,0,7);ctx.fillStyle=s.status==="synced"?"#22c55e":"#ef4444";ctx.fill();ctx.lineWidth=2;ctx.strokeStyle="#fff";ctx.stroke();
       }
       ctx.fillStyle="#0f172a";ctx.font="11px sans-serif";ctx.fillText(s.sample_id,px+9,py+4);}
+    // 记录表里的取样点（矿点组里单独一层，缺省打开）
+    if(layerOn("grp:samp"))for(const r of REC.samples){
+      if(r.lat==null||r.lon==null)continue;
+      const[px,py]=map.toPx(r.lat,r.lon);
+      if(px<-20||py<-20||px>w+20||py>h+20)continue;
+      ctx.beginPath();ctx.arc(px,py,4.5,0,7);
+      ctx.fillStyle=r.cat==="标记点"?"#0891b2":"#1d4ed8";ctx.fill();
+      ctx.lineWidth=1.6;ctx.strokeStyle="#fff";ctx.stroke();
+      if(map.z>=14){ctx.fillStyle="#1e293b";ctx.font="10px sans-serif";ctx.fillText(r.id,px+7,py+3)}
+    }
     // 轨迹线：按记录模式分段上色（行车橙/步行蓝），切换点标黑圆点，间隔>30分钟断段
     const trkColor=m=>m==="walk"?"#0ea5e9":"#7c3aed";
     const drawTrack=(pts,dash)=>{
@@ -2419,14 +2432,28 @@ function initMap(){if(map){map.draw();return}
   map.centerOn=(lat,lon)=>{map.cx=lon2x(lon,12);map.cy=lat2y(lat,12);map.draw()};
   // 点一下就看清这个点：几号样、几点、坐标、传没传
   const tapInspect=(px,py)=>{
-    let best=null,bd=26;
+    let best=null,rec=null,bd=26;
     for(const s of sampleCache){
       if(s.latitude==null||s.longitude==null)continue;
       const[qx,qy]=map.toPx(s.latitude,s.longitude);
       const d=Math.hypot(qx-px,qy-py);
       if(d<bd){bd=d;best=s}
     }
-    if(best)showMapPop(best);else $("mappop").classList.add("hidden");
+    if(!best&&layerOn("grp:samp"))for(const r of REC.samples){
+      if(r.lat==null||r.lon==null)continue;
+      const[qx,qy]=map.toPx(r.lat,r.lon);
+      const d=Math.hypot(qx-px,qy-py);
+      if(d<bd){bd=d;rec=r}
+    }
+    let nearRec=null;
+    if(layerOn("grp:samp"))for(const r of REC.samples){
+      if(r.lat==null||r.lon==null)continue;
+      const[qx,qy]=map.toPx(r.lat,r.lon);
+      if(Math.hypot(qx-px,qy-py)<26){nearRec=r;break}
+    }
+    if(best)showMapPop(best,nearRec); // 本机的点优先，气泡里给记录表留个入口
+    else if(nearRec)viewDetail(recSample(nearRec));
+    else $("mappop").classList.add("hidden");
   };
   B("mzin").onclick =()=>map.zoomBy(1);
   B("mzout").onclick =()=>map.zoomBy(-1);
@@ -2523,6 +2550,7 @@ async function renderRegChips(){
 function layerCount(k){return k==="roads"?ROADS.length:k==="parcels"?PARCELS.length:k==="design"?DESIGN.length:k==="contours"?CONTOURS.length:(GEO[k]||[]).length}
 async function setAllLayers(on){
   for(const[k]of GEO_GROUPS)LAYER.grp[k]=on?1:0;
+  LAYER.grp.samp=on?1:0;
   for(const g of GEOIMG)LAYER.img[g.src]=on?1:0;
   await store.set("layer_sel",LAYER);
   if(map)map.draw();
@@ -2624,7 +2652,7 @@ async function mirrorBackfill(){ // 之前同步过、记录表里还没有的�
 /* ============ 资料分类：地质图 / 矿点固定在前，其余自建 ============ */
 const CAT_FIXED=[{id:"map",n:"🗺 地质图",lock:1},{id:"occ",n:"⛏ 矿点",lock:1}];
 const CAT_DEF={litho:"geo",faults:"geo",veins:"geo",abc:"pred",parcels:"right",roads:"road",
-  design:"site",contours:"site",occs:"occ"};
+  design:"site",contours:"site",occs:"occ",samp:"occ"};
 let CAT={groups:[{id:"map",n:"🗺 地质图",lock:1},{id:"occ",n:"⛏ 矿点",lock:1},
   {id:"geo",n:"🪨 地质"},{id:"pred",n:"🎯 找矿预测"},{id:"site",n:"🏭 工程/厂区"},
   {id:"right",n:"📜 权属"},{id:"road",n:"🛣 交通/设施"}],map:{}};
@@ -2652,6 +2680,7 @@ function allLayers(){
   const out=[];
   for(const g of GEOIMG)out.push({id:"img:"+g.src,name:g.name||g.src,count:1,kind:"img"});
   for(const[k,n]of GEO_GROUPS)out.push({id:"grp:"+k,name:n,count:layerCount(k),kind:"vec"});
+  out.push({id:"grp:samp",name:"📍 取样点",count:REC.samples.length,kind:"vec"}); // 记录表里的取样点
   return out;
 }
 async function newCat(moveId){
@@ -3339,7 +3368,7 @@ if(pwaBtn)pwaBtn.onclick=doInstall;
 renderInstall();
 
 /* ============ 版本检查：发布新版本后自动弹「更新」条 ============ */
-const APP_VER="20261124-1007";
+const APP_VER="20261124-1009";
 const UPD_SNOOZE=30*60*1000; // 点「稍后」只压半小时；版本号一变立刻再提醒
 let updVer="",updSnoozedVer="",updSnoozedAt=0;
 function hideUpdateTip(){const t=$("update_tip");if(!t)return;t.style.display="none";t.classList.remove("flash")}
@@ -3678,6 +3707,6 @@ async function renderOffBar(){
 $("offbar_btn").onclick=async()=>{const b=$("offbar_btn");b.disabled=true;b.textContent="缓存中…";try{await cacheAllNow()}finally{b.disabled=false;b.textContent="现在缓存";renderOffBar()}};
 renderOffBar();setInterval(renderOffBar,60000);
 window.__booted=true;
-loadRecs().then(()=>renderGeoPage()).catch(()=>{}); // 记录表里的取样记录
+loadRecs().then(()=>{renderGeoPage();if(map)map.draw()}).catch(()=>{}); // 记录表里的取样记录
 setTimeout(()=>{if(navigator.onLine)mirrorBackfill().catch(()=>{})},8000);
 </script>

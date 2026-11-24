@@ -470,11 +470,16 @@ go/no-go 由人拍板并记 decision log。取样点永不写入矿证归属（�
   （时间 · 类别 · 照片数），点整行复用现成的 `viewDetail()` 弹层看详情和照片，底部「在记录表中打开 ↗」，
   落到 `https://ops.ecoboxmine.com/records.html`。
 - 字段两套都认：`recNorm()` 先读 `records.json` 的短字段，再退回 ops 快照的 `sample_id/datetime/area_id/...`。
+- **地图上也有一层**：「⛏ 矿点」组里的「📍 取样点」画这 40 个蓝点（标记点偏青），默认打开，
+  点一下开详情；本机取样点离得近时优先弹本机的气泡，气泡里多一个「📋 记录表详情」入口。
+  区域名没配中文的按 id 念（`kalomo_south`→Kalomo South、`chitambo_1230se`→Chitambo 1230SE）。
 - **照片归拢**：记录表读的是媒体库 `ecobox-media`（`/m/photos/<样品号>/NN.jpg`），取样 App 传的是自己 worker，
   所以 `mirrorPhoto()` 在同一张照片上传后**再放一份**到媒体库，地址回写 `p.url`（备份/记录表就带上它）；
   断网或失败不影响取样同步，下次 `mirrorBackfill()`（启动 8 秒后跑，每次最多 8 张）接着补。
-- 回归：`devtools/t_records.py`（40 条、挂在矿点组、展开 40 行、缩略图能加载、详情有照片、入口地址、
+- 回归：`devtools/t_records.py`（40 条、挂在矿点组、展开 40 行、缩略图能加载、详情有照片且只读、入口地址、
+  矿区分组与命名、地图「取样点」图层能画出来（读画布像素）、点地图上的点开详情、重合点气泡入口、
   开关不受影响、`mirrorPhoto` 的 key/凭证/回写地址）——媒体库那步用 `page.route` 拦下来，不写真线上。
+  地图点按要在**同一个 `page.evaluate` 里**算坐标并派发 `pointerdown/up`：地图会被定位/重绘挪动，分开算会点空。
 
 ## 本机环境坑（PowerShell）
 

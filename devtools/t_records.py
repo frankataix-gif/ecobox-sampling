@@ -100,6 +100,82 @@ with sync_playwright() as p:
     pg.click('#catv_occ input[data-lay="grp:occs"]')
     pg.wait_for_timeout(400)
 
+    # 7b. 取样点画在地图上（矿点组里的「📍 取样点」）
+    check("取样点图层默认开", pg.evaluate("() => layerOn('grp:samp')") is True)
+    row = pg.evaluate("""() => {
+      const g = document.getElementById('catv_occ');
+      const box = g.querySelector('input[data-lay="grp:samp"]');
+      return box ? box.closest('label,div').textContent.replace(/\\s+/g, ' ').trim().slice(0, 40) : '';
+    }""")
+    check("矿点组里有取样点图层", "取样点" in row, row)
+
+    pg.click('nav button[data-pg="pg-map"]')
+    pg.wait_for_timeout(2500)
+    # 挑一个离本机取样点最远的记录，点按不会被本机点抢走
+    rec = pg.evaluate("""() => {
+      const loc = sampleCache.filter(s => s.latitude != null);
+      const dist = r => Math.min(...loc.map(s => Math.hypot(
+        map.toPx(s.latitude, s.longitude)[0] - map.toPx(r.lat, r.lon)[0],
+        map.toPx(s.latitude, s.longitude)[1] - map.toPx(r.lat, r.lon)[1])), 1e9);
+      let pick = null, far = -1;
+      for (const r of REC.samples) {
+        if (r.lat == null || r.lon == null) continue;
+        const d = dist(r);
+        if (d > far) { far = d; pick = r; }
+      }
+      map.centerOn(pick.lat, pick.lon);
+      return {id: pick.id, lat: pick.lat, lon: pick.lon, gap: Math.round(far)};
+    }""")
+    pg.wait_for_timeout(2000)
+    px = pg.evaluate("""(r) => {
+      const [x, y] = map.toPx(r.lat, r.lon);
+      const d = devicePixelRatio, cv = document.getElementById('map');
+      const [R, G, B] = cv.getContext('2d').getImageData(Math.round(x * d), Math.round(y * d), 1, 1).data;
+      return {rgb: [R, G, B], blue: B > 120 && B > R + 40};
+    }""", rec)
+    check("取样点画出来了", px["blue"], "rgb=%s %s" % (px["rgb"], rec["id"]))
+
+    # 同一个 JS 轮次里算点并点下去：地图会被定位/重绘挪动，分开算会点空
+    pg.evaluate("""(r) => {
+      map.centerOn(r.lat, r.lon);
+      const [x, y] = map.toPx(r.lat, r.lon);
+      const cv = document.getElementById('map'), bb = cv.getBoundingClientRect();
+      const opt = {clientX: bb.left + x, clientY: bb.top + y, bubbles: true, pointerId: 1, isPrimary: true};
+      cv.dispatchEvent(new PointerEvent('pointerdown', opt));
+      cv.dispatchEvent(new PointerEvent('pointerup', opt));
+    }""", rec)
+    pg.wait_for_timeout(1200)
+    opened = pg.evaluate("""(sid) => [...document.querySelectorAll('.modal')]
+        .filter(m => m.getBoundingClientRect().width > 0)
+        .some(m => m.textContent.includes(sid))""", rec["id"])
+    check("点地图上的点开详情", opened, "%s（离本机点 %spx）" % (rec["id"], rec["gap"]))
+    pg.evaluate("() => document.querySelectorAll('.modal').forEach(m => m.remove())")
+    pg.wait_for_timeout(300)
+
+    # 7d. 本机点与记录点重合时，气泡里要能跳到记录详情
+    res = pg.evaluate("""() => {
+      const r0 = REC.samples.find(r => r.lat != null);
+      const loc = sampleCache.filter(s => s.latitude != null);
+      const twin = loc.find(s => Math.abs(s.latitude - r0.lat) < 0.002 && Math.abs(s.longitude - r0.lon) < 0.002);
+      const fake = {sample_id: 'T-LOCAL', kind: 'sample', status: 'synced', sample_time: '',
+                    latitude: r0.lat, longitude: r0.lon};
+      showMapPop(twin || fake, r0); // 直接喂一个重合场景，不依赖本机有没有同点位
+      const p = document.getElementById('mappop');
+      return {id: r0.id, shown: !p.classList.contains('hidden'),
+              btn: !!document.getElementById('pop_rec'),
+              real: !!twin};
+    }""")
+    pg.evaluate("() => { const b = document.getElementById('pop_rec'); if (b) b.click(); }")
+    pg.wait_for_timeout(900)
+    opened2 = pg.evaluate("""(sid) => [...document.querySelectorAll('.modal')]
+        .filter(m => m.getBoundingClientRect().width > 0)
+        .some(m => m.textContent.includes(sid))""", res["id"])
+    check("重合点气泡能进记录详情", res["shown"] and res["btn"] and opened2,
+          "%s 本机有点=%s" % (res["id"], res["real"]))
+    pg.evaluate("""() => { document.querySelectorAll('.modal').forEach(m => m.remove());
+                         document.getElementById('mappop').classList.add('hidden'); }""")
+    pg.wait_for_timeout(300)
+
     # 8. 照片镜到记录表的媒体库（拦下来看请求，不真的写线上）
     hits = []
     pg.route("https://ecobox-media.frankataix.workers.dev/put*", lambda route: (
