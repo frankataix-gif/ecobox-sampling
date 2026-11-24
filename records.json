@@ -1,10 +1,11 @@
 {
- "v": "20261124-1011",
- "built_at": "2026-11-24 02:28",
+ "v": "20261124-1013",
+ "built_at": "2026-11-24 02:37",
  "source": "samples.json",
  "count": 40,
  "areas": {
-  "serenje_1330nw": "Serenje 1330NW"
+  "serenje_1330nw": "Serenje 1330NW",
+  "chitambo_1230se": "Chitambo 1230SE"
  },
  "samples": [
   {

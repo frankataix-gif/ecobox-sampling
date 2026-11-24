@@ -517,12 +517,13 @@
 - **照片发现**：采样 API 有公开的 `GET /sampling/api/photos/<样品号>`（只回 idx/size/url，照片本就公开），
   记录表/App 靠它知道有哪些新照片；App 里 `openRec()` 开记录详情前先问一次，快照里没有的新照片直接补上。
   加它是因为 `/api/samples` 要设备授权，浏览器里的记录表用不了。
-- **快照刷新**：`ops/push_sampling.py` 部署前会重跑 `devtools/build_records.py`，但**只在给了源快照时**：
-  `--records-from <samples.json>` 或 `$env:SAMPLES_SNAPSHOT`。不给就原样上传仓库里的 `records.json`——
-  仓库里的 `samples.json` 只有 App 自己的 12 条，拿它当源会把记录表的 40 条盖掉（2026-11-24 踩过一次）。
+- **快照刷新**：`ops/push_sampling.py` 部署前会跑 `devtools/build_records.py`（源：`--records-from <file>` >
+  `$env:SAMPLES_SNAPSHOT` > 仓库里的 `samples.json`），生成到临时文件后**条数不减少才覆盖**——
+  `samples.json` 里现在就是那 40 条定点记录（61 张照片），但哪天被换成 App 自己的 12 条，也只是跳过刷新、不会把记录表清空。
 - 回归：`devtools/t_records.py`（40 条、挂在矿点组、展开 40 行、缩略图能加载、详情有照片且只读、入口地址、
-  矿区分组与命名、地图「取样点」图层能画出来（读画布像素）、点地图上的点开详情、重合点气泡入口、
-  开关不受影响、`mirrorPhoto` 的 key/凭证/回写地址）——媒体库那步用 `page.route` 拦下来，不写真线上。
+  开详情时补最新照片、线上照片清单接口、矿区分组与命名、地图「取样点」图层能画出来（读画布像素）、
+  点地图上的点开详情、重合点气泡入口、开关不受影响、`mirrorPhoto` 的 key/凭证/回写地址）——
+  媒体库/照片清单那两步用 `page.route` 拦下来，不写真线上。
   地图点按要在**同一个 `page.evaluate` 里**算坐标并派发 `pointerdown/up`：地图会被定位/重绘挪动，分开算会点空。
 
 ## 本机环境坑（PowerShell）
