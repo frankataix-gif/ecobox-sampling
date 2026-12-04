@@ -27,3 +27,7 @@ __pycache__/
 
 # 渲染测试用的 jsdom 之类（npm install 生成，不入库）
 node_modules/
+
+# local secret store (normally under %USERPROFILE%/.ecobox, guard only)
+*.bin.enc
+.cloudflare_token*

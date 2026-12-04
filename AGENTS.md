@@ -139,6 +139,7 @@
 - **身份不挡路**：手机端本地生成 `device_id`，第一次联网静默 `POST /api/device` 换长期 token，存在 kv `device_creds`；断网照样取样，记录排队。记录人字段可选，空值落为「未署名」。
 - **GPS 与采样时间不可改**：接口层直接拒绝（`immutable_gps` / `immutable_time`），只允许改备注、描述、含量、照片。
 - 部署：`py -3.12 ops\push_sampling.py $env:CLOUDFLARE_API_TOKEN`（`--files-only` 只传文件、`--code-only` 只更新 Worker、`--no-verify` 跳过线上校验）。走 Cloudflare API，**不需要 GitHub 写权限**。
+- **token 本机存档（2026-12-04 起）**：`py -3.12 ops\cf_env.py status|save|print|clear`。用 Windows DPAPI 按当前用户加密，落在 `%USERPROFILE%\.ecobox\cloudflare_api_token.bin`（**仓库外**，git 碰不到），ACL 只留当前用户。发布前：`$env:CLOUDFLARE_API_TOKEN = (py -3.12 ops\cf_env.py print)` 再跑 `push_sampling.py`。旧的一次性 token 已失效，别再翻 `secrets.json.bak`——那是应用密钥加密的密文，不是 token 本体。所需权限：R2 Storage:Edit、Workers Scripts:Edit、Account Settings:Read、Zone Workers Routes:Edit、Zone:Read。
 - 新增静态文件必须同时加进 `ops/push_sampling.py` 的 `FILES`/`DIRS`，否则线上 404；`sampling_sw.js` 的 `STATIC`/`CONFIG` 也要对得上。
 - 缓存头：`*.html`、`*.js`、`version.txt` 一律 `no-store`（否则「立即更新」永远拿不到新版本）；其余 1 小时。
 - 请求分流：`/api/*`（独立域）与 `/sampling/api/*`（旧路径）先进 `handleApi`，其余走静态。取样页不需要登录态。
