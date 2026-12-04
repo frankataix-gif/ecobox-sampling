@@ -93,8 +93,10 @@ with sync_playwright() as p:
     boot(pg)
 
     check("登录弹窗已消失", not pg.is_visible("#loginmodal"))
-    chips = pg.eval_on_selector_all("#regbar button", "els => els.map(e => e.dataset.id)")
-    check("区域芯片已渲染", len(chips) >= 2, " / ".join(chips))
+    packs = pg.evaluate("() => REG.list.map(p => p.id)")
+    chips = pg.eval_on_selector_all("#regbar button[data-id]", "els => els.map(e => e.dataset.id)")
+    check("区域清单已加载", len(packs) >= 2, " / ".join(packs))
+    check("初始不显示任何区域名", chips == [], str(chips))
     check("初始未选任何区域", state(pg)["sel"] == [])
 
     # 1. 地质页选第一个区域 → 只叠它
@@ -206,6 +208,23 @@ with sync_playwright() as p:
     boot(pg)
     check("标注开关刷新后记住", pg.evaluate("() => layerOn('grp:lab')") is False)
 
+    # 8. 全部取消勾选：地图上不该再出现任何区域名，刷新也不许自动勾回来
+    pg.click('nav button[data-pg="pg-map"]')
+    pg.wait_for_timeout(800)
+    pg.click('#regbar button[data-id="serenje"]')
+    none = wait_settled(pg, [])
+    chips_none = pg.eval_on_selector_all("#regbar button[data-id]", "els => els.map(e => e.dataset.id)")
+    check("取消全部后选区为空", none["sel"] == [])
+    check("地图上不再出现任何区域名", chips_none == [], str(chips_none))
+    check("数据也清干净", none["litho"] == 0 and none["faults"] == 0,
+          "litho=%d faults=%d" % (none["litho"], none["faults"]))
+    check("只剩＋区域入口", pg.is_visible("#regbar button[data-regadd]"))
+    boot(pg)
+    kept_none = pg.evaluate("() => [REG.sel.length, GEO.litho.length]")
+    check("刷新后保持空选区", kept_none == [0, 0], str(kept_none))
+    chips_none2 = pg.eval_on_selector_all("#regbar button[data-id]", "els => els.map(e => e.dataset.id)")
+    check("刷新后仍不显示未选区", chips_none2 == [], str(chips_none2))
+
     # 9. 上次停在地质页、多个区域：刷新后数据照样合并
     seeded(pg, name, ["chitambo", "serenje"], page="pg-geo")
     boot(pg)
@@ -214,7 +233,7 @@ with sync_playwright() as p:
     check("地质页刷新数据仍合并", mult["litho"] == both["litho"],
           "litho=%d / %d" % (mult["litho"], both["litho"]))
 
-    # 8. 旧版本存的是字符串，迁移成数组
+    # 10. 旧版本存的是字符串，迁移成数组
     seeded(pg, name, "serenje", page="pg-map")
     boot(pg)
     mig = wait_settled(pg, ["serenje"])
