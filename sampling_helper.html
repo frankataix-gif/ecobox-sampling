@@ -518,7 +518,7 @@ progress{width:100%;height:10px;margin-top:8px}
 
     <div class="card">
       <h3>ℹ️ 关于</h3>
-      <p style="font-size:13px;margin:0 0 10px">版本 <b id="set_ver">20261204-1000</b> · 编号 <b id="set_build">SURV-8F3K</b></p>
+      <p style="font-size:13px;margin:0 0 10px">版本 <b id="set_ver">20261204-1001</b> · 编号 <b id="set_build">SURV-8F3K</b></p>
       <button class="btn primary block hidden" id="btn_now" style="margin-bottom:8px">⬆️ 立即更新到 <span id="now_ver"></span></button>
       <button class="btn secondary block" id="btn_update">🔄 检查更新</button>
       <div id="install_card" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border)">
@@ -3230,7 +3230,7 @@ async function renderGeoPage(){
 }
 
 async function autoRegion(lat,lon){ // 未选区时：按视野中心或 GPS 位置自动命中
-  if(REG.sel.length||!REG.list.length)return;
+  if(REG.sel.length||!REG.list.length||!map)return;
   if(lat==null){
     const w=map.cv.width/devicePixelRatio,h=map.cv.height/devicePixelRatio;
     [lat,lon]=map.toLL(w/2,h/2);
@@ -3238,13 +3238,21 @@ async function autoRegion(lat,lon){ // 未选区时：按视野中心或 GPS 位
   const hit=REG.list.find(p=>lat>=p.b[1]&&lat<=p.b[3]&&lon>=p.b[0]&&lon<=p.b[2]);
   if(hit)await selectRegion(hit.id,true);
 }
-async function initRegions(){
-  const idx=await regIndex();REG.list=idx.packs||[];
-  await renderRegChips();
-  const saved=await store.get("region");
-  const sel=Array.isArray(saved)?saved:(saved?[saved]:[]); // 兼容旧的单选存储
-  if(sel.length){REG.sel=sel;await applyRegions();return}
-  autoRegion();
+let REG_JOB=null;
+function initRegions(){ // 只在启动/进地图页时各跑一次；选区恢复不依赖地图页
+  if(REG_JOB)return REG_JOB;
+  const job=(async()=>{
+    const idx=await regIndex();REG.list=idx.packs||[];
+    await renderRegChips();
+    const saved=await store.get("region");
+    const sel=Array.isArray(saved)?saved:(saved?[saved]:[]); // 兼容旧的单选存储
+    if(sel.length){REG.sel=sel;await applyRegions();return true}
+    if(!map)return false;   // 地图还没建好：等 initMap 再来按视野自动选
+    await autoRegion();return true;
+  })();
+  REG_JOB=job;
+  job.catch(()=>{REG_JOB=null}).then(ok=>{if(!ok)REG_JOB=null});
+  return job;
 }
 /* ---- 轨迹记录：行车 10m/5s，步行 2m/3s；精度差>50m 的点丢弃 ---- */
 let trackWatch=null,lastTP=null,trackMode="car";
@@ -3864,7 +3872,7 @@ if(pwaBtn)pwaBtn.onclick=doInstall;
 renderInstall();
 
 /* ============ 版本检查：发布新版本后自动弹「更新」条 ============ */
-const APP_VER="20261204-1000";
+const APP_VER="20261204-1001";
 const APP_BUILD="SURV-8F3K"; /* 本 App 的唯一编号：矿区考察记录本 */
 const UPD_SNOOZE=30*60*1000; // 点「稍后」只压半小时；版本号一变立刻再提醒
 let updVer="",updSnoozedVer="",updSnoozedAt=0;
@@ -4278,6 +4286,7 @@ store.get("layer_sel").then(v=>{
   LAYER.img=v.img||{};LAYER.grp=v.grp||{};
   if(map)map.draw();
 }).catch(()=>{});
+initRegions().catch(()=>{}); // 选区与页面无关：上次停在地质页也要把数据叠回来
 persistState(); // 尽早申请持久化存储，降低被系统回收的概率
 // 本机存储可用性检测（iOS 无痕/隐私模式会禁 IndexedDB）
 idb().then(()=>{}).catch(()=>toast("⚠️ 本机存储不可用：请关闭无痕/隐私模式，用普通浏览器打开，否则记录无法保存",6000));
