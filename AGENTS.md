@@ -392,6 +392,14 @@
 - 校验：`validate_pack_against_sheet.py` 把每个顶点投到 `1230SE_Chitambo_georef.tif` 取灰度；界线和岩性环约 91% 落在印刷线条上（中位灰度 38）即对齐正常。`render_pack_preview.py` 输出叠加预览 PNG。
 - 前端：`AREAS` 的 `chitambo_1230se`（bbox `30.4,-13.05,31.25,-12.35`，`map_pack:"chitambo"`）；`LITHO_COLOR` 必须含 `G2/G3/G4`；`geo.bounds` 与 `rights` 仅在选中该图幅时绘制。
 
+## 多区域选区与图层开关（2026-12-04）
+
+- **`REG.sel` 是数组**，存所有已选区域 id；`applyRegions()` 把每个包合并进全局图层（`GEO.*` / `ZONES` / `ROADS` / `PARCELS` / `DESIGN` / `CONTOURS` / `GEOIMG`）。旧版本存的是单个字符串，读取处一律 `Array.isArray(saved) ? saved : (saved ? [saved] : [])` 迁移，别直接赋值。
+- **没勾的区域绝不上图**：`renderRegChips()` 只渲染 `REG.list.filter(p => REG.sel.includes(p.id))`。**不要写"一个都没选就全列出来"的兜底**——2026-12-04 之前就是这个兜底，导致地质页取消勾选的 Chitambo 1230SE 又出现在地图上。唯一入口是虚线 `＋ 区域` 按钮跳 `pg-geo`。
+- **`kv.region` 存 `[]` 与"从未选过"含义不同**：`initRegions()` 只在 `saved === null` 时按视野 `autoRegion()` 自动勾一个；用户主动清空后存的是 `[]`，刷新必须保持空，不能又替他勾回来。
+- **`initRegions()` 不能只在 `initMap()` 里跑**：上次停在地质页刷新时地图还没建好，选区就恢复不了。现在启动即跑，`map` 为空时返回 `false` 让 `initMap` 再补一次。
+- **`labOn()` 是文字标注总开关**（图层菜单 `grp:lab`）。**每一处 `fillText` 都必须过这道门**，图形照画、只省文字。2026-12-04 线上回归抓到 `sampleCache` 的 `s.sample_id` 和 `REC.samples` 的 `r.id` 两处漏了门控——本地无记录所以本地测试全绿，线上有 40 条记录才暴露。改地图绘制后建议 grep `fillText` 逐条确认；只有两处豁免：「✅ 已下载」徽标（UI 提示）与离线瓦片占位编号。
+
 ## 野外端首屏与地图点位（2026-11）
 
 - **首屏默认是地图**：启动时若无 `cur_page`，走 `kv.start_map`（默认 1）→ 进 `pg-map`；设置页「打开 App 先看哪一页」可改回先开表单。刷新仍回到上次停留页，不受影响。
