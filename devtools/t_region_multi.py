@@ -186,13 +186,13 @@ with sync_playwright() as p:
       window.__ftWrapped = 1;
       const orig = CanvasRenderingContext2D.prototype.fillText;
       CanvasRenderingContext2D.prototype.fillText = function (...a) {
-        window.__ft = (window.__ft || 0) + 1;
+        (window.__ft || (window.__ft = [])).push(String(a[0]));
         return orig.apply(this, a);
       };
     }""")
-    pg.evaluate("() => { window.__ft = 0; map.draw(); }")
+    pg.evaluate("() => { window.__ft = []; map.draw(); }")
     pg.wait_for_timeout(600)
-    labels_on = pg.evaluate("() => window.__ft")
+    labels_on = pg.evaluate("() => window.__ft.length")
     check("默认会画文字标注", labels_on > 0, "fillText=%d" % labels_on)
 
     pg.click("#mlayer")
@@ -200,10 +200,10 @@ with sync_playwright() as p:
     check("图层菜单有文字标注开关", pg.is_visible('.lrow[data-id="grp:lab"]'))
     pg.click('.lrow[data-id="grp:lab"]')
     pg.wait_for_timeout(700)
-    pg.evaluate("() => { $('layersheet').classList.add('hidden'); window.__ft = 0; map.draw(); }")
+    pg.evaluate("() => { $('layersheet').classList.add('hidden'); window.__ft = []; map.draw(); }")
     pg.wait_for_timeout(600)
-    labels_off = pg.evaluate("() => window.__ft")
-    check("关掉后图上一字不画", labels_off == 0, "fillText=%d" % labels_off)
+    left = pg.evaluate("() => window.__ft")
+    check("关掉后图上一字不画", len(left) == 0, "still drawn: %r" % (left[:5],))
     check("图形本身还在", pg.evaluate("() => GEO.litho.length") == only["litho"])
     boot(pg)
     check("标注开关刷新后记住", pg.evaluate("() => layerOn('grp:lab')") is False)
