@@ -127,22 +127,39 @@ with sync_playwright() as p:
     check("取消后数据回落", after["litho"] == one["litho"] and after["img"] == 0,
           "litho=%d img=%d" % (after["litho"], after["img"]))
 
-    # 4. 顶部芯片同一套状态：加选 chitambo
+    # 4. 地图上只挂已选区域的标签：未选的隐藏，留个「＋ 区域」入口
     pg.click('nav button[data-pg="pg-map"]')
     pg.wait_for_timeout(800)
-    pg.click('#regbar button[data-id="chitambo"]')
+    mapchips = pg.eval_on_selector_all("#regbar button[data-id]", "els => els.map(e => e.dataset.id)")
+    check("地图只显示已选区域标签", mapchips == ["serenje"], str(mapchips))
+    check("未选区域标签已隐藏", "chitambo" not in mapchips)
+    check("留了＋区域入口", pg.is_visible("#regbar button[data-regadd]"))
+
+    # 5. 从「＋ 区域」进地质页加选第二个区域
+    pg.click("#regbar button[data-regadd]")
+    pg.wait_for_timeout(1200)
+    check("＋区域跳到地质页", pg.evaluate(
+        "() => !$('pg-geo').classList.contains('hidden')"))
+    pg.click('#geo_page button[data-pack="chitambo"]')
     mapst = wait_settled(pg, ["chitambo", "serenje"])
-    check("芯片也能加选", mapst["sel"] == ["chitambo", "serenje"])
-    check("芯片高亮跟随多选", mapst["chips"] == ["chitambo", "serenje"], str(mapst["chips"]))
+    check("加选后两个区域都选中", mapst["sel"] == ["chitambo", "serenje"])
+    both_map = pg.eval_on_selector_all("#regbar button[data-id]", "els => els.map(e => e.dataset.id).sort()")
+    check("两个标签都显示", both_map == ["chitambo", "serenje"], str(both_map))
+    check("没有多余区域时不再挂＋", not pg.is_visible("#regbar button[data-regadd]"))
     check("芯片加选后数据合并", mapst["litho"] == both["litho"],
           "%d / %d" % (mapst["litho"], both["litho"]))
 
-    # 5. 芯片点第二下 → 只取消它自己
+    # 6. 在地图上点已选区域标签 → 取消并立即隐藏
+    pg.click('nav button[data-pg="pg-map"]')
+    pg.wait_for_timeout(600)
     pg.click('#regbar button[data-id="chitambo"]')
     only = wait_settled(pg, ["serenje"])
-    check("再点芯片只取消自己", only["sel"] == ["serenje"] and only["chips"] == ["serenje"])
+    left = pg.eval_on_selector_all("#regbar button[data-id]", "els => els.map(e => e.dataset.id)")
+    check("取消后该标签立刻消失", left == ["serenje"], str(left))
+    check("取消后数据回落", only["litho"] == one["litho"] and only["img"] == 0,
+          "litho=%d img=%d" % (only["litho"], only["img"]))
 
-    # 6. 数据类型开关：关掉岩性只隐这一类，刷新后仍记得
+    # 7. 数据类型开关：关掉岩性只隐这一类，刷新后仍记得
     pg.click('nav button[data-pg="pg-geo"]')
     pg.wait_for_timeout(1200)
     pg.eval_on_selector('input[data-lay="grp:litho"]', "e => { if (e.checked) e.click() }")
@@ -159,7 +176,37 @@ with sync_playwright() as p:
           "on=%s litho=%d" % (pg.evaluate("() => !$('pg-geo').classList.contains('hidden')"),
                               still["litho"]))
 
-    # 7. 上次停在地质页、多个区域：刷新后数据照样合并
+    # 8. 文字标注总开关：关掉后图上的字不再画，图形还在
+    pg.click('nav button[data-pg="pg-map"]')
+    pg.wait_for_timeout(800)
+    pg.evaluate("""() => {
+      if (window.__ftWrapped) return;
+      window.__ftWrapped = 1;
+      const orig = CanvasRenderingContext2D.prototype.fillText;
+      CanvasRenderingContext2D.prototype.fillText = function (...a) {
+        window.__ft = (window.__ft || 0) + 1;
+        return orig.apply(this, a);
+      };
+    }""")
+    pg.evaluate("() => { window.__ft = 0; map.draw(); }")
+    pg.wait_for_timeout(600)
+    labels_on = pg.evaluate("() => window.__ft")
+    check("默认会画文字标注", labels_on > 0, "fillText=%d" % labels_on)
+
+    pg.click("#mlayer")
+    pg.wait_for_timeout(700)
+    check("图层菜单有文字标注开关", pg.is_visible('.lrow[data-id="grp:lab"]'))
+    pg.click('.lrow[data-id="grp:lab"]')
+    pg.wait_for_timeout(700)
+    pg.evaluate("() => { $('layersheet').classList.add('hidden'); window.__ft = 0; map.draw(); }")
+    pg.wait_for_timeout(600)
+    labels_off = pg.evaluate("() => window.__ft")
+    check("关掉后图上一字不画", labels_off == 0, "fillText=%d" % labels_off)
+    check("图形本身还在", pg.evaluate("() => GEO.litho.length") == only["litho"])
+    boot(pg)
+    check("标注开关刷新后记住", pg.evaluate("() => layerOn('grp:lab')") is False)
+
+    # 9. 上次停在地质页、多个区域：刷新后数据照样合并
     seeded(pg, name, ["chitambo", "serenje"], page="pg-geo")
     boot(pg)
     mult = wait_settled(pg, ["chitambo", "serenje"])

@@ -139,6 +139,7 @@ textarea{min-height:64px;resize:vertical}
 #regbar{position:absolute;top:42px;left:10px;right:56px;display:flex;gap:6px;z-index:10;overflow-x:auto;scrollbar-width:none}
 .regchip{background:rgba(255,255,255,.92);border:1px solid #cbd5e1;border-radius:14px;padding:5px 12px;font-size:12px;font-weight:600;white-space:nowrap;flex:0 0 auto}
 .regchip.on{background:var(--primary);color:#fff;border-color:var(--primary)}
+.regchip.add{background:rgba(255,255,255,.8);border-style:dashed;color:#475569}
 .assay-row{display:flex;gap:8px;margin-bottom:8px;align-items:center}
 .assay-row input{flex:1}
 .assay-row select{width:80px;flex:none}
@@ -518,7 +519,7 @@ progress{width:100%;height:10px;margin-top:8px}
 
     <div class="card">
       <h3>ℹ️ 关于</h3>
-      <p style="font-size:13px;margin:0 0 10px">版本 <b id="set_ver">20261204-1001</b> · 编号 <b id="set_build">SURV-8F3K</b></p>
+      <p style="font-size:13px;margin:0 0 10px">版本 <b id="set_ver">20261204-1002</b> · 编号 <b id="set_build">SURV-8F3K</b></p>
       <button class="btn primary block hidden" id="btn_now" style="margin-bottom:8px">⬆️ 立即更新到 <span id="now_ver"></span></button>
       <button class="btn secondary block" id="btn_update">🔄 检查更新</button>
       <div id="install_card" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border)">
@@ -741,6 +742,7 @@ function layerOn(id){
   const i=id.indexOf(":"),box=(id.slice(0,i)==="img"?LAYER.img:LAYER.grp);
   return box[id.slice(i+1)]!==0;
 }
+const labOn=()=>layerOn("grp:lab"); // 资料图上的文字标注总开关
 async function setLayer(id,on){
   const i=id.indexOf(":"),box=(id.slice(0,i)==="img"?LAYER.img:LAYER.grp);
   box[id.slice(i+1)]=on?1:0;
@@ -2465,7 +2467,7 @@ function initMap(){if(map){map.draw();return}
        ctx.strokeStyle=RC[R.t]||'#a8a29e';ctx.lineWidth=RW[R.t]||2;
        if(R.t==='track')ctx.setLineDash([7,5]);
        ctx.stroke();ctx.setLineDash([]);
-       if(R.n&&map.z>=12){const mid=R.p[Math.floor(R.p.length/2)];const[mx,my]=map.toPx(mid[0],mid[1]);
+       if(R.n&&map.z>=12&&labOn()){const mid=R.p[Math.floor(R.p.length/2)];const[mx,my]=map.toPx(mid[0],mid[1]);
          if(mx>0&&mx<w&&my>0&&my<h){ctx.fillStyle='#0f172a';ctx.font='bold 11px sans-serif';ctx.fillText(R.n,mx,my-4)}}
      }}
     // 已下载的离线地图区域（绿色虚框 + 标签）
@@ -2499,7 +2501,7 @@ function initMap(){if(map){map.draw();return}
         plot(P.r);
         ctx.save();ctx.globalAlpha=.35;ctx.fillStyle=LITHO_COLOR[P.s]||'#ccc';ctx.fill();ctx.restore();
         ctx.strokeStyle=P.s==='Pegmatite'?'#d946ef':'rgba(60,60,60,.45)';ctx.lineWidth=P.s==='Pegmatite'?1.6:.6;ctx.stroke();
-        if(P.b[2]-P.b[0]>0.03){let lcx=0,lcy=0;P.r.forEach(pt=>{const[qx,qy]=map.toPx(pt[0],pt[1]);lcx+=qx;lcy+=qy});
+        if(P.b[2]-P.b[0]>0.03&&labOn()){let lcx=0,lcy=0;P.r.forEach(pt=>{const[qx,qy]=map.toPx(pt[0],pt[1]);lcx+=qx;lcy+=qy});
           ctx.fillStyle='rgba(51,51,51,.85)';ctx.font='10px sans-serif';ctx.fillText(P.s==='Pegmatite'?'Peg':P.s,lcx/P.r.length,lcy/P.r.length)}}
       // A/B/C 联合分区：B=最优(橙色填充+粗边)，A=第二目标(红色浅填充)，C=灰虚线
       if(layerOn("grp:abc"))for(const P of GEO.abc){if(!inView(P.b))continue;
@@ -2507,7 +2509,7 @@ function initMap(){if(map){map.draw();return}
         if(P.no==='B'){ctx.save();ctx.globalAlpha=.3;ctx.fillStyle=c;ctx.fill();ctx.restore()}
         else if(P.no==='A'){ctx.save();ctx.globalAlpha=.16;ctx.fillStyle=c;ctx.fill();ctx.restore()}
         ctx.strokeStyle=c;ctx.lineWidth=P.no==='C'?1.8:2.6;ctx.setLineDash([6,4]);ctx.stroke();ctx.setLineDash([]);
-        if(P.r.length>=15){let lcx=0,lcy=0;P.r.forEach(pt=>{const[qx,qy]=map.toPx(pt[0],pt[1]);lcx+=qx;lcy+=qy});
+        if(P.r.length>=15&&labOn()){let lcx=0,lcy=0;P.r.forEach(pt=>{const[qx,qy]=map.toPx(pt[0],pt[1]);lcx+=qx;lcy+=qy});
         ctx.fillStyle=c;ctx.font='bold 13px sans-serif';ctx.fillText(P.no==='B'?'B区·最优潜力':P.no==='A'?'A区·第二目标':'C区',lcx/P.r.length,lcy/P.r.length)}}
       // 断层线
       ctx.strokeStyle='rgba(220,38,38,.75)';ctx.lineWidth=1.6;
@@ -2517,15 +2519,15 @@ function initMap(){if(map){map.draw();return}
       ctx.strokeStyle='#d946ef';ctx.lineWidth=4;
       if(layerOn("grp:veins"))for(const L of GEO.veins){ctx.beginPath();let lcx=0,lcy=0;
         L.p.forEach((pt,i)=>{const[qx,qy]=map.toPx(pt[0],pt[1]);lcx+=qx;lcy+=qy;i?ctx.lineTo(qx,qy):ctx.moveTo(qx,qy)});ctx.stroke();
-        ctx.fillStyle='#d946ef';ctx.font='bold 11px sans-serif';ctx.fillText(L.n,lcx/L.p.length+4,lcy/L.p.length)}
+        if(labOn()){ctx.fillStyle='#d946ef';ctx.font='bold 11px sans-serif';ctx.fillText(L.n,lcx/L.p.length+4,lcy/L.p.length)}}
       // 矿点（橙色菱形+矿种）
       if(layerOn("grp:occs"))for(const P of GEO.occs){const[px,py]=map.toPx(P.p[0],P.p[1]);
         if(px<-10||py<-10||px>w+10||py>h+10)continue;
         ctx.save();ctx.translate(px,py);ctx.rotate(Math.PI/4);ctx.fillStyle='#f59e0b';ctx.fillRect(-4,-4,8,8);ctx.strokeStyle='#7c2d12';ctx.lineWidth=1;ctx.strokeRect(-4,-4,8,8);ctx.restore();
-        ctx.fillStyle='#7c2d12';ctx.font='10px sans-serif';ctx.fillText(P.m,px+7,py-4);}
+        ctx.fillStyle='#7c2d12';if(labOn()){ctx.font='10px sans-serif';ctx.fillText(P.m,px+7,py-4)}}
       // 42881相关土地证地块：面=绿半透明、镇区线=红细线、编号=深色字（⛏随开关）
       if(layerOn("grp:parcels"))for(const P of PARCELS){
-        if(P.t==='label'){const[px,py]=map.toPx(P.p[0],P.p[1]);
+        if(P.t==='label'){if(!labOn())continue;const[px,py]=map.toPx(P.p[0],P.p[1]);
           if(px<0||py<0||px>w||py>h)continue;
           ctx.fillStyle='#0f172a';ctx.font='10px sans-serif';ctx.fillText(P.n,px+3,py-3);continue}
         if(!inView(P.b))continue;
@@ -2548,8 +2550,8 @@ function initMap(){if(map){map.draw();return}
         ctx.closePath();
         ctx.save();ctx.globalAlpha=.18;ctx.fillStyle=col;ctx.fill();ctx.restore();
         ctx.strokeStyle=dcol;ctx.lineWidth=2.2;ctx.setLineDash([8,4]);ctx.stroke();ctx.setLineDash([]);
-        ctx.fillStyle=dcol;ctx.font="bold 13px sans-serif";
-        ctx.fillText(D.n,lcx/D.r.length+4,lcy/D.r.length);
+        if(labOn()){ctx.fillStyle=dcol;ctx.font="bold 13px sans-serif";
+        ctx.fillText(D.n,lcx/D.r.length+4,lcy/D.r.length)}
       }
     }
     // 厂区 2m 等高线：棕色细线，每 10m 加粗，放大后标高程
@@ -2565,7 +2567,7 @@ function initMap(){if(map){map.draw();return}
         C.p.forEach((pt,i)=>{const[qx,qy]=map.toPx(pt[0],pt[1]);i?ctx.lineTo(qx,qy):ctx.moveTo(qx,qy)});
         ctx.strokeStyle=major?"rgba(146,64,14,.8)":"rgba(146,64,14,.45)";
         ctx.lineWidth=major?1.5:0.9;ctx.stroke();
-        if(major&&map.z>=15){
+        if(major&&map.z>=15&&labOn()){
           const mid=C.p[Math.floor(C.p.length/2)],[mx,my]=map.toPx(mid[0],mid[1]);
           if(mx>0&&mx<w&&my>0&&my<h){ctx.fillStyle="#7c2d12";ctx.font="bold 10px sans-serif";ctx.fillText(Math.round(C.e)+"m",mx+2,my-3)}
         }
@@ -2580,7 +2582,7 @@ function initMap(){if(map){map.draw();return}
       ctx.beginPath();let lcx=0,lcy=0;
       L.ring.forEach((p,i)=>{const[qx,qy]=map.toPx(p[0],p[1]);lcx+=qx;lcy+=qy;i?ctx.lineTo(qx,qy):ctx.moveTo(qx,qy)});
       ctx.closePath();ctx.save();ctx.fillStyle="rgba(0,0,0,.05)";ctx.fill();ctx.restore();ctx.stroke();
-      ctx.fillText(L.no,lcx/L.ring.length+4,lcy/L.ring.length);
+      if(labOn())ctx.fillText(L.no,lcx/L.ring.length+4,lcy/L.ring.length);
     }
     // 潜在验证区（黄色：东北块+南舌头，视野内的才画）
     ctx.strokeStyle="rgba(202,138,4,.95)";ctx.lineWidth=2.5;ctx.fillStyle="rgba(133,77,14,.95)";ctx.font="bold 12px sans-serif";
@@ -2590,7 +2592,7 @@ function initMap(){if(map){map.draw();return}
       ctx.beginPath();let lcx=0,lcy=0;
       Z.ring.forEach((p,i)=>{const[qx,qy]=map.toPx(p[0],p[1]);lcx+=qx;lcy+=qy;i?ctx.lineTo(qx,qy):ctx.moveTo(qx,qy)});
       ctx.closePath();ctx.save();ctx.fillStyle="rgba(250,204,21,.3)";ctx.fill();ctx.restore();ctx.stroke();
-      ctx.fillText(Z.no,lcx/Z.ring.length+4,lcy/Z.ring.length);
+      if(labOn())ctx.fillText(Z.no,lcx/Z.ring.length+4,lcy/Z.ring.length);
     }
     // 野外取样点（内存缓存，同步画）；标记点画蓝色三角
     for(const s of sampleCache){if(s.latitude==null)continue;const[px,py]=map.toPx(s.latitude,s.longitude);
@@ -2808,6 +2810,7 @@ async function renderLayerSheet(){
   for(const g of GEOIMG)items.push({id:"img:"+g.src,name:"🖼 "+(g.name||g.src),n:1});
   for(const[k,n]of GEO_GROUPS)items.push({id:"grp:"+k,name:n,n:layerCount(k)});
   items.push({id:"grp:samp",name:"📍 取样点",n:sampleCache.length});
+  items.push({id:"grp:lab",name:"🔤 文字标注",n:""}); // 觉得字挤就关掉，图形还在
   box.innerHTML=items.map(it=>`<div class="lrow" data-id="${xesc(it.id)}">
       <span class="nm">${xesc(it.name)}</span>
       <span class="ct">${it.n||""}</span>
@@ -2892,15 +2895,20 @@ async function toggleRegion(id){ // 多选切换（地质页/顶部芯片）：�
   if(i>=0)REG.sel.splice(i,1);else REG.sel.push(id);
   await applyRegions();
 }
-async function renderRegChips(){
+async function renderRegChips(){ // 地图上只挂已选区域的标签，没选的收起来免得挡图
   const bar=$("regbar");if(!bar)return;
   const h=[];
-  for(const p of REG.list){
+  const shown=REG.sel.length?REG.list.filter(p=>REG.sel.includes(p.id)):REG.list;
+  for(const p of shown){
     const has=!!(await store.get("geo_pack_"+p.id));
     h.push(`<button class="regchip${REG.sel.includes(p.id)?" on":""}" data-id="${p.id}">${p.name}${has?"":" ⬇"}</button>`);
   }
+  if(REG.sel.length&&REG.list.length>shown.length)h.push('<button class="regchip add" data-regadd="1">＋ 区域</button>');
   bar.innerHTML=h.join("");
-  bar.querySelectorAll("button").forEach(b=>b.onclick=()=>toggleRegion(b.dataset.id));
+  bar.querySelectorAll("button").forEach(b=>b.onclick=()=>{
+    if(b.dataset.regadd){document.querySelector('nav button[data-pg="pg-geo"]').click();return}
+    toggleRegion(b.dataset.id);
+  });
 }
 /* ============ 地质图页：选资料、开关图层（选择一直记住） ============ */
 function layerCount(k){return k==="roads"?ROADS.length:k==="parcels"?PARCELS.length:k==="design"?DESIGN.length:k==="contours"?CONTOURS.length:(GEO[k]||[]).length}
@@ -3872,7 +3880,7 @@ if(pwaBtn)pwaBtn.onclick=doInstall;
 renderInstall();
 
 /* ============ 版本检查：发布新版本后自动弹「更新」条 ============ */
-const APP_VER="20261204-1001";
+const APP_VER="20261204-1002";
 const APP_BUILD="SURV-8F3K"; /* 本 App 的唯一编号：矿区考察记录本 */
 const UPD_SNOOZE=30*60*1000; // 点「稍后」只压半小时；版本号一变立刻再提醒
 let updVer="",updSnoozedVer="",updSnoozedAt=0;
