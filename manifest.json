@@ -1,12 +1,16 @@
 {
-  "name": "ECOBOX矿区考察记录本",
-  "short_name": "矿区考察记录",
+  "name": "野外取样",
+  "short_name": "野外取样",
   "description": "矿区野外取样、GPS 轨迹、离线地图与导出工具",
   "start_url": "sampling_helper.html",
   "scope": "./",
   "id": "./",
   "display": "standalone",
-  "display_override": ["standalone", "minimal-ui", "browser"],
+  "display_override": [
+    "standalone",
+    "minimal-ui",
+    "browser"
+  ],
   "orientation": "portrait",
   "background_color": "#f4f6f9",
   "theme_color": "#1668dc",
