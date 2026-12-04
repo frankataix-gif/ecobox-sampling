@@ -518,7 +518,7 @@ progress{width:100%;height:10px;margin-top:8px}
 
     <div class="card">
       <h3>ℹ️ 关于</h3>
-      <p style="font-size:13px;margin:0 0 10px">版本 <b id="set_ver">20261203-1008</b> · 编号 <b id="set_build">SURV-8F3K</b></p>
+      <p style="font-size:13px;margin:0 0 10px">版本 <b id="set_ver">20261204-1000</b> · 编号 <b id="set_build">SURV-8F3K</b></p>
       <button class="btn primary block hidden" id="btn_now" style="margin-bottom:8px">⬆️ 立即更新到 <span id="now_ver"></span></button>
       <button class="btn secondary block" id="btn_update">🔄 检查更新</button>
       <div id="install_card" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border)">
@@ -2843,7 +2843,7 @@ B("mtrip").onclick =()=>{
   initRegions(); // 区域包：恢复上次选区或按视野自动选
 }
 /* ---- 区域数据包：地图顶部选区，选哪个才下载哪个，存 IndexedDB 离线复用 ---- */
-const REG={list:[],cur:null};
+const REG={list:[],sel:[]};
 async function regIndex(){ // 区域清单：联网刷新，离线用缓存
   const cached=await store.get("geo_index");
   if(navigator.onLine){try{const r=await fetch("geo_packs/index.json",{cache:"no-store"});
@@ -2858,27 +2858,49 @@ async function regPack(id){ // 包体：本机优先，联网自动下载
     if(r.ok){p=await r.json();await store.set("geo_pack_"+id,p)}}catch(e){}}
   return p||null;
 }
-async function selectRegion(id,quiet){
-  const p=await regPack(id);
-  if(!p){if(!quiet)toast("该区域数据未下载，联网后点选自动获取");return false}
-  REG.cur=id;
-  GEO=p.geo||{litho:[],abc:[],faults:[],veins:[],occs:[]};
-  ZONES=p.zones||[];ROADS=p.roads||[];PARCELS=p.parcels||[];DESIGN=p.design||[];CONTOURS=p.contours||[];
-  GEOIMG=(p.geoimg||[]).map(g=>({...g}));
-  await store.set("region",id);
+async function applyRegions(){ // 多选区：把选中的所有区域包合并进全局图层
+  GEO={litho:[],abc:[],faults:[],veins:[],occs:[]};
+  ZONES=[];ROADS=[];PARCELS=[];DESIGN=[];CONTOURS=[];GEOIMG=[];
+  for(const id of REG.sel){
+    const p=await regPack(id);if(!p)continue;
+    const g=p.geo||{};
+    GEO.litho.push(...(g.litho||[]));
+    GEO.abc.push(...(g.abc||[]));
+    GEO.faults.push(...(g.faults||[]));
+    GEO.veins.push(...(g.veins||[]));
+    GEO.occs.push(...(g.occs||[]));
+    ZONES.push(...(p.zones||[]));
+    ROADS.push(...(p.roads||[]));
+    PARCELS.push(...(p.parcels||[]));
+    DESIGN.push(...(p.design||[]));
+    CONTOURS.push(...(p.contours||[]));
+    GEOIMG.push(...(p.geoimg||[]).map(g=>({...g})));
+  }
+  await store.set("region",REG.sel);
   renderRegChips();if(map)map.draw();
   if($("pg-geo")&&!$("pg-geo").classList.contains("hidden"))renderGeoPage(); // 换区域后数量要跟着变
+}
+async function selectRegion(id,quiet){ // 单选（自动定位/测试用）：清空其它，只留这个
+  const p=await regPack(id);
+  if(!p){if(!quiet)toast("该区域数据未下载，联网后点选自动获取");return false}
+  REG.sel=[id];
+  await applyRegions();
   return true;
+}
+async function toggleRegion(id){ // 多选切换（地质页/顶部芯片）：勾选即叠，取消即隐
+  const i=REG.sel.indexOf(id);
+  if(i>=0)REG.sel.splice(i,1);else REG.sel.push(id);
+  await applyRegions();
 }
 async function renderRegChips(){
   const bar=$("regbar");if(!bar)return;
   const h=[];
   for(const p of REG.list){
     const has=!!(await store.get("geo_pack_"+p.id));
-    h.push(`<button class="regchip${REG.cur===p.id?" on":""}" data-id="${p.id}">${p.name}${has?"":" ⬇"}</button>`);
+    h.push(`<button class="regchip${REG.sel.includes(p.id)?" on":""}" data-id="${p.id}">${p.name}${has?"":" ⬇"}</button>`);
   }
   bar.innerHTML=h.join("");
-  bar.querySelectorAll("button").forEach(b=>b.onclick=()=>selectRegion(b.dataset.id));
+  bar.querySelectorAll("button").forEach(b=>b.onclick=()=>toggleRegion(b.dataset.id));
 }
 /* ============ 地质图页：选资料、开关图层（选择一直记住） ============ */
 function layerCount(k){return k==="roads"?ROADS.length:k==="parcels"?PARCELS.length:k==="design"?DESIGN.length:k==="contours"?CONTOURS.length:(GEO[k]||[]).length}
@@ -3096,10 +3118,10 @@ async function renderGeoPage(){
     <div style="font-size:12px;margin-top:2px;color:var(--muted)">${sub}</div></div>${right||""}</div>`;
   const packs=[];
   for(const p of REG.list){
-    const has=!!(await store.get("geo_pack_"+p.id)),on=REG.cur===p.id;
+    const has=!!(await store.get("geo_pack_"+p.id)),on=REG.sel.includes(p.id);
     packs.push(row(`<b>${p.name}</b>`,
       has?'<span style="color:#166534">✅ 资料已存到本机</span>':'<span style="color:#b45309">⬇ 未下载 · 联网选一次就会缓存</span>',
-      `<button class="btn ${on?"primary":"secondary"}" data-pack="${p.id}" style="padding:7px 12px;font-size:13px;flex:none">${on?"使用中":"切换"}</button>`));
+      `<button class="btn ${on?"primary":"secondary"}" data-pack="${p.id}" style="padding:7px 12px;font-size:13px;flex:none">${on?"✓ 已选":"选择"}</button>`));
   }
   const btn=(a,t)=>`<button ${a} style="border:1px solid var(--border);background:#fff;border-radius:8px;padding:4px 8px;font-size:13px;flex:none">${t}</button>`;
   const layers=allLayers(),byG={};
@@ -3107,7 +3129,7 @@ async function renderGeoPage(){
   const opts=id=>CAT.groups.map(g=>`<option value="${g.id}"${g.id===id?" selected":""}>${g.n}</option>`).join("")
     +`<option value="misc"${id==="misc"?" selected":""}>📦 未分类</option><option value="__new">＋ 新建分类…</option>`;
   const layerRow=L=>{
-    const idle=!REG.cur,none=!idle&&!L.count;
+    const idle=!REG.sel.length,none=!idle&&!L.count;
     const sub=idle?"选定区域后显示要素数":none?"本区域没有这一层":L.kind==="img"?"配准图幅 · 可勾选叠加":`${L.count} 个要素`;
     return `<div style="display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px dashed #eef0f3">
       <div style="flex:1;min-width:0"><div style="font-size:14px${none?";opacity:.45":""}">${L.name}</div>
@@ -3174,7 +3196,7 @@ async function renderGeoPage(){
       if(r){const rec=REC.samples.find(x=>x.id===r.dataset.rec);if(rec)openRec(rec)}
       return;
     }
-    if(b.dataset.pack)selectRegion(b.dataset.pack).then(()=>renderGeoPage());
+    if(b.dataset.pack)toggleRegion(b.dataset.pack).then(()=>renderGeoPage());
     else if(b.dataset.cattab)gotoCat(b.dataset.cattab);
     else if(b.dataset.all)setAllLayers(b.dataset.all==="on");
     else if(b.dataset.dl)openDl();
@@ -3208,7 +3230,7 @@ async function renderGeoPage(){
 }
 
 async function autoRegion(lat,lon){ // 未选区时：按视野中心或 GPS 位置自动命中
-  if(REG.cur||!REG.list.length)return;
+  if(REG.sel.length||!REG.list.length)return;
   if(lat==null){
     const w=map.cv.width/devicePixelRatio,h=map.cv.height/devicePixelRatio;
     [lat,lon]=map.toLL(w/2,h/2);
@@ -3220,7 +3242,8 @@ async function initRegions(){
   const idx=await regIndex();REG.list=idx.packs||[];
   await renderRegChips();
   const saved=await store.get("region");
-  if(saved&&await selectRegion(saved,true))return;
+  const sel=Array.isArray(saved)?saved:(saved?[saved]:[]); // 兼容旧的单选存储
+  if(sel.length){REG.sel=sel;await applyRegions();return}
   autoRegion();
 }
 /* ---- 轨迹记录：行车 10m/5s，步行 2m/3s；精度差>50m 的点丢弃 ---- */
@@ -3841,7 +3864,7 @@ if(pwaBtn)pwaBtn.onclick=doInstall;
 renderInstall();
 
 /* ============ 版本检查：发布新版本后自动弹「更新」条 ============ */
-const APP_VER="20261203-1008";
+const APP_VER="20261204-1000";
 const APP_BUILD="SURV-8F3K"; /* 本 App 的唯一编号：矿区考察记录本 */
 const UPD_SNOOZE=30*60*1000; // 点「稍后」只压半小时；版本号一变立刻再提醒
 let updVer="",updSnoozedVer="",updSnoozedAt=0;
