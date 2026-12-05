@@ -482,7 +482,7 @@ progress{width:100%;height:10px;margin-top:8px}
 
     <div class="card">
       <h3>ℹ️ 关于</h3>
-      <p style="font-size:13px;margin:0 0 10px">版本 <b id="set_ver">20261205-1002</b> · 编号 <b id="set_build">SURV-8F3K</b></p>
+      <p style="font-size:13px;margin:0 0 10px">版本 <b id="set_ver">20261205-1003</b> · 编号 <b id="set_build">SURV-8F3K</b></p>
       <button class="btn primary block hidden" id="btn_now" style="margin-bottom:8px">⬆️ 立即更新到 <span id="now_ver"></span></button>
       <button class="btn secondary block" id="btn_update">🔄 检查更新</button>
       <div id="install_card" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border)">
@@ -2426,7 +2426,16 @@ function showMapPop(s,rec){
 /* 分三类取用：低缩放只画 _major 骨架（约 320 KB）；z≥10 才按图幅补细节；
    全部 322 片合计约 7 MB，走 Cloudflare brotli 下发。 */
 const NROAD={idx:null,major:null,sheets:new Map(),q:[],inflight:new Set(),fail:new Set(),segs:0,gen:0,
-  busy:0,nextTry:0,err:""};
+  have:0,dl:{run:0,done:0,total:0,fail:0},busy:0,nextTry:0,err:""};
+// 基础数据存在 Cache Storage 里（sampling-data），换版本不会被清掉
+const DATA_CACHE="sampling-data";
+async function nrCached(){ // 本机已存的图幅编号
+  const s=new Set();
+  try{const c=await caches.open(DATA_CACHE);
+    for(const r of await c.keys()){const m=new URL(r.url).pathname.match(/roads_national\/([^\/_][^\/]*)\.json$/);if(m)s.add(m[1])}
+  }catch(e){}
+  return s;
+}
 const NR_CLASSES=["motorway","trunk","primary","secondary","tertiary","unclassified",
   "residential","living_street","service","track","path","footway","steps",
   "cycleway","pedestrian","road"];
@@ -2517,39 +2526,61 @@ function nrPump(){
 }
 // 断网时标成失败的片，等回到线上重新来过
 addEventListener("online",()=>{
-  NROAD.nextTry=0;NROAD.err="";
+  NROAD.nextTry=0;NROAD.err="";nrAutoTried=0;
   if(NROAD.fail.size)NROAD.fail.clear();
   if(!NROAD.major||!NROAD.idx){nrBoot();return}
   if(map)map.draw();
+  nrAutoFill().catch(()=>{});
 });
 function nrStatus(){
   if(!NROAD.major)return NROAD.err?(NROAD.err+" · 已自动重试"):"路网数据没下完 · 已自动重试";
   if(!NROAD.idx)return"清单未加载 · 联网打开一次即可";
   const tot=Object.keys(NROAD.idx.sheets).length;
-  if(!NROAD.sheets.size)return`共 ${tot} 片 · ${(NROAD.idx.total.br/1e6).toFixed(1)} MB · 走到哪下到哪`;
-  return`已存 ${NROAD.sheets.size}/${tot} 片 · ${NROAD.segs.toLocaleString()} 段`;
+  const d=NROAD.dl;
+  if(d.run)return`正在补基础路网 ${d.done}/${d.total} 片`;
+  if(NROAD.have>=tot)return`全国 ${tot} 片已存本机 · 断网可画`;
+  if(!NROAD.have)return`共 ${tot} 片 · ${(NROAD.idx.total.br/1e6).toFixed(1)} MB · 联网自动补`;
+  return`已存 ${NROAD.have}/${tot} 片 · 剩下的联网自动补`;
 }
-async function nrDownloadAll(onStep){
+/* 把全国 322 片补到本机：只写缓存，不解码进内存（1:10 万细节仍按视野临时解码）。
+   装好 App 就自动跑一次，现场不用再等下载。 */
+const NR_FILL_PAR=6;
+async function nrFillBase(onStep){
   await nrBoot();if(!NROAD.idx)return 0;
-  NROAD.fail.clear();
-  const codes=Object.keys(NROAD.idx.sheets).filter(c=>!NROAD.sheets.has(c));
-  let done=0;
-  for(let i=0;i<codes.length;i+=6){
-    await Promise.all(codes.slice(i,i+6).map(async c=>{
-      try{
-        const r=await fetch("roads_national/"+c+".json");
-        if(!r.ok){NROAD.fail.add(c);return}
-        NROAD.sheets.set(c,nrDecode(await r.json()));
-        NROAD.segs+=NROAD.sheets.get(c).length;
-      }catch(e){NROAD.fail.add(c)}
-    }));
-    done=Math.min(codes.length,i+6);if(onStep)onStep(done,codes.length);
-  }
+  const tot=Object.keys(NROAD.idx.sheets).length;
+  const have=await nrCached();NROAD.have=have.size;
+  const todo=Object.keys(NROAD.idx.sheets).filter(c=>!have.has(c));
+  if(!todo.length)return NROAD.have;
+  const d=NROAD.dl={run:1,done:0,total:todo.length,fail:0};
+  try{
+    for(let i=0;i<todo.length;i+=NR_FILL_PAR){
+      await Promise.all(todo.slice(i,i+NR_FILL_PAR).map(async c=>{
+        try{
+          const r=await fetch("roads_national/"+c+".json");
+          if(!r.ok){d.fail++;return}
+          await r.arrayBuffer(); // 读完才算真存下，SW 同时写进 sampling-data
+        }catch(e){d.fail++}
+      }));
+      d.done=Math.min(todo.length,i+NR_FILL_PAR);
+      if(onStep)onStep(d.done,d.total);
+    }
+  }finally{d.run=0}
+  NROAD.have=(await nrCached()).size;
   if(map)map.draw();
-  return NROAD.sheets.size;
+  return NROAD.have;
 }
-function nrClear(){NROAD.gen++;NROAD.sheets.clear();NROAD.q.length=0;NROAD.fail.clear();
-  NROAD.segs=NROAD.major?NROAD.major.length:0;if(map)map.draw()}
+let nrAutoTried=0;
+async function nrAutoFill(){ // 首次安装后静默补齐；失败就等下次联网
+  if(nrAutoTried)return;nrAutoTried=1;
+  const nc=navigator.connection;
+  if(nc&&nc.saveData)return; // 省流量模式交给用户自己点「补齐」
+  await nrBoot();if(!NROAD.idx||!navigator.onLine)return;
+  const have=await nrCached();NROAD.have=have.size;
+  if(have.size>=Object.keys(NROAD.idx.sheets).length){if(map)map.draw();return}
+  await nrFillBase();
+  if($("pg-geo")&&!$("pg-geo").classList.contains("hidden"))renderGeoPage();
+}
+
 function nrDraw(ctx,w,h){
   if(!layerOn("grp:nroad"))return;
   const z=map.z;
@@ -3303,7 +3334,7 @@ function allLayers(){
   // 全国路网不依赖选区，先列出来：勾了「交通/设施」就该看到路
   const nrTot=NROAD.idx?Object.keys(NROAD.idx.sheets).length:0;
   out.push({id:"grp:nroad",name:"🛣 全国道路（OSM 全境）",count:NROAD.segs||1,kind:"vec",free:1,
-    sub:`已载 ${NROAD.sheets.size}/${nrTot||"?"} 片 · ${NROAD.segs.toLocaleString()} 段`});
+    sub:`已存 ${NROAD.have}/${nrTot||"?"} 片 · ${NROAD.segs.toLocaleString()} 段已加载`});
   for(const[k,n]of GEO_GROUPS)out.push({id:"grp:"+k,name:n,count:layerCount(k),kind:"vec"});
   out.push({id:"grp:samp",name:"📍 取样点",count:REC.samples.length,kind:"vec"});
   out.push({id:"grp:lic",name:"🔴 边界红线",count:LICENSES.length,kind:"vec",free:1,
@@ -3370,6 +3401,7 @@ async function renderGeoPage(){
   if(!CAT_READY){await loadCat();CAT_READY=true}
   const el=$("geo_page");if(!el)return;
   await nrBoot(); // 全国道路清单/骨架：地质页要显示已存片数
+  NROAD.have=(await nrCached()).size;
   if(!REG.list.length){ // 没进过地图页也能列出资料包
     try{const r=await fetch("geo_packs/index.json");if(r.ok){REG.list=(await r.json()).packs||[]}}catch(e){}
   }
@@ -3447,11 +3479,10 @@ async function renderGeoPage(){
      <div class="card">${hd("🛣 道路","越详细越好 · 野外最常用")}
        ${layOf("grp:nroad")}${layOf("grp:roads")}${layOf("grp:roadbold")}
        <div class="row" style="margin-top:10px">
-         <button class="btn secondary" data-nrdl="1" style="flex:none">${NROAD.sheets.size?"补全全国路网":"下载全国路网"}</button>
+         <button class="btn secondary" data-nrdl="1" style="flex:none">${NROAD.dl.run?"补齐中…":"补齐全国路网"}</button>
          ${NROAD.major?"":`<button class="btn primary" data-nrretry="1" style="flex:none">重试加载</button>`}
-         <button class="btn secondary" data-nrclr="1" style="flex:none">清空</button>
        </div>
-       <p class="hint" style="margin-top:8px">${nrStatus()}。缩放到 10 级以上按视野自动补 1:10 万图幅，更小的缩放只画全国骨架；补全会存 322 片（约 22 MB）。</p>
+       <p class="hint" style="margin-top:8px">${nrStatus()}。全国 322 片（约 22 MB）随 App 一起装，装好就在后台补齐；更小的缩放只画全国骨架。</p>
      </div>
      <div class="card">${hd("📜 矿证范围",`${LICENSES.length} 个 · ${licHolders} 家公司`)}
        ${layOf("grp:lic")}
@@ -3524,9 +3555,8 @@ async function renderGeoPage(){
     else if(b.dataset.cattab)gotoCat(b.dataset.cattab);
     else if(b.dataset.all)setAllLayers(b.dataset.all==="on");
     else if(b.dataset.dl)openDl();
-    else if(b.dataset.nrdl)nrDownloadAll((i,n)=>b.textContent=`${i}/${n}`).then(()=>{
-      toast(`全国道路已存 ${NROAD.sheets.size} 片 · ${NROAD.segs.toLocaleString()} 段`,4000);renderGeoPage()});
-    else if(b.dataset.nrclr){nrClear();toast("已清空已存路段，骨架仍在",3000);renderGeoPage()}
+    else if(b.dataset.nrdl)nrFillBase((i,n)=>b.textContent=`${i}/${n}`).then(have=>{
+      toast(`全国道路已存 ${have} 片，断网也能画`,4000);renderGeoPage()});
     else if(b.dataset.nrretry){NROAD.nextTry=0;NROAD.err="";toast("正在重新加载全国路网…",2500);nrBoot().then(()=>renderGeoPage())}
     else if(b.dataset.newcat)newCat();
     else if(b.dataset.editmode){CAT_EDIT=!CAT_EDIT;renderGeoPage()}
@@ -4266,7 +4296,7 @@ if(pwaBtn)pwaBtn.onclick=doInstall;
 renderInstall();
 
 /* ============ 版本检查：发布新版本后自动弹「更新」条 ============ */
-const APP_VER="20261205-1002";
+const APP_VER="20261205-1003";
 const APP_BUILD="SURV-8F3K"; /* 本 App 的唯一编号：矿区考察记录本 */
 const UPD_SNOOZE=30*60*1000; // 点「稍后」只压半小时；版本号一变立刻再提醒
 let updVer="",updSnoozedVer="",updSnoozedAt=0;
@@ -4688,6 +4718,7 @@ store.get("layer_sel").then(v=>{
   if(map)map.draw();
 }).catch(()=>{});
 initRegions().catch(()=>{}); // 选区与页面无关：上次停在地质页也要把数据叠回来
+setTimeout(()=>nrAutoFill().catch(()=>{}),3500); // 基础数据随 App 装好，后台补齐
 persistState(); // 尽早申请持久化存储，降低被系统回收的概率
 // 本机存储可用性检测（iOS 无痕/隐私模式会禁 IndexedDB）
 idb().then(()=>{}).catch(()=>toast("⚠️ 本机存储不可用：请关闭无痕/隐私模式，用普通浏览器打开，否则记录无法保存",6000));
