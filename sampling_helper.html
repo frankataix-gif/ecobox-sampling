@@ -482,7 +482,7 @@ progress{width:100%;height:10px;margin-top:8px}
 
     <div class="card">
       <h3>ℹ️ 关于</h3>
-      <p style="font-size:13px;margin:0 0 10px">版本 <b id="set_ver">20261205-1006</b> · 编号 <b id="set_build">SURV-8F3K</b></p>
+      <p style="font-size:13px;margin:0 0 10px">版本 <b id="set_ver">20261205-1010</b> · 编号 <b id="set_build">SURV-8F3K</b></p>
       <button class="btn primary block hidden" id="btn_now" style="margin-bottom:8px">⬆️ 立即更新到 <span id="now_ver"></span></button>
       <button class="btn secondary block" id="btn_update">🔄 检查更新</button>
       <div id="install_card" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border)">
@@ -1363,14 +1363,6 @@ B("sid_rename").onclick =()=>{
   finishSave(v);
 };
 B("sid_input").onkeydown =e=>{if(e.key==="Enter"){$("sid_rename").click()}};
-B("btn_clear").onclick =async()=>{
-  if(!confirm("清空本次输入？已保存的记录不受影响"))return;
-  if(editingSample){exitEdit();await resetForm()} // 退出编辑，避免清空后仍覆盖旧记录
-  photos=[];renderThumbs();$("assays").innerHTML="";updateElGrid();
-  $("f_remark").value="";$("f_loc").value="";$("f_lat").value="";$("f_lon").value="";$("f_alt").value="";$("f_area").value="";
-  $("gps_text").textContent="尚未定位";$("gps_acc").textContent="";$("gps_utm").textContent="";lastPos=null;
-  await clearDraft();refreshChips();toast("已清空本次输入");
-};
 
 /* ============ 列表 ============ */
 let listQ="",listFilter="all",listType="all",listRows=[];
@@ -2425,7 +2417,7 @@ function showMapPop(s,rec){
 /* ============ 全国道路（OSM 全境）：按 1:10 万图幅分片，随视野加载 ============ */
 /* 分三类取用：低缩放只画 _major 骨架（约 320 KB）；z≥10 才按图幅补细节；
    全部 322 片合计约 7 MB，走 Cloudflare brotli 下发。 */
-const NROAD={idx:null,major:null,sheets:new Map(),q:[],inflight:new Set(),fail:new Set(),segs:0,gen:0,
+const NROAD={idx:null,major:null,sheets:new Map(),q:[],inflight:new Set(),fail:new Set(),segs:0,
   have:0,dl:{run:0,done:0,total:0,fail:0},busy:0,nextTry:0,err:""};
 // 基础数据存在 Cache Storage 里（sampling-data），换版本不会被清掉
 const DATA_CACHE="sampling-data";
@@ -2439,11 +2431,14 @@ async function nrCached(){ // 本机已存的图幅编号
 const NR_CLASSES=["motorway","trunk","primary","secondary","tertiary","unclassified",
   "residential","living_street","service","track","path","footway","steps",
   "cycleway","pedestrian","road"];
-const NR_STYLE={motorway:["#b91c1c",4.2],trunk:["#dc2626",3.6],primary:["#ea580c",2.8],
-  secondary:["#f59e0b",2.2],tertiary:["#fbbf24",1.7],unclassified:["#6b7280",1.2],
-  residential:["#9ca3af",1.1],living_street:["#9ca3af",1.1],service:["#cbd5e1",0.9],
-  track:["#92400e",1.0],path:["#60a5fa",0.8],footway:["#93c5fd",0.7],
-  steps:["#93c5fd",0.7],cycleway:["#34d399",0.8],pedestrian:["#a78bfa",0.8],road:["#9ca3af",1.1]};
+// 配色按"底图多数时候是卫星图"来定：高速/主干保留暖色做骨架，
+// 三级及以下的乡道、村道、机耕道一律白色 + 深色描边 —— 卫星图上棕色土路本身就偏红橙，
+// 再用棕线压上去既看不清又和实地土路混淆。
+const NR_STYLE={motorway:["#dc2626",4.2],trunk:["#ef4444",3.6],primary:["#f97316",2.8],
+  secondary:["#fff",2.2],tertiary:["#fff",1.8],unclassified:["#fff",1.3],
+  residential:["#fff",1.2],living_street:["#fff",1.1],service:["#fff",1.0],
+  track:["#fff",1.1],path:["#fff",1.0],footway:["#fff",0.9],
+  steps:["#fff",0.9],cycleway:["#fff",1.0],pedestrian:["#fff",1.0],road:["#fff",1.2]};
 const NR_ORDER=["service","living_street","road","residential","footway","steps","cycleway",
   "pedestrian","path","unclassified","track","tertiary","secondary","primary","trunk","motorway"];
 const NR_MINZ={motorway:0,trunk:0,primary:0,secondary:4,tertiary:6,unclassified:8,residential:8,
@@ -2508,7 +2503,6 @@ function nrPump(){
     const code=NROAD.q.shift();
     if(NROAD.sheets.has(code)||NROAD.fail.has(code))continue;
     NROAD.inflight.add(code);
-    const gen=NROAD.gen; // 「清空」之后回来的旧结果直接丢弃
     (async()=>{
       try{
         // 不另存 IndexedDB：Service Worker 已经把 roads_national/ 缓存好，
@@ -2516,7 +2510,6 @@ function nrPump(){
         const r=await fetch("roads_national/"+code+".json");
         if(!r.ok){NROAD.fail.add(code);return}
         const arr=nrDecode(await r.json());
-        if(gen!==NROAD.gen)return;
         NROAD.sheets.set(code,arr);NROAD.segs+=arr.length;
         if(map)map.draw();
       }catch(e){NROAD.fail.add(code)} // 离线：先不画，联网后重试
@@ -2627,9 +2620,10 @@ function nrDraw(ctx,w,h){
   const Y0=(lat)=>(PY(lat)-CY)*TILE+H2;
   const step=z>=13?1:z>=11?1:z>=9?2:4;
   ctx.lineCap="round";ctx.lineJoin="round";
-  // 加粗模式：白色描边 + 加宽，强光和卫星底色上也分得清
+  // 白色路面在浅色地理图和亮卫星图上会糊掉，所以白色等级常驻一层深色描边；
+  // 暖色等级只在「加粗」时描白边（它们本来就在任何底图上都够显眼）
   const NB=layerOn("grp:roadbold"),NW=cls=>NR_STYLE[cls][1]*(z>14?1.25:1)*(NB?1.7:1);
-  const NB_CASE={motorway:1,trunk:1,primary:1,secondary:1,tertiary:1};
+  const NB_CASE={motorway:1,trunk:1,primary:1};
   for(const cls of NR_ORDER){
     const list=bk[cls];if(!list)continue;const col=NR_STYLE[cls][0];
     ctx.setLineDash(cls==="track"?[6,4]:cls==="path"?[3,4]:[]);
@@ -2639,7 +2633,11 @@ function nrDraw(ctx,w,h){
       for(let i=2;i<n;i+=2*step)ctx.lineTo(p[i]*AX+BX,Y0(p[i+1]));
       if((n-2)%(2*step))ctx.lineTo(p[n-2]*AX+BX,Y0(p[n-1]));
     }
-    if(NB&&NB_CASE[cls]){ctx.strokeStyle="rgba(255,255,255,.85)";ctx.lineWidth=NW(cls)+2.6;ctx.stroke()}
+    if(col==="#fff"){
+      ctx.strokeStyle="rgba(15,23,42,.55)";ctx.lineWidth=NW(cls)+1.6;ctx.stroke();
+    }else if(NB&&NB_CASE[cls]){
+      ctx.strokeStyle="rgba(255,255,255,.85)";ctx.lineWidth=NW(cls)+2.6;ctx.stroke();
+    }
     ctx.strokeStyle=col;ctx.lineWidth=NW(cls);ctx.stroke();
   }
   ctx.setLineDash([]);
@@ -2728,19 +2726,22 @@ function initMap(){if(map){map.draw();return}
         ctx.save();ctx.translate(cx,cy);if(g.rot)ctx.rotate(-g.rot*Math.PI/180);
         ctx.globalAlpha=.85;ctx.drawImage(g._im,-iw/2,-ih/2,iw,ih);ctx.restore();}
     }
-    // 农村道路（43131周边 OSM：土路棕橙虚线/普通灰/干线橙）
-    if(layerOn("grp:roads")){const RC={tertiary:'#f97316',secondary:'#f97316',primary:'#ef4444',trunk:'#ef4444',unclassified:'#a8a29e',residential:'#a8a29e',service:'#a8a29e',track:'#b45309'};
-     const RW={tertiary:3.2,secondary:3.2,primary:3.6,trunk:3.6,unclassified:2,service:2,track:2.2};
+    // 农村道路（43131周边 OSM）：底图多是卫星图，所以一律白色 + 深色描边，
+    // 靠粗细和虚实分等级——白色在深绿丛林/裸土上都显眼，深色描边保证浅色地面也不糊。
+    if(layerOn("grp:roads")){
+     const RW={tertiary:2.8,secondary:2.8,primary:3.6,trunk:3.6,unclassified:1.8,residential:1.8,service:1.8,track:2.2};
      ctx.lineCap='round';ctx.lineJoin='round';
      const RB=layerOn("grp:roadbold");
      for(const R of ROADS){
        ctx.beginPath();R.p.forEach((pt,i)=>{const[qx,qy]=map.toPx(pt[0],pt[1]);i?ctx.lineTo(qx,qy):ctx.moveTo(qx,qy)});
        if(R.t==='track')ctx.setLineDash([7,5]);
        const w0=(RW[R.t]||2)*(RB?1.6:1);
-       if(RB){ctx.strokeStyle='rgba(255,255,255,.8)';ctx.lineWidth=w0+2.2;ctx.stroke()}
-       ctx.strokeStyle=RC[R.t]||'#a8a29e';ctx.lineWidth=w0;ctx.stroke();ctx.setLineDash([]);
+       ctx.strokeStyle='rgba(15,23,42,.55)';ctx.lineWidth=w0+1.8;ctx.stroke();
+       ctx.strokeStyle='#fff';ctx.lineWidth=w0;ctx.stroke();ctx.setLineDash([]);
        if(R.n&&map.z>=12&&labOn()){const mid=R.p[Math.floor(R.p.length/2)];const[mx,my]=map.toPx(mid[0],mid[1]);
-         if(mx>0&&mx<w&&my>0&&my<h){ctx.fillStyle='#0f172a';ctx.font='bold 11px sans-serif';ctx.fillText(R.n,mx,my-4)}}
+         if(mx>0&&mx<w&&my>0&&my<h){ctx.font='bold 11px sans-serif';ctx.lineWidth=3;
+           ctx.strokeStyle='rgba(255,255,255,.92)';ctx.strokeText(R.n,mx+1,my-4);
+           ctx.fillStyle='#0f172a';ctx.fillText(R.n,mx+1,my-4)}}
      }}
     // 已下载的离线地图区域（绿色虚框 + 标签）
     if(map.dlBoxes&&map.dlBoxes.length){
@@ -4300,7 +4301,7 @@ if(pwaBtn)pwaBtn.onclick=doInstall;
 renderInstall();
 
 /* ============ 版本检查：发布新版本后自动弹「更新」条 ============ */
-const APP_VER="20261205-1006";
+const APP_VER="20261205-1010";
 const APP_BUILD="SURV-8F3K"; /* 本 App 的唯一编号：矿区考察记录本 */
 const UPD_SNOOZE=30*60*1000; // 点「稍后」只压半小时；版本号一变立刻再提醒
 let updVer="",updSnoozedVer="",updSnoozedAt=0;

@@ -48,3 +48,4 @@ roads_national/
 .mosaic.py
 .scene.json
 build.txt
+.shots/

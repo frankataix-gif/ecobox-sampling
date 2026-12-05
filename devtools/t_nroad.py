@@ -53,7 +53,9 @@ with sync_playwright() as p:
     # 2. 低缩放不该拉分片（全国视图只靠骨架）
     goto_xy(pg, 6.5, 27.8, -13.2)
     pg.wait_for_timeout(1500)
-    pg.evaluate("() => nrClear()")  # 清掉开机时在 z12 请求的那几片，再看缩小的行为
+    # 清空按钮已移除（路网随 App 落地），这里直接清内存态，模拟"刚装好骨架、还没补分片"
+    pg.evaluate("""() => { NROAD.sheets.clear(); NROAD.q.length = 0; NROAD.inflight.clear();
+        NROAD.segs = (NROAD.major || []).length; }""")
     pg.wait_for_timeout(3000)
     low = pg.evaluate("() => ({sheets: NROAD.sheets.size, queue: NROAD.q.length, segs: NROAD.segs})")
     check("低缩放不下载分片", low["sheets"] == 0 and low["queue"] == 0, low)
@@ -74,21 +76,23 @@ with sync_playwright() as p:
     pg.evaluate("async () => { await setLayer('grp:nroad', true) }")
     pg.wait_for_timeout(1200)
 
-    # 5. 离线时不应该报错，只是画不出来
+    # 5. 离线：全国路网随 App 落盘，离线也应能出片，且不炸
     ctx.set_offline(True)
     goto_xy(pg, 12.5, 28.30, -15.40)
     pg.wait_for_timeout(3000)
     off = pg.evaluate("() => ({fail: NROAD.fail.size, sheets: NROAD.sheets.size})")
     check("离线不抛异常", not errs, errs[:2])
     check("离线只标记失败不做重试风暴", off["fail"] <= 12, off)
+    check("离线靠本机缓存照样出片", off["sheets"] >= 1, off)
     ctx.set_offline(False)
 
-    # 6. 回到线上自动重试被标记失败的片
+    # 6. 回到线上：失败清单清空，重试不风暴
     pg.wait_for_timeout(500)
     pg.evaluate("() => dispatchEvent(new Event('online'))")
     pg.wait_for_timeout(6000)
     back = pg.evaluate("() => ({fail: NROAD.fail.size, sheets: NROAD.sheets.size})")
-    check("联网后自动补下", back["sheets"] > off["sheets"], back)
+    check("联网后失败清单清空", back["fail"] == 0, back)
+    check("联网后分片数不回退", back["sheets"] >= off["sheets"], back)
 
     print("FAIL %d" % bad if bad else "PASS 全国道路层")
     b.close()
