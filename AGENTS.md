@@ -387,8 +387,9 @@
 ## geo_packs 离线地质包（Chitambo 1230SE，2026-11）
 
 - 生成：`build_geo_pack_chitambo.py`（QGIS Python，只读 `C:\QGIS_Local_Work\Chitambo_1230SE\1230SE_data.gpkg`），先写本地 `geo_packs/chitambo.json`，再复制到仓库同名路径。
-- 结构：`{id,name,geo{litho[{s,r,b}],bounds[{t,p,b}],abc[],faults[],veins[],occs[{p,s}]},zones[{no,zone,name,ring,bb}],rights[{no,ring,b}],roads[{t}],geoimg[]}`；坐标一律 `[lat,lon]`，环只存外环且不闭合。
-- 规模：229 岩性环 / 581 界线 / 7 靶区 / 7 矿权 / 635 道路 / 9 矿点，约 373 KB。`rings_of()` 取 2D 外环并简化，否则原始几何 >10 MB。
+- 结构：`{id,name,v,geo{litho[{s,r,b}],bounds[{t,p,b}],abc[],faults[],veins[],occs[{p,s}]},zones[{no,zone,name,ring,bb}],rights[{no,ring,b}],geoimg[]}`；坐标一律 `[lat,lon]`，环只存外环且不闭合。
+- **包里没有 `roads`（v2 起）**：早期包内嵌了 43131 周边 635 段 OSM 道路，与 `roads_national` 同源同覆盖，画两遍只是白白多 96 KB 与一层重影。2026-12-05 起删除，城市/乡道一律由全国路网那层负责；`info.v` 提版本让老设备自动重下。
+- 规模：229 岩性环 / 581 界线 / 7 靶区 / 7 矿权 / 9 矿点，约 305 KB。`rings_of()` 取 2D 外环并简化，否则原始几何 >10 MB。
 - **缺字段会崩**：早期包没有 `geo.abc`，`selectRegion()` 直接赋值会报 `GEO.abc is not iterable`。现在页面用 `{litho:[],bounds:[],abc:[],faults:[],veins:[],occs:[],...p.geo}` 归一化，包里也应显式写空数组。
 - 校验：`validate_pack_against_sheet.py` 把每个顶点投到 `1230SE_Chitambo_georef.tif` 取灰度；界线和岩性环约 91% 落在印刷线条上（中位灰度 38）即对齐正常。`render_pack_preview.py` 输出叠加预览 PNG。
 - 前端：`AREAS` 的 `chitambo_1230se`（bbox `30.4,-13.05,31.25,-12.35`，`map_pack:"chitambo"`）；`LITHO_COLOR` 必须含 `G2/G3/G4`；`geo.bounds` 与 `rights` 仅在选中该图幅时绘制。
@@ -403,6 +404,7 @@
 - 已移除 `nrClear()`：它只清内存不清缓存，数字归零后一拖又回来；要腾空间只能删应用数据。
 - **地图页右侧只有三个按钮**：`＋ / － / ◎定位`。原来的「▤ 图层」和「⋯ 更多」两个抽屉已删除——图层开关、文字标注、四个「跳到…」全部收进地质页，避免两个入口互相不同步（历史上勾了分类却看不到路就是这么来的）。
 - 地质页对应三块：`资料分类`（勾选即上图，含 `grp:lab` 文字标注）、`标注与定位`（文字标注 + 取样点/矿证/验证区/厂区四个跳转）、`离线底图 / 全国道路`（补齐按钮，没有「清空」）。
+- **「农村道路（区域资料包）」整层已删（2026-12-05）**：那 635 段本来就出自同一份 OSM，落地全国路网后它在 Chitambo 包 bbox 内的 2145 段里 100% 被覆盖，只是同色重画一遍。核查脚本思路：按 `index.sheets[code].b` 取 bbox 内的图幅路段，检查包内每段是否落在某段全国路上（最近顶点距离中位数 0 m）。现在道路只有一处数据源，加道路样式只改 `nrDraw()`。
 - **基础数据随 App 装**：`nrAutoFill()` 在启动 3.5 秒后把 322 片全部拉进 `sampling-data`（只写缓存、不解码，`NR_FILL_PAR=6` 并发）；`navigator.connection.saveData` 为真时跳过，交给用户点「补齐全国路网」。
 - 「已存 N 片」一律读 `nrCached()`（扫 `sampling-data` 的 key），**不要用内存里的 `NROAD.sheets.size`** —— 那个只算当前视野解码过的片，刷新就归零，会骗人。同理没有「清空」按钮：之前那个只清内存不清缓存。
 - 跳转逻辑集中在 `JUMP`（`initMap` 里赋值），地质页按钮走 `goMapJump(k)`：先切页、再延时 80 ms 调用，因为地图对象是切页时才建的。
@@ -419,7 +421,7 @@
 
 ## 多区域选区与图层开关（2026-12-04）
 
-- **`REG.sel` 是数组**，存所有已选区域 id；`applyRegions()` 把每个包合并进全局图层（`GEO.*` / `ZONES` / `ROADS` / `PARCELS` / `DESIGN` / `CONTOURS` / `GEOIMG`）。旧版本存的是单个字符串，读取处一律 `Array.isArray(saved) ? saved : (saved ? [saved] : [])` 迁移，别直接赋值。
+- **`REG.sel` 是数组**，存所有已选区域 id；`applyRegions()` 把每个包合并进全局图层（`GEO.*` / `ZONES` / `PARCELS` / `DESIGN` / `CONTOURS` / `GEOIMG`）。旧版本存的是单个字符串，读取处一律 `Array.isArray(saved) ? saved : (saved ? [saved] : [])` 迁移，别直接赋值。区域包里没有道路（见上节），所以这里不合并 `ROADS`。
 - **没勾的区域绝不上图**：`renderRegChips()` 只渲染 `REG.list.filter(p => REG.sel.includes(p.id))`。**不要写"一个都没选就全列出来"的兜底**——2026-12-04 之前就是这个兜底，导致地质页取消勾选的 Chitambo 1230SE 又出现在地图上。唯一入口是虚线 `＋ 区域` 按钮跳 `pg-geo`。
 - **`kv.region` 存 `[]` 与"从未选过"含义不同**：`initRegions()` 只在 `saved === null` 时按视野 `autoRegion()` 自动勾一个；用户主动清空后存的是 `[]`，刷新必须保持空，不能又替他勾回来。
 - **`initRegions()` 不能只在 `initMap()` 里跑**：上次停在地质页刷新时地图还没建好，选区就恢复不了。现在启动即跑，`map` 为空时返回 `false` 让 `initMap` 再补一次。

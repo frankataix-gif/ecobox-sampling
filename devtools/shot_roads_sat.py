@@ -1,5 +1,5 @@
-﻿"""鍦ㄥ崼鏄熷簳鍥句笂鎴啘鏉戦亾璺細鍒囨崲鍓嶅悗瀵圭収鐢ㄣ€?
-鐢ㄦ硶: py -3.12 devtools/shot_roads_sat.py [杈撳嚭鍚峕
+"""在卫星底图上截全国道路：样式探针 + 出图，改配色时用来对照。
+用法: py -3.12 devtools/shot_roads_sat.py [输出名]   （BASE=light 切浅色底图，ZOOM=13 换层级）
 """
 import os
 import sys
@@ -13,9 +13,8 @@ UA = ("Mozilla/5.0 (Linux; Android 12; SM-G991B) AppleWebKit/537.36 "
       "(KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36")
 out = sys.argv[1] if len(sys.argv) > 1 else "roads_sat"
 base = os.environ.get("BASE", "sat")
-layers = {"grp:roads": int(os.environ.get("REG", "0")),
-          "grp:nroad": 1, "grp:roadbold": 1}
 zoom = int(os.environ.get("ZOOM", "15"))
+center = (-12.695, 30.576)  # Chitambo 乡道最密的一段，全国路网在这里有几十段 track
 os.makedirs(".shots", exist_ok=True)
 
 with sync_playwright() as p:
@@ -29,33 +28,25 @@ with sync_playwright() as p:
     pg.evaluate("""async (cfg) => {
       await store.set('basemap', cfg.base);
       await store.set('region', ['chitambo']);
-      await store.set('layers', Object.assign({}, (await store.get('layers')) || {}, cfg.layers));
-    }""", {"base": base, "layers": layers})
+      await store.set('layers', Object.assign({}, (await store.get('layers')) || {},
+                                             {'grp:nroad': 1, 'grp:roadbold': 1}));
+    }""", {"base": base})
     pg.reload(wait_until="load")
     pg.wait_for_timeout(4000)
     pg.evaluate(_boot.SUPPRESS)
     pg.click('nav button[data-pg="pg-map"]')
     pg.wait_for_timeout(1500)
-    info = pg.evaluate("""() => {
-      return {roads: ROADS.length, cx: map.cx, cy: map.cy, z: map.z,
-              idx: !!NROAD.idx, sheets: NROAD.sheets ? NROAD.sheets.size : 0,
-              sel: REG.sel, list: REG.list.length, base: BASEID};
-    }""")
-    print("state:", info)
-    if info["roads"]:
-        mid = pg.evaluate("""() => {
-          const r = ROADS[Math.floor(ROADS.length/2)];
-          const m = r.p[Math.floor(r.p.length/2)];
-          return [m[0], m[1]];
-        }""")
-        pg.evaluate("""(cfg) => { map.centerOn(cfg.ll[0], cfg.ll[1]); map.z = cfg.z; map.draw(); }""",
-                    {"ll": mid, "z": zoom})
-    pg.on("response", lambda r: print("R", r.status, r.url[-70:]) if "World_Imagery" in r.url else None)
+    print("state:", pg.evaluate("""() => ({
+      cx: map.cx, cy: map.cy, z: map.z, idx: !!NROAD.idx,
+      sheets: NROAD.sheets ? NROAD.sheets.size : 0, sel: REG.sel, base: BASEID})"""))
+    pg.evaluate("""(cfg) => { map.centerOn(cfg.ll[0], cfg.ll[1]); map.z = cfg.z; map.draw(); }""",
+                {"ll": center, "z": zoom})
     pg.wait_for_timeout(6000)
     for _ in range(15):
         n = pg.evaluate("""() => performance.getEntriesByType('resource')
             .filter(e => e.name.indexOf('World_Imagery') >= 0).length""")
-        if n: break
+        if n:
+            break
         pg.wait_for_timeout(2000)
     pg.wait_for_timeout(4000)
     print("tiles:", n)
@@ -72,6 +63,5 @@ with sync_playwright() as p:
     }""")
     print("probe:", prob)
     pg.screenshot(path=".shots/%s.png" % out)
-    print("shot:", ".shots/%s.png" % out, pg.evaluate("() => [map.z, ROADS.length]"))
+    print("shot:", ".shots/%s.png" % out, pg.evaluate("() => [map.z, NROAD.sheets.size]"))
     b.close()
-
