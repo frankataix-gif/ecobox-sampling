@@ -435,7 +435,8 @@
 - **一键回归**：`py -3.12 devtools/run_tests.py` 串跑 `t_sync_api` / `t_isolation` / `t_ops_live` /
   `t_move_notice` / `t_map_points` / `t_layers` / `t_site_plan` / `t_client_sync` / `t_migrate`，只报结论；
   需要 `$env:CLOUDFLARE_API_TOKEN`（`t_isolation` 用）。`t_site_plan` 抓地图画布的棕色/蓝色/橙色像素数，
-  确认等高线与厂区面真的画出来了（关图层后归零）。
+  确认等高线与厂区面真的画出来了（关图层后归零）。`t_base_data` 专测基础数据落地：
+  `sampling-data` 自动攒片、不进版本缓存、删掉 `sampling-vNN` 后仍在。
 - 测线上页面时用手机 UA 抓 `geo_packs/*.json`：裸 `urllib` 的 UA 会被 Cloudflare 挡成 403。
 - 内联样式写成的浮层在 Chrome 里会被规范化成 `z-index: 9999`（冒号后有空格），Playwright 的
   `[style*='z-index:9999']` 匹配不到，写选择器时要带空格。
