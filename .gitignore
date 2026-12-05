@@ -31,3 +31,20 @@ node_modules/
 # local secret store (normally under %USERPROFILE%/.ecobox, guard only)
 *.bin.enc
 .cloudflare_token*
+
+# 本地预览与改版前的页面快照，不入库
+.preview/
+sampling_helper.html.bak_*
+
+# 影像瓦片包与构建缓存（体积大、可由 devtools/build_s2_tiles.py 重建）
+s2tiles/
+.cache/
+
+# 鍏ㄥ浗璺綉鍥惧箙锛坉evtools/build_roads.py 閲嶅缓锛岀嚎涓婅蛋 R2 sampling/roads_national/锛塡r
+roads_national/
+
+# 鏈湴鎴浘 / 鏁版嵁鍕樻帰鑴氭湰涓庝腑闂存枃浠禱r
+.shot.py
+.mosaic.py
+.scene.json
+build.txt

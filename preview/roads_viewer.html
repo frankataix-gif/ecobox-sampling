@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>赞比亚路网 · 核验</title>
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;overflow:hidden;
+    font-family:-apple-system,"Segoe UI","Noto Sans CJK SC",sans-serif;color:#0f172a}
+  #map{position:fixed;inset:0;cursor:grab;background:#eef2f6}
+  #map.drag{cursor:grabbing}
+  .panel{position:fixed;background:rgba(255,255,255,.96);border:1px solid #dbe3ec;
+    border-radius:12px;box-shadow:0 6px 24px rgba(15,23,42,.10)}
+  #hud{left:14px;top:14px;padding:14px 16px;width:272px;max-height:calc(100% - 28px);
+    overflow-y:auto}
+  #hud h1{margin:0 0 2px;font-size:15px}
+  #hud .sub{color:#64748b;font-size:11px;margin-bottom:10px}
+  .row{display:flex;justify-content:space-between;font-size:12px;padding:2px 0;color:#475569}
+  .row b{color:#0f172a;font-variant-numeric:tabular-nums}
+  .sec{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;
+    margin:12px 0 6px;font-weight:700}
+  label.chk{display:flex;align-items:center;gap:7px;font-size:12px;padding:3px 0;cursor:pointer}
+  label.chk input{margin:0;accent-color:#0f766e}
+  .sw{width:16px;height:3px;border-radius:2px;flex:0 0 16px}
+  #right{right:14px;top:14px;padding:6px;display:flex;flex-direction:column;gap:4px}
+  #right button{border:0;background:#f1f5f9;border-radius:8px;width:38px;height:34px;
+    font-size:15px;cursor:pointer;color:#0f172a}
+  #right button:hover{background:#e2e8f0}
+  #right button.on{background:#0f766e;color:#fff}
+  #attrib{position:fixed;right:0;bottom:0;background:rgba(255,255,255,.88);
+    font-size:10px;padding:3px 8px;color:#475569;border-radius:8px 0 0 0}
+  #attrib a{color:#0f766e}
+  #log{font-size:10px;color:#94a3b8;margin-top:8px;line-height:1.5}
+  .btn{width:100%;border:1px solid #cbd5e1;background:#f8fafc;border-radius:8px;
+    padding:6px;font-size:11px;cursor:pointer;color:#0f172a;margin-top:4px}
+  .btn:hover{background:#eef2f7}
+  .btn:disabled{opacity:.6;cursor:default}
+</style></head><body>
+<canvas id="map"></canvas>
+
+<div id="hud" class="panel">
+  <h1>赞比亚路网核验</h1>
+  <div class="sub">OSM 全境 · 1:10 万图幅分片</div>
+  <div class="row"><span>缩放</span><b id="vz">–</b></div>
+  <div class="row"><span>已加载图幅</span><b id="vs">0</b></div>
+  <div class="row"><span>绘制路段</span><b id="vn">0</b></div>
+  <div class="row"><span>累计下载</span><b id="vb">0 KB</b></div>
+  <div class="row"><span>帧耗时</span><b id="vf">–</b></div>
+
+  <div class="sec">图层</div>
+  <label class="chk"><input type="checkbox" data-c="trunk" checked><i class="sw" style="background:#dc2626"></i>国道 trunk</label>
+  <label class="chk"><input type="checkbox" data-c="primary" checked><i class="sw" style="background:#ea580c"></i>一级 primary</label>
+  <label class="chk"><input type="checkbox" data-c="secondary" checked><i class="sw" style="background:#f59e0b"></i>二级 secondary</label>
+  <label class="chk"><input type="checkbox" data-c="tertiary" checked><i class="sw" style="background:#fbbf24"></i>三级 tertiary</label>
+  <label class="chk"><input type="checkbox" data-c="unclassified" checked><i class="sw" style="background:#6b7280"></i>乡道 unclassified</label>
+  <label class="chk"><input type="checkbox" data-c="residential" checked><i class="sw" style="background:#9ca3af"></i>居住区 residential</label>
+  <label class="chk"><input type="checkbox" data-c="service" checked><i class="sw" style="background:#cbd5e1"></i>服务道 service</label>
+  <label class="chk"><input type="checkbox" data-c="track" checked><i class="sw" style="background:#92400e"></i>土路 track</label>
+  <label class="chk"><input type="checkbox" data-c="path" checked><i class="sw" style="background:#60a5fa"></i>小径 path</label>
+  <label class="chk"><input type="checkbox" data-c="footway" checked><i class="sw" style="background:#93c5fd"></i>人行 footway</label>
+
+  <div class="sec">显示</div>
+  <label class="chk"><input type="checkbox" id="cGrid">图幅边界 + 编号</label>
+  <label class="chk"><input type="checkbox" id="cNames" checked>路名（z≥13）</label>
+  <button class="btn" id="dlAll">下载全部 322 片（测总耗时）</button>
+  <button class="btn" id="clear">清空缓存</button>
+  <div id="log"></div>
+</div>
+
+<div id="right" class="panel">
+  <button id="zin" title="放大">+</button>
+  <button id="zout" title="缩小">−</button>
+  <button id="zfull" title="全国">⛶</button>
+  <button id="zbg" title="OSM 底图">🗺</button>
+</div>
+
+<div id="attrib">© <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a> contributors · ODbL</div>
+
+<script>
+const CLASSES=["motorway","trunk","primary","secondary","tertiary","unclassified",
+  "residential","living_street","service","track","path","footway","steps",
+  "cycleway","pedestrian","road"];
+const STYLE={motorway:["#b91c1c",4.2],trunk:["#dc2626",3.6],primary:["#ea580c",2.8],
+  secondary:["#f59e0b",2.2],tertiary:["#fbbf24",1.7],unclassified:["#6b7280",1.2],
+  residential:["#9ca3af",1.1],living_street:["#9ca3af",1.1],service:["#cbd5e1",0.9],
+  track:["#92400e",1.0],path:["#60a5fa",0.8],footway:["#93c5fd",0.7],
+  steps:["#93c5fd",0.7],cycleway:["#34d399",0.8],pedestrian:["#a78bfa",0.8],
+  road:["#9ca3af",1.1]};
+const MINZ={motorway:0,trunk:0,primary:0,secondary:4,tertiary:6,
+  unclassified:8,residential:8,service:9,track:9,path:10,footway:11,
+  steps:11,cycleway:11,pedestrian:11,road:9,living_street:9};
+// below this zoom only _major.json is painted: 8.5k segments reads fine at
+// country scale, and pulling 300+ sheets just to discard most of them costs 7 MB
+const LOAD_Z=10, MAX_PARALLEL=6;
+
+const cv=document.getElementById("map"),ctx=cv.getContext("2d");
+const KEYSET=new Set([...document.querySelectorAll("input[data-c]")].map(i=>i.dataset.c));
+const isOn={};document.querySelectorAll("input[data-c]").forEach(i=>{
+  isOn[i.dataset.c]=i.checked;
+  i.onchange=()=>{isOn[i.dataset.c]=i.checked;draw()}});
+
+let DPR=Math.min(devicePixelRatio||1,2);
+function resize(){cv.width=innerWidth*DPR;cv.height=innerHeight*DPR;
+  cv.style.width=innerWidth+"px";cv.style.height=innerHeight+"px";
+  ctx.setTransform(DPR,0,0,DPR,0,0);draw()}
+addEventListener("resize",resize);
+
+const lon2x=lon=>(lon+180)/360;
+function lat2y(lat){const s=Math.sin(lat*Math.PI/180);
+  return 0.5-Math.log((1+s)/(1-s))/(4*Math.PI)}
+const x2lon=x=>x*360-180;
+function y2lat(y){const n=Math.PI-2*Math.PI*y;
+  return 180/Math.PI*Math.atan(0.5*(Math.exp(n)-Math.exp(-n)))}
+const TILE=256,worldSize=z=>TILE*Math.pow(2,z);
+const map={lon:27.8,lat:-13.2,z:6.2};
+
+function viewBBox(){
+  const s=worldSize(map.z),hw=innerWidth/2/s,hh=innerHeight/2/s;
+  const cx=lon2x(map.lon),cy=lat2y(map.lat);
+  return [x2lon(cx-hw),y2lat(Math.max(0,cy-hh)),x2lon(cx+hw),y2lat(cy+hh)];
+}
+
+let IDX=null,MAJOR=[];
+const sheets=new Map();
+const inflight=new Set();
+let sessionBytes=0;
+
+function decodeDoc(doc){
+  const names=doc.n||[],out=[];
+  for(const b of doc.p){
+    const n=b.length,pts=new Float64Array(n-2);
+    let plat=0,plon=0,k=0;
+    for(let i=2;i<n;i+=2){
+      if(i===2){plat=b[2];plon=b[3]}else{plat+=b[i];plon+=b[i+1]}
+      pts[k++]=plon/1e5;pts[k++]=plat/1e5;
+    }
+    let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
+    for(let i=0;i<pts.length;i+=2){
+      const x=pts[i],y=pts[i+1];
+      if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;
+    }
+    out.push({c:CLASSES[b[0]],p:pts,bb:[x0,y0,x1,y1],nm:b[1]>=0?names[b[1]]:""});
+  }
+  return out;
+}
+
+const queue=[];
+function ensureSheet(code){
+  if(sheets.has(code)||inflight.has(code)||queue.includes(code))return;
+  queue.push(code);pump();
+}
+function pump(){
+  while(inflight.size<MAX_PARALLEL&&queue.length){
+    const code=queue.shift();
+    if(sheets.has(code))continue;
+    inflight.add(code);
+    fetch("../roads_national/"+code+".json").then(r=>{
+      if(!r.ok)throw new Error("HTTP "+r.status);return r.text();
+    }).then(txt=>{
+      sheets.set(code,decodeDoc(JSON.parse(txt)));
+      sessionBytes+=txt.length;
+      log(`+ ${code}  ${sheets.get(code).length} 段  ${(txt.length/1024).toFixed(0)} KB`);
+    }).catch(e=>log(`! ${code} ${e.message}`))
+      .finally(()=>{inflight.delete(code);pump();draw()});
+  }
+}
+
+function wantedSheets(){
+  const [w,n,e,s]=viewBBox(),pad=(e-w)*0.05,out=[];
+  for(const code in IDX.sheets){
+    const b=IDX.sheets[code].b;
+    if(b[2]<w-pad||b[0]>e+pad||b[3]>n+pad||b[1]<s-pad)continue;
+    out.push(code);
+  }
+  return out;
+}
+
+const bgTiles=new Map();let bgOn=false;
+function drawBasemap(){
+  const z=Math.round(map.z),s=worldSize(z),n=Math.pow(2,z);
+  const left=lon2x(map.lon)*s-innerWidth/2,top=lat2y(map.lat)*s-innerHeight/2;
+  for(let tx=Math.floor(left/TILE);tx<=Math.floor((left+innerWidth)/TILE);tx++)
+  for(let ty=Math.floor(top/TILE);ty<=Math.floor((top+innerHeight)/TILE);ty++){
+    if(ty<0||ty>=n)continue;
+    const wx=((tx%n)+n)%n,key=`${z}/${wx}/${ty}`;
+    let img=bgTiles.get(key);
+    if(img===null)continue;
+    if(!img){
+      img=new Image();img.crossOrigin="anonymous";
+      img.onload=()=>draw();img.onerror=()=>bgTiles.set(key,null);
+      img.src=`https://tile.openstreetmap.org/${z}/${wx}/${ty}.png`;
+      bgTiles.set(key,img);
+    }else if(img.complete&&img.naturalWidth){
+      ctx.drawImage(img,tx*TILE-left,ty*TILE-top,TILE,TILE);
+    }
+  }
+}
+
+function draw(){
+  const t0=performance.now();
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  ctx.fillStyle="#eef2f6";ctx.fillRect(0,0,innerWidth,innerHeight);
+  if(bgOn)drawBasemap();
+
+  const z=map.z,useSheets=z>=LOAD_Z,vis=useSheets?wantedSheets():[];
+  for(const c of vis)ensureSheet(c);
+
+  const [w,n,e,s]=viewBBox(),pad=(e-w)*0.04;
+  const buckets={};let count=0;
+  const take=seg=>{
+    if(!isOn[seg.c]||z<(MINZ[seg.c]||0))return;
+    const b=seg.bb;
+    if(b[2]<w-pad||b[0]>e+pad||b[3]>n+pad||b[1]<s-pad)return;
+    (buckets[seg.c]||(buckets[seg.c]=[])).push(seg);count++;
+  };
+  for(const seg of MAJOR)take(seg);
+  if(useSheets)for(const code of vis){
+    const sh=sheets.get(code);if(sh)for(const seg of sh)take(seg);
+  }
+
+  const zs=worldSize(z),cx=lon2x(map.lon),cy=lat2y(map.lat);
+  const X=lon=>(lon2x(lon)-cx)*zs+innerWidth/2;
+  const Y=lat=>(lat2y(lat)-cy)*zs+innerHeight/2;
+
+  const order=["service","living_street","road","residential","footway","steps",
+    "cycleway","pedestrian","path","unclassified","track","tertiary","secondary",
+    "primary","trunk","motorway"];
+  ctx.lineCap="round";ctx.lineJoin="round";
+  for(const cls of order){
+    const list=buckets[cls];if(!list)continue;
+    const [col,lw]=STYLE[cls];
+    ctx.setLineDash(cls==="track"?[6,4]:cls==="path"?[3,4]:[]);
+    ctx.strokeStyle=col;ctx.lineWidth=Math.max(.8,lw*(z>14?1.25:1));
+    ctx.beginPath();
+    for(const seg of list){
+      const p=seg.p;
+      ctx.moveTo(X(p[0]),Y(p[1]));
+      for(let i=2;i<p.length;i+=2)ctx.lineTo(X(p[i]),Y(p[i+1]));
+    }
+    ctx.stroke();
+  }
+  ctx.setLineDash([]);
+
+  if(document.getElementById("cNames").checked&&z>=13){
+    ctx.font="600 11px -apple-system,Segoe UI,sans-serif";
+    ctx.lineWidth=3;ctx.strokeStyle="rgba(255,255,255,.92)";ctx.fillStyle="#1e293b";
+    const seen=new Set();
+    for(const cls of ["trunk","primary","secondary","tertiary"]){
+      for(const seg of buckets[cls]||[]){
+        if(!seg.nm||seen.has(seg.nm))continue;seen.add(seg.nm);
+        const mi=((seg.p.length/4)|0)*2,x=X(seg.p[mi]),y=Y(seg.p[mi+1]);
+        if(x<-40||x>innerWidth+40||y<-20||y>innerHeight+20)continue;
+        ctx.strokeText(seg.nm,x+1,y-5);ctx.fillText(seg.nm,x+1,y-5);
+      }
+    }
+  }
+
+  if(document.getElementById("cGrid").checked&&IDX){
+    ctx.strokeStyle="rgba(15,118,110,.45)";ctx.lineWidth=1;ctx.setLineDash([4,4]);
+    ctx.font="600 9px -apple-system,Segoe UI,sans-serif";ctx.fillStyle="#0f766e";
+    for(const code in IDX.sheets){
+      const b=IDX.sheets[code].b;
+      const x0=X(b[0]),y0=Y(b[3]),x1=X(b[2]),y1=Y(b[1]);
+      if(x1<0||x0>innerWidth||y1<0||y0>innerHeight)continue;
+      ctx.strokeRect(x0,y0,x1-x0,y1-y0);
+      if(x1-x0>44)ctx.fillText(code,x0+3,y0+11);
+    }
+    ctx.setLineDash([]);
+  }
+
+  document.getElementById("vz").textContent=z.toFixed(1)+(useSheets?"":" · 仅骨架");
+  document.getElementById("vs").textContent=sheets.size+" / "+(IDX?Object.keys(IDX.sheets).length:"–");
+  document.getElementById("vn").textContent=count.toLocaleString();
+  document.getElementById("vb").textContent=(sessionBytes/1024).toFixed(0)+" KB";
+  document.getElementById("vf").textContent=(performance.now()-t0).toFixed(1)+" ms";
+}
+
+let logs=[];
+function log(s){logs.unshift(s);logs=logs.slice(0,3);
+  document.getElementById("log").innerHTML=logs.join("<br>")}
+
+let dragging=false,last=null;
+cv.addEventListener("pointerdown",e=>{dragging=true;last=[e.clientX,e.clientY];
+  cv.classList.add("drag");cv.setPointerCapture(e.pointerId)});
+cv.addEventListener("pointermove",e=>{
+  if(!dragging)return;
+  const dx=e.clientX-last[0],dy=e.clientY-last[1];last=[e.clientX,e.clientY];
+  const s=worldSize(map.z);
+  map.lon=x2lon(lon2x(map.lon)-dx/s);map.lat=y2lat(lat2y(map.lat)-dy/s);draw();
+});
+cv.addEventListener("pointerup",()=>{dragging=false;cv.classList.remove("drag")});
+cv.addEventListener("wheel",e=>{e.preventDefault();
+  zoomAt(e.clientX,e.clientY,Math.exp(-e.deltaY*0.0016))},{passive:false});
+cv.addEventListener("dblclick",e=>zoomAt(e.clientX,e.clientY,2));
+function zoomAt(sx,sy,f){
+  const s0=worldSize(map.z);
+  const lonB=x2lon(lon2x(map.lon)+(sx-innerWidth/2)/s0);
+  const latB=y2lat(lat2y(map.lat)+(sy-innerHeight/2)/s0);
+  map.z=Math.min(19,Math.max(3,map.z+Math.log2(f)));
+  const s1=worldSize(map.z);
+  map.lon=x2lon(lon2x(lonB)-(sx-innerWidth/2)/s1);
+  map.lat=y2lat(lat2y(latB)-(sy-innerHeight/2)/s1);
+  draw();
+}
+document.getElementById("zin").onclick=()=>zoomAt(innerWidth/2,innerHeight/2,1.7);
+document.getElementById("zout").onclick=()=>zoomAt(innerWidth/2,innerHeight/2,1/1.7);
+document.getElementById("zfull").onclick=()=>{map.lon=27.8;map.lat=-13.2;map.z=6.2;draw()};
+const bgBtn=document.getElementById("zbg");
+bgBtn.onclick=()=>{bgOn=!bgOn;bgBtn.classList.toggle("on",bgOn);draw()};
+
+document.getElementById("clear").onclick=()=>{
+  sheets.clear();queue.length=0;sessionBytes=0;logs=[];draw()};
+document.getElementById("dlAll").onclick=async()=>{
+  const btn=document.getElementById("dlAll");
+  btn.disabled=true;const t0=performance.now();
+  const codes=Object.keys(IDX.sheets).filter(c=>!sheets.has(c));
+  log(`开始全量下载 ${codes.length} 片…`);
+  let done=0;
+  await Promise.all(codes.map(async c=>{
+    try{
+      const r=await fetch("../roads_national/"+c+".json");
+      const txt=await r.text();
+      sheets.set(c,decodeDoc(JSON.parse(txt)));
+      sessionBytes+=txt.length;
+    }catch(e){}
+    done++;
+    if(done%40===0)btn.textContent=`下载中 ${done}/${codes.length}`;
+  }));
+  const dt=(performance.now()-t0)/1000;
+  log(`全量完成 ${Object.keys(IDX.sheets).length} 片 · ${(sessionBytes/1e6).toFixed(2)} MB · ${dt.toFixed(1)}s`);
+  btn.textContent=`完成 ${(sessionBytes/1e6).toFixed(2)} MB / ${dt.toFixed(1)}s`;
+  draw();
+};
+
+(async()=>{
+  IDX=await (await fetch("../roads_national/_index.json")).json();
+  const mb=await (await fetch("../roads_national/_major.json")).text();
+  MAJOR=decodeDoc(JSON.parse(mb));sessionBytes+=mb.length;
+  log(`索引 ${Object.keys(IDX.sheets).length} 图幅`);
+  log(`_major ${MAJOR.length} 段 ${(mb.length/1024).toFixed(0)} KB`);
+  const h=location.hash.slice(1).split(",").map(Number);
+  if(h.length===3&&!h.some(isNaN)){map.lat=h[0];map.lon=h[1];map.z=h[2]}
+  resize();
+})();
+</script></body></html>

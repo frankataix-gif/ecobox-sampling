@@ -392,6 +392,28 @@
 - 校验：`validate_pack_against_sheet.py` 把每个顶点投到 `1230SE_Chitambo_georef.tif` 取灰度；界线和岩性环约 91% 落在印刷线条上（中位灰度 38）即对齐正常。`render_pack_preview.py` 输出叠加预览 PNG。
 - 前端：`AREAS` 的 `chitambo_1230se`（bbox `30.4,-13.05,31.25,-12.35`，`map_pack:"chitambo"`）；`LITHO_COLOR` 必须含 `G2/G3/G4`；`geo.bounds` 与 `rights` 仅在选中该图幅时绘制。
 
+## roads_national 全国路网（OSM 全境，2026-12-04）
+
+- 生成：`devtools/build_roads.py` 扫 Geofabrik `zambia-latest.osm.pbf`（252 MB，下载到 `%LOCALAPPDATA%\Temp`），RDP 抽稀（干线 6 m / 支线 12 m）后按 1:10 万图幅（0.5°×0.5°，代码形如 `1330NW`）切片。
+- 产物：402,752 段 → 322 个 `<图幅>.json` + `_major.json` + `_index.json`。raw 22.4 MB，brotli 6.97 MB；`_major`（trunk/primary/secondary/tertiary）8,547 段 932 KB。纯 JSON，**不预压**——Cloudflare 对 Worker 返回的 JSON 自动上 brotli（线上实测 `content-encoding: br`）。
+- 编码：`{n:[路名...], p:[[class, nameIdx, lat0*1e5, lon0*1e5, dLat, dLon, ...], ...]}`，坐标存 1e-5 度整数增量；`index.sheets[code].b = [lonW, latN, lonE, latS]`。
+- 前端 `NROAD`（`sampling_helper.html` 里 `nrBoot`/`nrWant`/`nrDraw`）：z<10 只画 `_major` 骨架；z≥10 按视野拉图幅，并发 4。`_index`/`_major` 存 IndexedDB（`nroad_idx`/`nroad_major`），图幅本身**不存**——SW 已经缓存了 `roads_national/`，再存一份等于 7 MB 变 14 MB。
+- 性能：坐标用 `Float32Array`（ULP≈0.2 m，远小于 12 m 抽稀容差，内存减半）；投影内联（经度在墨卡托里线性），别在循环里调 `map.toPx`——全国视图 25 ms → 2.8 ms。低缩放按步长抽点（z<9 每 4 点取 1）。
+- `nrClear()` 会 `NROAD.gen++`，用来丢弃已经在飞的旧请求结果，否则清空后又会被塞回来。
+- **地图页右侧只有三个按钮**：`＋ / － / ◎定位`。原来的「▤ 图层」和「⋯ 更多」两个抽屉已删除——图层开关、文字标注、四个「跳到…」全部收进地质页，避免两个入口互相不同步（历史上勾了分类却看不到路就是这么来的）。
+- 地质页对应三块：`资料分类`（勾选即上图，含 `grp:lab` 文字标注）、`标注与定位`（文字标注 + 取样点/矿证/验证区/厂区四个跳转）、`离线底图 / 全国道路`（下载与清空）。
+- 跳转逻辑集中在 `JUMP`（`initMap` 里赋值），地质页按钮走 `goMapJump(k)`：先切页、再延时 80 ms 调用，因为地图对象是切页时才建的。
+- 地图顶部 `#regbar` 的区域芯片是**选择状态的快捷开关**，不是新入口，保留在图上；「＋ 区域」跳地质页。
+- **`_index`/`_major` 只能自愈，不能靠一次性标志**：`nrBoot()` 用 `NROAD.busy` 防并发、`NROAD.nextTry` 做 4 s 冷却重试，`nrDraw` 每次都会再调一次；早先用 `NROAD._booted` 一次性闩锁，结果 932 KB 的 `_major` 在弱网下超时一次，整层就永久空白且无提示。
+- **缓存里的坏数据必须能丢**：`store.get` 拿到的东西先过 `nrOkIdx`/`nrOkMajor` 校验，不合格直接 `store.del` 再重下。SW 侧 `isGeo` 也校验 `Content-Type`，非 JSON 的响应绝不入缓存（`_index`/`_major` 走网络优先），否则一次坏响应会被缓存永久复用。
+- 失败时界面必须说明白：地图左下角画「🛣 …，正在重试…」的提示条，地质页给出状态文案和「重试加载」按钮。别让用户对着一张空白地图猜。
+- 离线：断网请求标记进 `NROAD.fail`（不重试、不报错），`online` 事件清空后自动重来。
+- **新增静态目录必须同时加进 `ops/push_sampling.py` 的 `DIRS`**，`roads_national` 已加。首次全量上传是 322 次 R2 PUT，慢但幂等。
+- 预览页：`preview/roads_viewer.html` + `preview/serve.cmd`（`py -3 -m http.server 8099`），数据路径是 `../roads_national/`。
+- 回归：`devtools/t_nroad.py`（本地跑 `py -3.12 devtools/t_nroad.py http://127.0.0.1:8099/`）。
+- 数据缺口：西部/SW 大片 OSM 空白，20 个图幅近乎无数据，要按需补（ODbL 署名已画在地图右下角）。
+
+
 ## 多区域选区与图层开关（2026-12-04）
 
 - **`REG.sel` 是数组**，存所有已选区域 id；`applyRegions()` 把每个包合并进全局图层（`GEO.*` / `ZONES` / `ROADS` / `PARCELS` / `DESIGN` / `CONTOURS` / `GEOIMG`）。旧版本存的是单个字符串，读取处一律 `Array.isArray(saved) ? saved : (saved ? [saved] : [])` 迁移，别直接赋值。
@@ -430,10 +452,34 @@
 - 看门狗：`devtools/t_version_sync.py` 比对本地/线上 `version.txt`、`APP_VER`、SW 缓存名；
   `devtools/t_update_bar.py` 验证打开 5 秒不弹新版条 + 版本漂移时部署被拦。
 
+## 底图：地理图 + 卫星图 + 最新影像（2026-12-05）
+
+- 三套底图都在 `BASEMAPS` 表里（`map` = OSM、`sat` = Esri World Imagery、`fresh` = 自建 Sentinel-2），字段 `url(z,x,y)` / `key(z,x,y)` / `maxZ` / `zMin` / `kb`（单张估算，用于算体积）/ `attrib`。切换靠 `BASEID` + `kv.basemap`，地质页「离线底图」三行（`fresh` 只在瓦片包 manifest 拉到后才出现）、各带「切换 / 下载」。
+- **卫星图瓦片 key 带 `s/` 前缀，地理图不带**。老用户已下的地理图 `z/x/y` 原样可用，两套互不覆盖；`T.stat(id)` 按前缀分开数，`T.count()`/`T.byZoom()` 只反映当前底图。新加底图记得给新前缀，别复用空串。
+- **Esri 是 `tile/{z}/{y}/{x}`，顺序和 OSM 相反**（OSM 是 `{z}/{x}/{y}.png`）。写反了不报错，只是地图错位到别处。
+- **卫星图 native 只到 z17**：赞比亚 z18/19 返回 2.5 KB 的空白片。`drawTile` 里超过 `maxZ` 就改用 z17 瓦片裁小块放大（`sr` 源矩形），`bboxJobs` 按 `maxZ` 截顶，不然会把一堆空片下进缓存、还白占配额。
+- 署名必须跟着底图走：`attrib` 画在右下角，卫星图白字加黑描边（卫星底色太杂），全国路网开着时 OSM 那行叠在上面。**别删署名**，Esri/OSM 条款都要求。估算体积用 `B.kb`（OSM 15 KB、卫星 34 KB/张）。
+- 切底图**不迁移、不删除**另一套缓存；`dl_log` 每条记 `base`，「重下」「核对仍在」都按记录里的 base 算，别用当前底图。
+
+## 最新影像（Sentinel-2 10 m，2026-11-24）
+
+- 第三套底图 `fresh`：自建瓦片包，只覆盖两个矿权及周边。`devtools/build_s2_tiles.py` 从本地 `.tif`（Copernicus Sentinel-2 L2A，2026-11-24）切 z11–z14 的 JPEG（3595 张，约 42 MB），输出 `s2tiles/{z}/{x}/{y}.jpg` + `manifest.json`。`s2tiles/` 不进 git，线上走 R2。
+- `manifest.json` 的 `cols` 必须是**实有瓦片**的 x → [yMin, yMax]，不是理论包围盒：矿权边界斜切过瓦片，按包围盒生成会在角上留下 404 空洞（早期版本就是这样，表现为边缘一片黑）。边界瓦片用影像均色补齐，所以 `packJobs` 的片数要和 manifest 对得上（实测 3595 = 3595）。
+- `fresh` 的 `maxZ` 是 14（原生分辨率），`zMin` 是 11。缩放上限用 `maxZoom()`：局部影像包允许放到 `maxZ + 2`，再往里就是把 10 m 像素拉大，没有信息量。切到这一套时若当前缩放比 `zMin` 还远，自动跳到覆盖区中心，否则用户对着一片空白。
+- `tileInBB` 在请求前先判断瓦片是否落在覆盖范围内，范围外直接留空，不打 404。
+- 署名：`Contains modified Copernicus Sentinel data 2026-11-24`。哥白尼数据条款要求署名，换日期时一并换。
+- 回归：`devtools/t_s2.py`（已进 `devtools/run_tests.py`）。除三套底图能出现/切换，还校验瓦片 URL 形状 `/s2tiles/z/x/y.jpg`、z18 下只取 z14 瓦片、缩放上限 z16、范围外不发请求、瓦片包不存在时这一项自动隐藏（GitHub Pages 部署）。
+
+## 上传：增量 + 并发 + 可续传（2026-12-05）
+
+- `ops/push_sampling.py` 按内容 SHA-1 比对，`.cache/uploaded.json` 记已传文件；本地没有记录时先拉 R2 对象列表，按**同名同大小**认领，中断后不必重传 3600 张瓦片。
+- 8 线程并发 PUT。串行传 42 MB 瓦片包要 40 分钟以上（大文件 + R2 单连接慢），并发后约 10 分钟；中断了直接重跑即可。
+- 页面与 Worker 相关的小文件（`FILES` 列表）每次都传：版本号是时间戳，同尺寸也可能内容变了。
+
 ## 地质图页与离线下载记账（2026-11）
 
 - **新页 `pg-geo`（底部 ⛏ 地质图）**：三块内容 —— 区域资料包（✅ 已存本机 / ⬇ 未下载）、资料分类、
-  离线底图（瓦片数 + 管理入口）。资料怎么分组见下面「资料分类」一节（地质图 / 矿点固定在前，其余自建）。
+  离线底图（地理图 / 卫星图两行，各自「切换 / 下载 + 张数」）。资料怎么分组见下面「资料分类」一节（地质图 / 矿点固定在前，其余自建）。
   选择写进 `kv.layer_sel = {img:{src:0|1}, grp:{...}}`，**缺省=显示**，启动时读回；地图绘制靠 `layerOn("img:xxx")` /
   `layerOn("grp:litho")` 逐层判断，`setLayer()` 改完立刻重绘。
 - 地图上的 `⛏` 按钮（`#mgeo`）改为**跳转地质图页**，不再原地开关整层——入口只有一个，避免两套开关打架。

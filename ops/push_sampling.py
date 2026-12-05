@@ -11,14 +11,19 @@
     $env:CLOUDFLARE_API_TOKEN = "..."   ;  py -3.12 ops/push_sampling.py
     py -3.12 ops/push_sampling.py --files-only   只传文件
     py -3.12 ops/push_sampling.py --code-only    只更新 Worker 代码 + route
+    py -3.12 ops/push_sampling.py --force        忽略本地增量记录，全部重传
 """
+import concurrent.futures
+import hashlib
 import io
 import json
 import os
 import socket
 import sys
+import threading
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 import uuid
 
@@ -47,7 +52,7 @@ FILES = [
     "icon-192.png", "icon-512.png", "icon-maskable-512.png", "icon.svg",
     "apple-touch-icon.png", "geo_1230se.jpg",
 ]
-DIRS = ["geo", "geo_packs"]
+DIRS = ["geo", "geo_packs", "roads_national", "s2tiles"]
 
 TYPES = {
     ".html": "text/html; charset=utf-8", ".js": "application/javascript; charset=utf-8",
@@ -105,18 +110,87 @@ def collect():
     return sorted(out, key=lambda f: (first.index(f[0]) if f[0] in first else len(first), f[0]))
 
 
-def upload(acc, files):
-    total = 0
+STATE = os.path.join(ROOT, ".cache", "uploaded.json")
+
+
+def _sig(p):
+    h = hashlib.sha1()
+    with io.open(p, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def _remote_sizes(acc):
+    """R2 上已有的对象大小：中断后靠它续传，不必从头再传 3600 张瓦片。"""
+    sizes, cursor = {}, None
+    while True:
+        q = "/accounts/%s/r2/buckets/%s/objects?per_page=1000&prefix=%s" % (acc, BUCKET, PREFIX)
+        if cursor:
+            q += "&cursor=" + urllib.parse.quote(cursor)
+        r = call("GET", q)
+        for o in (r.get("result") or []):
+            sizes[o["key"][len(PREFIX):]] = o.get("size")
+        cursor = (r.get("result_info") or {}).get("cursor")
+        if not cursor:
+            return sizes
+
+
+def upload(acc, files, force=False):
+    """增量 + 并发上传。内容没变的跳过，中断后按 R2 上已有的大小接着传。"""
+    state = {}
+    if os.path.exists(STATE) and not force:
+        try:
+            state = json.load(io.open(STATE, encoding="utf-8"))
+        except ValueError:
+            state = {}
+    if not state and not force:
+        try:
+            remote = _remote_sizes(acc)
+        except SystemExit:
+            remote = {}
+        for rel, p in files:
+            if remote.get(rel) == os.path.getsize(p):
+                state[rel] = _sig(p)
+        if state:
+            print("  R2 上已有 %d 个同尺寸文件，跳过" % len(state))
+    # 页面、Worker 相关的小文件每次都传：同尺寸也算变（时间戳版本号就是一例）
+    always = set(FILES)
+    todo = []
     for rel, p in files:
+        if force or rel in always:
+            todo.append((rel, p, None))
+        else:
+            sig = _sig(p)
+            if state.get(rel) != sig:
+                todo.append((rel, p, sig))
+    print("  跳过未变 %d 个，需上传 %d 个" % (len(files) - len(todo), len(todo)))
+    total = 0
+    lock = threading.Lock()
+
+    def put(item):
+        rel, p, sig = item
         data = io.open(p, "rb").read()
         ext = os.path.splitext(p)[1].lower()
         r = call("PUT", "/accounts/%s/r2/buckets/%s/objects/%s%s" % (acc, BUCKET, PREFIX, rel),
                  raw=data, ctype=TYPES.get(ext, "application/octet-stream"))
         if not r.get("success", True):
             raise SystemExit("上传失败：%s %s" % (rel, r))
-        total += len(data)
-        print("  ↑ %-34s %7.1f KB" % (rel, len(data) / 1024))
-    print("共 %d 个文件，%.1f MB" % (len(files), total / 1024 / 1024))
+        with lock:
+            state[rel] = sig or _sig(p)
+            return rel, len(data)
+
+    os.makedirs(os.path.dirname(STATE), exist_ok=True)
+    done = 0
+    with concurrent.futures.ThreadPoolExecutor(max_workers=8) as ex:
+        for rel, n in ex.map(put, todo):
+            done += 1
+            total += n
+            if done % 50 == 0 or len(todo) <= 40 or not rel.startswith("s2tiles/"):
+                print("  ↑ %-30s %6.1f KB  [%d/%d]" % (rel, n / 1024, done, len(todo)))
+                io.open(STATE, "w", encoding="utf-8").write(json.dumps(state, indent=0))
+    io.open(STATE, "w", encoding="utf-8").write(json.dumps(state, indent=0))
+    print("共上传 %d 个文件，%.1f MB（本地记录 %d 个）" % (len(todo), total / 1024 / 1024, len(state)))
 
 
 def js_check():
@@ -359,7 +433,7 @@ def main():
     if not code_only:
         files = collect()
         print("上传 %d 个文件到 R2 %s/%s" % (len(files), BUCKET, PREFIX))
-        upload(acc, files)
+        upload(acc, files, force="--force" in sys.argv)
     if not files_only:
         js_check()
         deploy(acc)

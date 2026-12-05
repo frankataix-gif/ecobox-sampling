@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
@@ -80,22 +80,6 @@ header{position:sticky;top:0;z-index:50;background:#111;color:#fff;padding:6px 1
 .collapse[open]>summary:before{content:"▾ "}
 .daydiv{font-size:12px;color:var(--muted);font-weight:600;margin:10px 2px 6px;display:flex;align-items:center;gap:8px}
 .daydiv:after{content:"";flex:1;height:1px;background:var(--border)}
-.msheet{position:absolute;left:8px;right:8px;bottom:8px;z-index:20;background:#fff;border-radius:14px;
-  box-shadow:0 8px 28px rgba(0,0,0,.28);max-height:72%;display:flex;flex-direction:column}
-.msheet-h{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-bottom:1px solid var(--border);font-weight:700;font-size:15px}
-.msheet-x{border:0;background:transparent;color:var(--muted);font-size:13px;padding:6px 8px}
-.msheet-b{overflow:auto;padding:6px 10px 10px}
-.msheet-f{padding:10px 14px 14px;border-top:1px solid var(--border)}
-.lrow{display:flex;align-items:center;gap:10px;padding:11px 6px;border-bottom:1px solid #f1f5f9;font-size:14px}
-.lrow:last-child{border-bottom:0}
-.lrow .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.lrow .ct{font-size:12px;color:var(--muted);flex:0 0 auto}
-.sw{width:44px;height:26px;border-radius:999px;background:#cbd5e1;position:relative;flex:0 0 auto;transition:.15s}
-.sw:after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.15s}
-.sw.on{background:#1668dc}
-.sw.on:after{left:21px}
-.mrow{display:block;width:100%;text-align:left;padding:14px 8px;border:0;background:transparent;border-bottom:1px solid #f1f5f9;font-size:15px;color:var(--text)}
-.mrow:last-child{border-bottom:0}
 .hbtn{background:rgba(255,255,255,.18);color:#fff;border:none;border-radius:8px;padding:6px 10px;font-size:13px;min-height:30px}
 main{padding:12px;padding-bottom:calc(var(--navh,64px) + env(safe-area-inset-bottom) + 28px);max-width:640px;margin:0 auto}
 .card{background:var(--card);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
@@ -406,29 +390,8 @@ progress{width:100%;height:10px;margin-top:8px}
       <div class="mapctl">
         <button id="mzin">＋</button><button id="mzout">－</button>
         <button id="mloc" title="定位到我">◎</button>
-        <button id="mlayer" title="图层">▤</button>
-        <button id="mmore" title="更多">⋯</button>
       </div>
-      <!-- 图层菜单 -->
-      <div id="layersheet" class="msheet hidden">
-        <div class="msheet-h">图层<span><button class="msheet-x" data-close="layersheet">关闭</button></span></div>
-        <div id="layerlist" class="msheet-b"></div>
-        <div class="msheet-f"><button class="btn secondary block" id="layer_all_on">全部显示</button>
-          <button class="btn secondary block" id="layer_all_off" style="margin-top:8px">全部隐藏</button></div>
-      </div>
-      <!-- 更多菜单 -->
-      <div id="moresheet" class="msheet hidden">
-        <div class="msheet-h">更多<span><button class="msheet-x" data-close="moresheet">关闭</button></span></div>
-        <div class="msheet-b">
-          <button class="mrow" id="msamp">🪨 跳到取样点</button>
-          <button class="mrow" id="mlic">📜 跳到矿证范围</button>
-          <button class="mrow" id="mzone">🎯 跳到验证区</button>
-          <button class="mrow" id="mplant">🏭 跳到厂区</button>
-          <button class="mrow" id="mdl">⬇ 下载离线地图</button>
-          <button class="mrow" id="mtrip">🧭 行程与轨迹</button>
-          <button class="mrow" id="mgeo">⛏ 区域资料（地质图）</button>
-        </div>
-      </div>
+      <!-- 图层开关全部收在地质页「资料分类」，这里不再留第二个入口 -->
       <div id="mapinfo">拖动移动 · 双指/按钮缩放</div>
       <div id="regbar"></div>
       <div id="tilebadge" class="hidden" style="display:none">🗄 …</div>
@@ -519,7 +482,7 @@ progress{width:100%;height:10px;margin-top:8px}
 
     <div class="card">
       <h3>ℹ️ 关于</h3>
-      <p style="font-size:13px;margin:0 0 10px">版本 <b id="set_ver">20261204-1004</b> · 编号 <b id="set_build">SURV-8F3K</b></p>
+      <p style="font-size:13px;margin:0 0 10px">版本 <b id="set_ver">20261205-1000</b> · 编号 <b id="set_build">SURV-8F3K</b></p>
       <button class="btn primary block hidden" id="btn_now" style="margin-bottom:8px">⬆️ 立即更新到 <span id="now_ver"></span></button>
       <button class="btn secondary block" id="btn_update">🔄 检查更新</button>
       <div id="install_card" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border)">
@@ -671,14 +634,18 @@ progress{width:100%;height:10px;margin-top:8px}
     <button class="btn primary" id="dlgo">下载当前视野</button>
   </div>
   <hr style="margin:14px 0;border:none;border-top:1px solid var(--border)">
-  <p style="font-size:13px;color:var(--muted)"><b>矿区范围</b>：42881+43131 两个矿权及周边 z6–z13（约 200 张/~3MB），野外作业推荐。</p>
+  <p style="font-size:13px;color:var(--muted)" id="dlmine_hint"><b>矿区范围</b>：42881+43131 两个矿权及周边 z6–z13，野外作业推荐。</p>
   <div class="row" style="margin-top:10px">
     <button class="btn secondary" id="dlmine">下载矿区范围底图</button>
   </div>
   <hr style="margin:14px 0;border:none;border-top:1px solid var(--border)">
-  <p style="font-size:13px;color:var(--muted)"><b>全国底图</b>：赞比亚全境 z6–z10（约 1000 张/~15MB），只需下一次，永久有效。</p>
+  <div id="dlzambia_blk">
+    <p style="font-size:13px;color:var(--muted)" id="dlzambia_hint"><b>全国底图</b>：赞比亚全境 z6–z10，只需下一次，永久有效。</p>
+    <div class="row" style="margin-top:10px">
+      <button class="btn secondary" id="dlzambia">下载赞比亚全国底图</button>
+    </div>
+  </div>
   <div class="row" style="margin-top:10px">
-    <button class="btn secondary" id="dlzambia">下载赞比亚全国底图</button>
     <button class="btn secondary" id="dlcancel">关闭</button>
   </div>
   <progress id="dlprog" value="0" max="100" style="margin-top:12px"></progress>
@@ -736,7 +703,7 @@ let GEOIMG=[];
 /* ============ 图层开关（地质图页勾选，地图照此绘制） ============ */
 let LAYER={img:{},grp:{}}; // 缺省=显示，0=关闭
 const GEO_GROUPS=[["litho","岩性分区"],["abc","A/B/C 潜力分区"],["faults","断层线"],
-  ["veins","实测矿脉"],["occs","矿点"],["parcels","土地证地块"],["roads","农村道路"],
+  ["veins","实测矿脉"],["occs","矿点"],["parcels","土地证地块"],["roads","农村道路（区域资料包）"],
   ["design","厂区设计（北区/南区）"],["contours","厂区等高线 2m"]];
 function layerOn(id){
   const i=id.indexOf(":"),box=(id.slice(0,i)==="img"?LAYER.img:LAYER.grp);
@@ -831,7 +798,8 @@ const tx=(st,mode,fn)=>idb().then(d=>new Promise((res,rej)=>{
 }));
 const store={ // kv helpers
   get:k=>idb().then(d=>new Promise(res=>{const r=d.transaction("kv").objectStore("kv").get(k);r.onsuccess=()=>res(r.result?r.result.v:null);r.onerror=()=>res(null)})),
-  set:(k,v)=>idb().then(d=>new Promise(res=>{const t=d.transaction("kv","readwrite");t.objectStore("kv").put({k,v});t.oncomplete=res})),
+  set:(k,v)=>idb().then(d=>new Promise((res,rej)=>{const t=d.transaction("kv","readwrite");t.objectStore("kv").put({k,v});t.oncomplete=res;t.onerror=()=>rej(t.error)})),
+  del:k=>idb().then(d=>new Promise(res=>{const t=d.transaction("kv","readwrite");t.objectStore("kv").delete(k);t.oncomplete=res;t.onerror=res})),
 };
 const getAllReq=st=>idb().then(d=>new Promise((res,rej)=>{const r=d.transaction(st).objectStore(st).getAll();r.onsuccess=()=>res(r.result||[]);r.onerror=()=>rej(r.error)}));
 const S={ // 全部样品同一个 store：矿区归属只是记录上的字段
@@ -870,12 +838,22 @@ async function mergeLegacyStores(){ // 试验版留下的 samples_* 并回单一
 const T={
   get:k=>idb().then(d=>new Promise(res=>{const r=d.transaction("tiles").objectStore("tiles").get(k);r.onsuccess=()=>res(r.result?r.result.b:null);r.onerror=()=>res(null)})),
   put:(k,b)=>idb().then(d=>new Promise(res=>{const t=d.transaction("tiles","readwrite");t.objectStore("tiles").put({k,b});t.oncomplete=res})),
-  count:()=>idb().then(d=>new Promise(res=>{const r=d.transaction("tiles").objectStore("tiles").count();r.onsuccess=()=>res(r.result)})),
-  byZoom:()=>idb().then(d=>new Promise(res=>{ // 按级别统计
-    const m={};const c=d.transaction("tiles").objectStore("tiles").openCursor();
-    c.onsuccess=()=>{if(c.result){const kk=String(c.result.key);if(/^\d+\//.test(kk)){const z=kk.split("/")[0];m[z]=(m[z]||0)+1}c.result.continue()}else res(m)};
-    c.onerror=()=>res(m);
-  })),
+  stat:(id)=>{ // 指定底图的张数与按级别分布；只数该底图前缀，两套互不串
+    const p=(BASEMAPS[id]||bm()).prefix;
+    return idb().then(d=>new Promise(res=>{
+      const m={};let n=0;
+      const c=d.transaction("tiles").objectStore("tiles").openCursor();
+      c.onsuccess=()=>{const r=c.result;
+        if(r){const kk=String(r.key);
+          if(kk.startsWith(p)){const rest=kk.slice(p.length);
+            if(/^\d+\//.test(rest)){n++;const z=rest.split("/")[0];m[z]=(m[z]||0)+1}}
+          r.continue();
+        }else res({n,zoom:m})};
+      c.onerror=()=>res({n,zoom:m});
+    }));
+  },
+  count:()=>T.stat().then(s=>s.n),
+  byZoom:()=>T.stat().then(s=>s.zoom),
 };
 function zoomSummary(m){ // {6:12,7:40} → "z6:12 z7:40"
   const ks=Object.keys(m).map(Number).sort((a,b)=>a-b);
@@ -2356,12 +2334,65 @@ B("btn_trk_clear").onclick =async()=>{
 };
 
 /* ============ 离线地图（自绘 canvas slippy map） ============ */
-const TILE=256,OSM="https://tile.openstreetmap.org";
+const TILE=256;
+/* 底图三套：地理图（OSM）/ 卫星图（Esri，1 m）/ 最新影像（Sentinel-2，10 m）。
+   共存要点：瓦片 key 带前缀分开存，老用户已下的地理图不会失效、也不会被卫星图顶掉。
+   卫星图在赞比亚是 1 m 分辨率，z18/19 只是放大插值的空瓦片（2.5 KB 灰片），
+   所以 native 只到 17，超过 17 级用 z17 瓦片放大画，别去请求空图。
+   最新影像 10 m 只覆盖矿区一小片（自建瓦片包，见 devtools/build_s2_tiles.py），
+   原生分辨率约 z14，zMin/zMax 与覆盖范围由影像包的 manifest.json 决定（loadS2）。 */
+const S2DIR="s2tiles/"; // 相对当前页面，两种部署路径都成立
+const BASEMAPS={
+  map:{id:"map",name:"地理图",kb:15,zMin:0,maxZ:19,prefix:"",
+    attrib:"© OpenStreetMap contributors",
+    url:(z,x,y)=>`https://tile.openstreetmap.org/${z}/${x}/${y}.png`,
+    key:(z,x,y)=>`${z}/${x}/${y}`},
+  sat:{id:"sat",name:"卫星图",kb:34,zMin:0,maxZ:17,prefix:"s/",
+    attrib:"影像 © Esri · Maxar · Earthstar Geographics",
+    url:(z,x,y)=>`https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}`,
+    key:(z,x,y)=>`s/${z}/${x}/${y}`},
+  fresh:{id:"fresh",name:"最新影像",kb:20,zMin:11,maxZ:14,prefix:"f/",local:true,
+    attrib:"Copernicus Sentinel-2 · 10 m",
+    url:(z,x,y)=>`${S2DIR}${z}/${x}/${y}.jpg`,
+    key:(z,x,y)=>`f/${z}/${x}/${y}`},
+};
+/* 影像包清单：没拉到 manifest 就不提供这一项（GitHub Pages 等没有瓦片包的部署会自动隐藏） */
+const S2={ready:false,man:null,waiting:null};
+function loadS2(){
+  if(S2.waiting)return S2.waiting;
+  S2.waiting=(async()=>{
+    try{
+      const r=await fetch(S2DIR+"manifest.json",{cache:"no-cache"});
+      if(!r.ok)throw new Error("no pack");
+      const m=await r.json();
+      if(!m||!m.z||!m.bbox)throw new Error("bad manifest");
+      const B=BASEMAPS.fresh;
+      B.zMin=m.z[0];B.maxZ=m.z[1];B.bb=m.bbox;B.cols=m.cols||null;
+      B.attrib=`Copernicus Sentinel-2 · 10 m · ${m.date}`;
+      B.kb=(m.tiles&&m.mb?Math.max(8,Math.round(m.mb*1024/m.tiles)):20);
+      S2.man=m;S2.ready=true;return m;
+    }catch(e){S2.man=null;S2.ready=false;return null}
+  })();
+  return S2.waiting;
+}
+let BASEID="map"; // 当前底图，存在 kv.basemap
+const bm=()=>BASEMAPS[BASEID]||BASEMAPS.map;
 let map=null;
+const JUMP={}; // 缩放到某一类要素：initMap 里填，地质页「地图定位」调用
 function lon2x(lon,z){return (lon+180)/360*Math.pow(2,z)}
 function lat2y(lat,z){const r=lat*Math.PI/180;return (1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*Math.pow(2,z)}
 function x2lon(x,z){return x/Math.pow(2,z)*360-180}
 function y2lat(y,z){const n=Math.PI-2*Math.PI*y/Math.pow(2,z);return 180/Math.PI*Math.atan(0.5*(Math.exp(n)-Math.exp(-n)))}
+// 瓦片是否落在影像包覆盖范围内（有 cols 就按实有范围判断，边界那几张不存在的不会被请求）
+function tileInBB(z,x,y,bb,cols){
+  if(cols&&cols[z]){
+    const r=cols[z][x];
+    return !!r&&y>=r[0]&&y<=r[1];
+  }
+  const[lo1,la1,lo2,la2]=bb;
+  const w=x2lon(x,z),e=x2lon(x+1,z),n=y2lat(y,z),s=y2lat(y+1,z);
+  return e>lo1&&w<lo2&&s>la1&&n<la2;
+}
 // 地图点位气泡：只读展示，修改仍走「历史数据」页
 function showMapPop(s,rec){
   const el=$("mappop");if(!el)return;
@@ -2388,6 +2419,203 @@ function showMapPop(s,rec){
   if(rb)rb.onclick=()=>{el.classList.add("hidden");openRec(rec)};
   $("pop_close").onclick=()=>el.classList.add("hidden");
 }
+/* ============ 全国道路（OSM 全境）：按 1:10 万图幅分片，随视野加载 ============ */
+/* 分三类取用：低缩放只画 _major 骨架（约 320 KB）；z≥10 才按图幅补细节；
+   全部 322 片合计约 7 MB，走 Cloudflare brotli 下发。 */
+const NROAD={idx:null,major:null,sheets:new Map(),q:[],inflight:new Set(),fail:new Set(),segs:0,gen:0,
+  busy:0,nextTry:0,err:""};
+const NR_CLASSES=["motorway","trunk","primary","secondary","tertiary","unclassified",
+  "residential","living_street","service","track","path","footway","steps",
+  "cycleway","pedestrian","road"];
+const NR_STYLE={motorway:["#b91c1c",4.2],trunk:["#dc2626",3.6],primary:["#ea580c",2.8],
+  secondary:["#f59e0b",2.2],tertiary:["#fbbf24",1.7],unclassified:["#6b7280",1.2],
+  residential:["#9ca3af",1.1],living_street:["#9ca3af",1.1],service:["#cbd5e1",0.9],
+  track:["#92400e",1.0],path:["#60a5fa",0.8],footway:["#93c5fd",0.7],
+  steps:["#93c5fd",0.7],cycleway:["#34d399",0.8],pedestrian:["#a78bfa",0.8],road:["#9ca3af",1.1]};
+const NR_ORDER=["service","living_street","road","residential","footway","steps","cycleway",
+  "pedestrian","path","unclassified","track","tertiary","secondary","primary","trunk","motorway"];
+const NR_MINZ={motorway:0,trunk:0,primary:0,secondary:4,tertiary:6,unclassified:8,residential:8,
+  service:9,track:9,path:10,footway:11,steps:11,cycleway:11,pedestrian:11,road:9,living_street:9};
+const NR_LOAD_Z=10,NR_PAR=4;
+function nrDecode(doc){ // 每段 {c:等级, p:Float32Array[lon,lat,...], bb:[lonMin,latMin,lonMax,latMax], n:路名}
+  // Float32 在这个量级上 ULP≈0.2 m，远小于 12 m 抽稀容差，内存只有 Float64 的一半
+  const names=doc.n||[],out=[];
+  for(const b of doc.p){
+    const n=b.length,p=new Float32Array(n-2);let la=0,lo=0,k=0;
+    for(let i=2;i<n;i+=2){if(i===2){la=b[2];lo=b[3]}else{la+=b[i];lo+=b[i+1]}p[k++]=lo/1e5;p[k++]=la/1e5}
+    let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
+    for(let i=0;i<p.length;i+=2){const x=p[i],y=p[i+1];if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
+    out.push({c:NR_CLASSES[b[0]],p,bb:[x0,y0,x1,y1],n:b[1]>=0?names[b[1]]:""});
+  }
+  return out;
+}
+const NR_RETRY_MS=4000; // 弱网下拉大文件失败后，隔多久再试一次
+const nrOkIdx=d=>!!(d&&d.sheets&&typeof d.sheets==="object"&&Object.keys(d.sheets).length);
+const nrOkMajor=d=>!!(d&&Array.isArray(d.p)&&d.p.length);
+async function nrGet(key,ok){ // 缓存里的坏数据（截断/配额写坏）要丢掉重下，否则每次解码都抛，永远修不好
+  let v=null;
+  try{v=await store.get(key)}catch(e){}
+  if(v&&!ok(v)){try{await store.del(key)}catch(e){};v=null}
+  return v;
+}
+async function nrBoot(){ // 清单/骨架各自独立重试：任何一步失败都不能把另一部分永久卡死
+  if(NROAD.busy)return;
+  if(NROAD.idx&&NROAD.major)return;
+  if(Date.now()<NROAD.nextTry)return;
+  NROAD.busy=1;
+  try{
+    NROAD.err="";
+    if(!NROAD.idx){
+      let idx=await nrGet("nroad_idx",nrOkIdx);
+      if(!idx){const r=await fetch("roads_national/_index.json");
+        if(r.ok){idx=await r.json();if(nrOkIdx(idx))store.set("nroad_idx",idx).catch(()=>{});else idx=null}
+        else NROAD.err="路网清单不可用"}
+      if(idx)NROAD.idx=idx;
+    }
+    if(!NROAD.major){
+      let j=await nrGet("nroad_major",nrOkMajor);
+      if(!j){const r=await fetch("roads_national/_major.json");
+        if(r.ok){j=await r.json();if(nrOkMajor(j))store.set("nroad_major",j).catch(()=>{});else j=null}
+        else NROAD.err="全国路网下载失败"}
+      if(j){NROAD.major=nrDecode(j);NROAD.segs+=NROAD.major.length}
+    }
+  }catch(e){
+    NROAD.err="全国路网下载失败";
+  }finally{
+    NROAD.busy=0;
+    if(!NROAD.idx||!NROAD.major)NROAD.nextTry=Date.now()+NR_RETRY_MS;
+    if(map)map.draw();
+  }
+}
+function nrWant(code){
+  if(NROAD.sheets.has(code)||NROAD.inflight.has(code)||NROAD.fail.has(code)||NROAD.q.includes(code))return;
+  NROAD.q.push(code);nrPump();
+}
+function nrPump(){
+  while(NROAD.inflight.size<NR_PAR&&NROAD.q.length){
+    const code=NROAD.q.shift();
+    if(NROAD.sheets.has(code)||NROAD.fail.has(code))continue;
+    NROAD.inflight.add(code);
+    const gen=NROAD.gen; // 「清空」之后回来的旧结果直接丢弃
+    (async()=>{
+      try{
+        // 不另存 IndexedDB：Service Worker 已经把 roads_national/ 缓存好，
+        // 再存一份等于 7 MB 变 14 MB
+        const r=await fetch("roads_national/"+code+".json");
+        if(!r.ok){NROAD.fail.add(code);return}
+        const arr=nrDecode(await r.json());
+        if(gen!==NROAD.gen)return;
+        NROAD.sheets.set(code,arr);NROAD.segs+=arr.length;
+        if(map)map.draw();
+      }catch(e){NROAD.fail.add(code)} // 离线：先不画，联网后重试
+      finally{NROAD.inflight.delete(code);nrPump()}
+    })();
+  }
+}
+// 断网时标成失败的片，等回到线上重新来过
+addEventListener("online",()=>{
+  NROAD.nextTry=0;NROAD.err="";
+  if(NROAD.fail.size)NROAD.fail.clear();
+  if(!NROAD.major||!NROAD.idx){nrBoot();return}
+  if(map)map.draw();
+});
+function nrStatus(){
+  if(!NROAD.major)return NROAD.err?(NROAD.err+" · 已自动重试"):"路网数据没下完 · 已自动重试";
+  if(!NROAD.idx)return"清单未加载 · 联网打开一次即可";
+  const tot=Object.keys(NROAD.idx.sheets).length;
+  if(!NROAD.sheets.size)return`共 ${tot} 片 · ${(NROAD.idx.total.br/1e6).toFixed(1)} MB · 走到哪下到哪`;
+  return`已存 ${NROAD.sheets.size}/${tot} 片 · ${NROAD.segs.toLocaleString()} 段`;
+}
+async function nrDownloadAll(onStep){
+  await nrBoot();if(!NROAD.idx)return 0;
+  NROAD.fail.clear();
+  const codes=Object.keys(NROAD.idx.sheets).filter(c=>!NROAD.sheets.has(c));
+  let done=0;
+  for(let i=0;i<codes.length;i+=6){
+    await Promise.all(codes.slice(i,i+6).map(async c=>{
+      try{
+        const r=await fetch("roads_national/"+c+".json");
+        if(!r.ok){NROAD.fail.add(c);return}
+        NROAD.sheets.set(c,nrDecode(await r.json()));
+        NROAD.segs+=NROAD.sheets.get(c).length;
+      }catch(e){NROAD.fail.add(c)}
+    }));
+    done=Math.min(codes.length,i+6);if(onStep)onStep(done,codes.length);
+  }
+  if(map)map.draw();
+  return NROAD.sheets.size;
+}
+function nrClear(){NROAD.gen++;NROAD.sheets.clear();NROAD.q.length=0;NROAD.fail.clear();
+  NROAD.segs=NROAD.major?NROAD.major.length:0;if(map)map.draw()}
+function nrDraw(ctx,w,h){
+  if(!layerOn("grp:nroad"))return;
+  const z=map.z;
+  const b0=map.toLL(0,0),b1=map.toLL(w,h); // 返回 [lat,lon]
+  const W=Math.min(b0[1],b1[1]),E=Math.max(b0[1],b1[1]);
+  const N=Math.max(b0[0],b1[0]),S=Math.min(b0[0],b1[0]);
+  if(!NROAD.major||!NROAD.idx)nrBoot(); // 失败后按冷却时间自动重试，不再是一次性闩锁
+  if(NROAD.idx&&z>=NR_LOAD_Z){
+    const gx=(E-W)*0.05,gy=(N-S)*0.05;
+    for(const code in NROAD.idx.sheets){const b=NROAD.idx.sheets[code].b; // [lonW,latN,lonE,latS]
+      if(b[2]<W-gx||b[0]>E+gx||b[3]>N+gy||b[1]<S-gy)continue;nrWant(code)}
+  }
+  const bk={};let cnt=0;
+  const take=s=>{if(z<(NR_MINZ[s.c]||0))return;const b=s.bb; // [lonMin,latMin,lonMax,latMax]
+    if(b[2]<W||b[0]>E||b[3]<S||b[1]>N)return;(bk[s.c]||(bk[s.c]=[])).push(s);cnt++};
+  for(const s of NROAD.major||[])take(s);
+  if(z>=NR_LOAD_Z){ // 只遍历视野内的已存片，全量已下载时也不会每帧扫 40 万段
+    const gx=(E-W)*0.05,gy=(N-S)*0.05;
+    for(const [code,arr] of NROAD.sheets){
+      const b=NROAD.idx&&NROAD.idx.sheets[code]?NROAD.idx.sheets[code].b:null;
+      if(b&&(b[2]<W-gx||b[0]>E+gx||b[3]>N+gy||b[1]<S-gy))continue;
+      for(const s of arr)take(s);
+    }
+  }
+  if(!NROAD.major){ // 没数据时给明确反馈，别让用户对着一张空白地图猜
+    const t=NROAD.err?("🛣 "+NROAD.err+"，正在重试…"):"🛣 全国路网加载中…";
+    ctx.save();ctx.font="600 11px -apple-system,sans-serif";
+    const tw=ctx.measureText(t).width+14;
+    ctx.fillStyle="rgba(15,23,42,.82)";ctx.fillRect(8,h-66,tw,20);
+    ctx.fillStyle="#fff";ctx.fillText(t,15,h-52);
+    ctx.restore();
+  }
+  if(!cnt)return;
+  // 内联投影：经度在墨卡托里是线性的，省掉每点两次 lon2x 调用；
+  // 低缩放按步长抽点，全国视图不必逐顶点画
+  const zz=Math.pow(2,z),sc=Math.pow(2,map.z-12),W2=w/2,H2=h/2;
+  const AX=zz/360*TILE,BX=(0.5*zz-map.cx*sc)*TILE+W2;
+  const CY=map.cy*sc,KK=4*Math.PI,MPI=Math.PI/180;
+  const PY=lat=>{const s=Math.sin(lat*MPI);return(0.5-Math.log((1+s)/(1-s))/KK)*zz};
+  const Y0=(lat)=>(PY(lat)-CY)*TILE+H2;
+  const step=z>=13?1:z>=11?1:z>=9?2:4;
+  ctx.lineCap="round";ctx.lineJoin="round";
+  for(const cls of NR_ORDER){
+    const list=bk[cls];if(!list)continue;const[col,lw]=NR_STYLE[cls];
+    ctx.setLineDash(cls==="track"?[6,4]:cls==="path"?[3,4]:[]);
+    ctx.strokeStyle=col;ctx.lineWidth=lw*(z>14?1.25:1);ctx.beginPath();
+    for(const s of list){const p=s.p,n=p.length;
+      ctx.moveTo(p[0]*AX+BX,Y0(p[1]));
+      for(let i=2;i<n;i+=2*step)ctx.lineTo(p[i]*AX+BX,Y0(p[i+1]));
+      if((n-2)%(2*step))ctx.lineTo(p[n-2]*AX+BX,Y0(p[n-1]));
+    }
+    ctx.stroke();
+  }
+  ctx.setLineDash([]);
+  if(z>=13&&labOn()){
+    const seen=new Set();
+    ctx.font="600 11px -apple-system,sans-serif";ctx.lineWidth=3;
+    ctx.strokeStyle="rgba(255,255,255,.92)";ctx.fillStyle="#1e293b";
+    for(const cls of ["trunk","primary","secondary","tertiary"]){
+      for(const s of bk[cls]||[]){
+        if(!s.n||seen.has(s.n))continue;seen.add(s.n);
+        const mi=((s.p.length/4)|0)*2;const[q,r]=map.toPx(s.p[mi+1],s.p[mi]);
+        if(q<0||q>w||r<0||r>h)continue;
+        ctx.strokeText(s.n,q+1,r-5);ctx.fillText(s.n,q+1,r-5);
+      }
+    }
+  }
+}
+
 
 function initMap(){if(map){map.draw();return}
   const cv=$("map"),ctx=cv.getContext("2d");
@@ -2458,6 +2686,8 @@ function initMap(){if(map){map.draw();return}
         ctx.save();ctx.translate(cx,cy);if(g.rot)ctx.rotate(-g.rot*Math.PI/180);
         ctx.globalAlpha=.85;ctx.drawImage(g._im,-iw/2,-ih/2,iw,ih);ctx.restore();}
     }
+    // 全国道路（OSM 全境）：底图之上、区域资料包道路之下
+    nrDraw(ctx,w,h);
     // 农村道路（43131周边 OSM：土路棕橙虚线/普通灰/干线橙）
     if(layerOn("grp:roads")){const RC={tertiary:'#f97316',secondary:'#f97316',primary:'#ef4444',trunk:'#ef4444',unclassified:'#a8a29e',residential:'#a8a29e',service:'#a8a29e',track:'#b45309'};
      const RW={tertiary:3.2,secondary:3.2,primary:3.6,trunk:3.6,unclassified:2,service:2,track:2.2};
@@ -2642,13 +2872,25 @@ function initMap(){if(map){map.draw();return}
     if(pickPreview){const[px,py]=map.toPx(pickPreview.lat,pickPreview.lon);
       ctx.beginPath();ctx.arc(px,py,8,0,7);ctx.fillStyle="#dc2626";ctx.fill();ctx.strokeStyle="#fff";ctx.lineWidth=2;ctx.stroke();
       ctx.beginPath();ctx.moveTo(px-12,py);ctx.lineTo(px+12,py);ctx.moveTo(px,py-12);ctx.lineTo(px,py+12);ctx.strokeStyle="#dc2626";ctx.lineWidth=2;ctx.stroke();}
-    const zm=await T.byZoom(),tn=Object.values(zm).reduce((a,b)=>a+b,0);
+    // 署名：底图条款要求必须显示，路网 ODbL 另算一行，都不能省。
+    // 压左下角坐标条上方，别和它叠在一起。
+    {
+      const B=bm(),img=B.id==="sat"||B.local;
+      ctx.save();ctx.font="10px -apple-system,sans-serif";ctx.textAlign="right";
+      if(img){ctx.shadowColor="rgba(0,0,0,.75)";ctx.shadowBlur=3;ctx.fillStyle="rgba(255,255,255,.92)"}
+      else ctx.fillStyle="rgba(15,23,42,.5)";
+      let ay=h-38;
+      if(layerOn("grp:nroad")){ctx.fillText("© OpenStreetMap contributors",w-6,ay);ay-=12}
+      ctx.fillText(B.attrib,w-6,ay);
+      ctx.restore();
+    }
+    const st=await T.stat(),tn=st.n,zm=st.zoom;
     $("mapinfo").textContent=`z${z} · ${y2lat(cy,z).toFixed(3)}, ${x2lon(cx,z).toFixed(3)}`;
-    $("tilebadge").textContent=tn>0?`🗄 ${tn}张 ${zoomSummary(zm)}`:"🗄 无离线地图";
+    $("tilebadge").textContent=tn>0?`🗄 ${bm().name} ${tn}张`:`🗄 无${bm().name}缓存`;
     $("tilebadge").style.color=tn>0?"#166534":"#991b1b";
     const pts=sampleCache.filter(s=>s.latitude!=null&&s.longitude!=null);
     const nMark=pts.filter(s=>s.kind==="marker").length,nPend=pts.filter(s=>s.status!=="synced").length;
-    const offTag=tn>0?`· 🗄 ${tn}`:`· <span style="color:#b91c1b">🗄 无离线地图</span>`;
+    const offTag=tn>0?`· 🗄 ${tn}`:`· <span style="color:#b91c1b">🗄 无离线底图</span>`;
     $("mapstats").innerHTML=(pts.length?`🪨 ${pts.length-nMark} · ▲ ${nMark}`+(nPend?` · 🔴 ${nPend}`:""):"🪨 无点")
       +` <span style="color:var(--muted)">${offTag}</span>`;
   }catch(err){ // iOS 等环境出错时显示原因而不是白屏
@@ -2662,19 +2904,31 @@ function initMap(){if(map){map.draw();return}
     tileCache[k]=im;
   }
   async function drawTile(z,x,y,px,py,sz){
-    const k=z+"/"+x+"/"+y;
-    if(tileCache[k]){ctx.drawImage(tileCache[k],px,py,sz,sz);return}
+    const B=bm();
+    // 局部影像包：级别不够低或超出覆盖范围都直接留空，不去打无谓的 404
+    if(z<B.zMin||(B.local&&B.bb&&!tileInBB(z,x,y,B.bb,B.cols))){
+      ctx.strokeStyle="rgba(100,116,139,.10)";ctx.strokeRect(px,py,sz,sz);return}
+    let zz=z,xx=x,yy=y,sr=null;
+    if(z>B.maxZ){ // 卫星图只到 z17：用 z17 瓦片裁一小块放大，别请求 z18/19 的空图
+      const sh=z-B.maxZ,n=1<<sh,c=256/n;
+      zz=B.maxZ;xx=x>>sh;yy=y>>sh;
+      sr=[(x-xx*n)*c,(y-yy*n)*c,c,c];
+    }
+    const k=B.key(zz,xx,yy);
+    const blit=im=>sr?ctx.drawImage(im,sr[0],sr[1],sr[2],sr[3],px,py,sz,sz)
+                     :ctx.drawImage(im,px,py,sz,sz);
+    if(tileCache[k]){blit(tileCache[k]);return}
     const blob=await T.get(k);
-    if(blob){const im=await mkBitmap(blob);cacheTile(k,im);ctx.drawImage(im,px,py,sz,sz);return}
+    if(blob){const im=await mkBitmap(blob);cacheTile(k,im);blit(im);return}
     if(tilePending[k]){ // 已在下载中，画占位
       ctx.strokeStyle="rgba(100,116,139,.15)";ctx.strokeRect(px,py,sz,sz);return}
     // 父级补位：逐级向上找已缓存瓦片，放大裁切显示（保证离线有底图）
-    for(let pz=z-1;pz>=Math.max(0,z-8);pz--){
-      const sh=z-pz,pxt=x>>sh,pyt=y>>sh;
-      const pb=await T.get(pz+"/"+pxt+"/"+pyt);
+    for(let pz=zz-1;pz>=Math.max(0,zz-8);pz--){
+      const sh=zz-pz,pxt=xx>>sh,pyt=yy>>sh;
+      const pb=await T.get(B.key(pz,pxt,pyt));
       if(pb){const im=await mkBitmap(pb);
         const s=256/Math.pow(2,sh);
-        ctx.drawImage(im,(x-pxt*Math.pow(2,sh))*s,(y-pyt*Math.pow(2,sh))*s,s,s,px,py,sz,sz);
+        ctx.drawImage(im,(xx-pxt*Math.pow(2,sh))*s,(yy-pyt*Math.pow(2,sh))*s,s,s,px,py,sz,sz);
         if(!navigator.onLine)return; // 离线就用补位图
         break;}
     }
@@ -2684,7 +2938,7 @@ function initMap(){if(map){map.draw();return}
     // 在线下载并缓存（标记请求中，完成后合并重绘一次）；8秒超时防弱网卡死
     tilePending[k]=1;
     const ctrl=new AbortController();const tm=setTimeout(()=>ctrl.abort(),8000);
-    fetch(`${OSM}/${k}.png`,{signal:ctrl.signal}).then(r=>r.ok?r.blob():null).then(async b=>{
+    fetch(B.url(zz,xx,yy),{signal:ctrl.signal}).then(r=>r.ok?r.blob():null).then(async b=>{
       if(b){await T.put(k,b);cacheTile(k,await mkBitmap(b))}
       tilePending[k]=0;scheduleDraw();
     }).catch(()=>{tilePending[k]=0}).finally(()=>clearTimeout(tm));
@@ -2718,8 +2972,10 @@ function initMap(){if(map){map.draw();return}
   cv.addEventListener("touchmove",e=>{if(e.touches.length===2){e.preventDefault();
     const[a,b]=e.touches,d=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);
     if(!pinch)pinch={d};else{zoom((d-pinch.d)/120,cv.width/2/devicePixelRatio,cv.height/2/devicePixelRatio);pinch={d}}}},{passive:false});
+  // 局部影像包只有 z11–z14：再往里放就是把 10 m 像素拉大，最多放到 z14 以上两级（约 1/4 张瓦片那么细）
+  const maxZoom=()=>{const B=bm();return B.local?Math.min(19,B.maxZ+2):19};
   function zoom(dz,px,py){
-    const nz=Math.min(19,Math.max(3,map.z+dz));
+    const nz=Math.min(maxZoom(),Math.max(3,map.z+dz));
     if(px!=null){const[lat,lon]=map.toLL(px,py); // 以鼠标点为中心缩放
       map.z=nz;const w=cv.width/devicePixelRatio,h=cv.height/devicePixelRatio,sc=Math.pow(2,map.z-12);
       map.cx=lon2x(lon,map.z)/sc-(px-w/2)/(TILE*sc);map.cy=lat2y(lat,map.z)/sc-(py-h/2)/(TILE*sc);}
@@ -2757,91 +3013,45 @@ function initMap(){if(map){map.draw();return}
   B("mzout").onclick =()=>map.zoomBy(-1);
   B("mloc").onclick =()=>{if(lastPos)map.centerOn(lastPos.coords.latitude,lastPos.coords.longitude);
     else{toast("定位中…");navigator.geolocation.getCurrentPosition(p=>{showPos(p);map.centerOn(p.coords.latitude,p.coords.longitude)},gpsErr,{enableHighAccuracy:true,timeout:60000})}};
-  B("mlic").onclick =()=>{ // 视野移到全部矿证范围
-    if(!LICENSES.length){toast("未嵌入矿证数据");return}
+  /* ---- 视野缩放到某一类要素：地质页「地图定位」调用，地图上不再挂菜单 ---- */
+  const bboxOf=(list,get)=>{ // get(item)->[lat1,lon1,lat2,lon2]
     let a1=90,o1=180,a2=-90,o2=-180;
-    for(const L of LICENSES){a1=Math.min(a1,L.bb[0]);o1=Math.min(o1,L.bb[1]);a2=Math.max(a2,L.bb[2]);o2=Math.max(o2,L.bb[3])}
-    const la=(a1+a2)/2,lo=(o1+o2)/2;
-    // 按跨度估算缩放级别
-    const span=Math.max(a2-a1,o2-o1);
-    let z=12;if(span>4)z=7;else if(span>2)z=8;else if(span>1)z=9;else if(span>.5)z=10;else if(span>.2)z=11;
-    map.z=z;map.cx=lon2x(lo,12);map.cy=lat2y(la,12);map.draw();
-    toast(`已定位到 ${LICENSES.length} 个矿证范围`);
+    for(const it of list){const b=get(it);if(!b)continue;
+      a1=Math.min(a1,b[0]);o1=Math.min(o1,b[1]);a2=Math.max(a2,b[2]);o2=Math.max(o2,b[3])}
+    return{a1,o1,a2,o2,span:Math.max(a2-a1,o2-o1)};
   };
-  B("msamp").onclick =()=>{ // 视野移到全部野外取样点
+  const zoomFor=(span,tiers)=>{for(const[s,z]of tiers)if(span>s)return z;return tiers[tiers.length-1][1]};
+  const land=(b,z)=>{map.z=z;map.cx=lon2x((b.o1+b.o2)/2,12);map.cy=lat2y((b.a1+b.a2)/2,12);map.draw()};
+  JUMP.samp=()=>{
     const pts=sampleCache.filter(s=>s.latitude!=null&&s.longitude!=null);
     if(!pts.length){toast("暂无野外取样点");return}
-    let a1=90,o1=180,a2=-90,o2=-180;
-    for(const s of pts){a1=Math.min(a1,s.latitude);o1=Math.min(o1,s.longitude);a2=Math.max(a2,s.latitude);o2=Math.max(o2,s.longitude)}
-    const la=(a1+a2)/2,lo=(o1+o2)/2;
-    const span=Math.max(a2-a1,o2-o1);
-    let z=15;if(span>2)z=11;else if(span>1)z=12;else if(span>.2)z=13;else if(span>.05)z=14;
-    map.z=z;map.cx=lon2x(lo,12);map.cy=lat2y(la,12);map.draw();
+    const b=bboxOf(pts,s=>[s.latitude,s.longitude,s.latitude,s.longitude]);
+    land(b,zoomFor(b.span,[[2,11],[1,12],[.2,13],[.05,14],[0,15]]));
     toast(`已定位到 ${pts.length} 个野外取样点`);
   };
-  B("mzone").onclick =()=>{ // 视野移到全部潜在验证区
+  JUMP.lic=()=>{
+    if(!LICENSES.length){toast("未嵌入矿证数据");return}
+    const b=bboxOf(LICENSES,s=>s.bb);
+    land(b,zoomFor(b.span,[[4,7],[2,8],[1,9],[.5,10],[.2,11],[0,12]]));
+    toast(`已定位到 ${LICENSES.length} 个矿证范围`);
+  };
+  JUMP.zone=()=>{
     if(!ZONES.length){toast("未嵌入靶区数据");return}
-    let a1=90,o1=180,a2=-90,o2=-180;
-    for(const Z of ZONES){a1=Math.min(a1,Z.bb[0]);o1=Math.min(o1,Z.bb[1]);a2=Math.max(a2,Z.bb[2]);o2=Math.max(o2,Z.bb[3])}
-    const la=(a1+a2)/2,lo=(o1+o2)/2;
-    const span=Math.max(a2-a1,o2-o1);
-    let z=12;if(span>4)z=7;else if(span>2)z=8;else if(span>1)z=9;else if(span>.5)z=10;else if(span>.2)z=11;
-    map.z=z;map.cx=lon2x(lo,12);map.cy=lat2y(la,12);map.draw();
+    const b=bboxOf(ZONES,s=>s.bb);
+    land(b,zoomFor(b.span,[[4,7],[2,8],[1,9],[.5,10],[.2,11],[0,12]]));
     toast(`已定位到 ${ZONES.length} 个潜在验证区`);
   };
-  B("mplant").onclick =()=>{ // 视野移到厂区设计（北区 + 南区）
+  JUMP.plant=()=>{
     if(!DESIGN.length){toast("未嵌入厂区设计数据");return}
-    let a1=90,o1=180,a2=-90,o2=-180;
-    for(const D of DESIGN){a1=Math.min(a1,D.b[0]);o1=Math.min(o1,D.b[1]);a2=Math.max(a2,D.b[2]);o2=Math.max(o2,D.b[3])}
-    const span=Math.max(a2-a1,o2-o1);
-    let z=17;if(span>.02)z=15;else if(span>.012)z=16;
-    map.z=z;map.cx=lon2x((o1+o2)/2,12);map.cy=lat2y((a1+a2)/2,12);map.draw();
+    const b=bboxOf(DESIGN,s=>s.b);
+    land(b,b.span>.02?15:(b.span>.012?16:17));
     toast("已定位到厂区（北区 / 南区）");
   };
-  B("mgeo").onclick =()=>{ // 地图上留个口子：直接进地质图页挑选
-    const b=document.querySelector('nav button[data-pg="pg-geo"]');
-    if(b)b.click();
+  /* 从地质页点过来：先切到地图页（此时 map 还没建），再定位 */
+  window.goMapJump=k=>{
+    document.querySelector('nav button[data-pg="pg-map"]').click();
+    setTimeout(()=>{try{JUMP[k]&&JUMP[k]()}catch(e){}},80);
   };
-  B("mdl").onclick =openDl;
-/* ---- 图层菜单 ---- */
-async function renderLayerSheet(){
-  const box=$("layerlist");if(!box)return;
-  const items=[];
-  for(const g of GEOIMG)items.push({id:"img:"+g.src,name:"🖼 "+(g.name||g.src),n:1});
-  for(const[k,n]of GEO_GROUPS)items.push({id:"grp:"+k,name:n,n:layerCount(k)});
-  items.push({id:"grp:samp",name:"📍 取样点",n:sampleCache.length});
-  items.push({id:"grp:lab",name:"🔤 文字标注",n:""}); // 觉得字挤就关掉，图形还在
-  box.innerHTML=items.map(it=>`<div class="lrow" data-id="${xesc(it.id)}">
-      <span class="nm">${xesc(it.name)}</span>
-      <span class="ct">${it.n||""}</span>
-      <span class="sw ${layerOn(it.id)?"on":""}"></span></div>`).join("");
-  box.querySelectorAll(".lrow").forEach(r=>r.onclick=async()=>{
-    const id=r.dataset.id,cur=layerOn(id);
-    await setLayer(id,!cur);
-    r.querySelector(".sw").classList.toggle("on",!cur);
-    if(map)map.draw();
-  });
-}
-B("mlayer").onclick =async()=>{
-  await renderLayerSheet();
-  $("layersheet").classList.remove("hidden");
-};
-B("layer_all_on").onclick =async()=>{await setAllLayers(true);await renderLayerSheet();if(map)map.draw()};
-B("layer_all_off").onclick =async()=>{await setAllLayers(false);await renderLayerSheet();if(map)map.draw()};
-B("mmore").onclick =()=>$("moresheet").classList.remove("hidden");
-document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>{
-  $(b.dataset.close).classList.add("hidden");
-});
-/* 点菜单里的跳转后自动关闭 */
-["msamp","mlic","mzone","mplant","mdl","mtrip","mgeo"].forEach(id=>{
-  const el=$(id);if(!el)return;
-  const prev=el.onclick;
-  el.addEventListener("click",()=>{const sh=$("moresheet");if(sh)sh.classList.add("hidden")},true);
-});
-B("mtrip").onclick =()=>{
-  document.querySelector('nav button[data-pg="pg-form"]').click();
-  setTimeout(()=>{try{setFormTab("trip")}catch(e){}},80);
-};
   setTimeout(resumeDl,1500); // 有未完成下载则自动续传
   initRegions(); // 区域包：恢复上次选区或按视野自动选
 }
@@ -2915,6 +3125,8 @@ function layerCount(k){return k==="roads"?ROADS.length:k==="parcels"?PARCELS.len
 async function setAllLayers(on){
   for(const[k]of GEO_GROUPS)LAYER.grp[k]=on?1:0;
   LAYER.grp.samp=on?1:0;
+  LAYER.grp.nroad=on?1:0;
+  LAYER.grp.lab=on?1:0;
   for(const g of GEOIMG)LAYER.img[g.src]=on?1:0;
   await store.set("layer_sel",LAYER);
   if(map)map.draw();
@@ -3032,7 +3244,7 @@ async function mirrorBackfill(){ // 之前同步过、记录表里还没有的�
 /* ============ 资料分类：地质图 / 矿点固定在前，其余自建 ============ */
 const CAT_FIXED=[{id:"map",n:"🗺 地质图",lock:1},{id:"occ",n:"⛏ 矿点",lock:1}];
 const CAT_DEF={litho:"geo",faults:"geo",veins:"geo",abc:"pred",parcels:"right",roads:"road",
-  design:"site",contours:"site",occs:"occ",samp:"occ"};
+  nroad:"road",design:"site",contours:"site",occs:"occ",samp:"occ"};
 let CAT={groups:[{id:"map",n:"🗺 地质图",lock:1},{id:"occ",n:"⛏ 矿点",lock:1},
   {id:"geo",n:"🪨 地质"},{id:"pred",n:"🎯 找矿预测"},{id:"site",n:"🏭 工程/厂区"},
   {id:"right",n:"📜 权属"},{id:"road",n:"🛣 交通/设施"}],map:{}};
@@ -3059,6 +3271,10 @@ function layerGroup(id){ // 资料 → 分类：用户指定优先，其次按�
 function allLayers(){
   const out=[];
   for(const g of GEOIMG)out.push({id:"img:"+g.src,name:g.name||g.src,count:1,kind:"img"});
+  // 全国路网不依赖选区，先列出来：勾了「交通/设施」就该看到路
+  const nrTot=NROAD.idx?Object.keys(NROAD.idx.sheets).length:0;
+  out.push({id:"grp:nroad",name:"🛣 全国道路（OSM 全境）",count:NROAD.segs||1,kind:"vec",free:1,
+    sub:`已载 ${NROAD.sheets.size}/${nrTot||"?"} 片 · ${NROAD.segs.toLocaleString()} 段`});
   for(const[k,n]of GEO_GROUPS)out.push({id:"grp:"+k,name:n,count:layerCount(k),kind:"vec"});
   out.push({id:"grp:samp",name:"📍 取样点",count:REC.samples.length,kind:"vec"}); // 记录表里的取样点
   return out;
@@ -3118,6 +3334,7 @@ function gotoCat(id){ // 滚到分类顶部，落在吸顶标签条下面
 async function renderGeoPage(){
   if(!CAT_READY){await loadCat();CAT_READY=true}
   const el=$("geo_page");if(!el)return;
+  await nrBoot(); // 全国道路清单/骨架：地质页要显示已存片数
   if(!REG.list.length){ // 没进过地图页也能列出资料包
     try{const r=await fetch("geo_packs/index.json");if(r.ok){REG.list=(await r.json()).packs||[]}}catch(e){}
   }
@@ -3137,8 +3354,8 @@ async function renderGeoPage(){
   const opts=id=>CAT.groups.map(g=>`<option value="${g.id}"${g.id===id?" selected":""}>${g.n}</option>`).join("")
     +`<option value="misc"${id==="misc"?" selected":""}>📦 未分类</option><option value="__new">＋ 新建分类…</option>`;
   const layerRow=L=>{
-    const idle=!REG.sel.length,none=!idle&&!L.count;
-    const sub=idle?"选定区域后显示要素数":none?"本区域没有这一层":L.kind==="img"?"配准图幅 · 可勾选叠加":`${L.count} 个要素`;
+    const idle=!REG.sel.length,none=!L.free&&!idle&&!L.count;
+    const sub=L.sub||(idle?"选定区域后显示要素数":none?"本区域没有这一层":L.kind==="img"?"配准图幅 · 可勾选叠加":`${L.count} 个要素`);
     return `<div style="display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px dashed #eef0f3">
       <div style="flex:1;min-width:0"><div style="font-size:14px${none?";opacity:.45":""}">${L.name}</div>
         <div style="font-size:12px;color:var(--muted);margin-top:2px">${sub}</div>
@@ -3171,8 +3388,22 @@ async function renderGeoPage(){
     if(g.id==="occ")blk+=recBlock(); // 矿点这一组顺带列出记录表里的取样记录
     secs+=`<div id="catv_${g.id}" style="scroll-margin-top:60px${gi?";border-top:1px solid var(--border)":""}">${blk}</div>`;
   });
-  const zm=await T.byZoom().catch(()=>({}));
-  const tn=Object.values(zm).reduce((a,b)=>a+b,0);
+  const stM=await T.stat("map").catch(()=>({n:0,zoom:{}}));
+  const stS=await T.stat("sat").catch(()=>({n:0,zoom:{}}));
+  const s2=await loadS2().catch(()=>null);
+  const stF=s2?await T.stat("fresh").catch(()=>({n:0,zoom:{}})):null;
+  const baseRow=(id,s)=>{
+    const B=BASEMAPS[id],on=BASEID===id;
+    const mb=n=>{const v=n*B.kb/1024;return v<10?v.toFixed(1):String(Math.round(v))};
+    const sub=s.n?`${s.n} 张（约 ${mb(s.n)} MB）· ${zoomSummary(s.zoom)}`:"还没下载";
+    const extra=(id==="fresh"&&S2.man)?`${S2.man.date} 拍摄，10 m · z${B.zMin}–z${B.maxZ}`:"";
+    return row(`${on?"✅ ":""}${B.name}`,
+      extra?`<span style="color:var(--muted)">${extra}</span><br>${sub}`:sub,
+      `<div style="display:flex;gap:6px;flex:none">
+         <button class="btn ${on?"primary":"secondary"}" data-base="${id}" style="padding:7px 12px;font-size:13px">${on?"使用中":"切换"}</button>
+         <button class="btn secondary" data-dlbase="${id}" style="padding:7px 12px;font-size:13px">${s.n?"管理":"下载"}</button>
+       </div>`);
+  };
   el.innerHTML=
     `<div class="card"><h3>📍 区域资料包</h3>${packs.join("")||'<p class="hint">区域清单还没加载</p>'}</div>
      <div class="card"><h3>🧭 资料分类 <span style="font-weight:400;color:var(--muted);font-size:12px">点标签直接跳</span></h3>
@@ -3185,11 +3416,36 @@ async function renderGeoPage(){
        </div>
        ${CAT_EDIT?'<button class="btn secondary block" data-newcat="1" style="margin-top:8px">＋ 新建分类</button>':""}
      </div>
+     <div class="card"><h3>🔤 标注与定位</h3>
+       ${row("文字标注",labOn()?"图上的名称、编号正常显示":"已关闭，图形和颜色都还在",
+         `<input type="checkbox" data-lab="1"${labOn()?" checked":""} style="width:22px;height:22px;flex:none">`)}
+       <div class="row" style="margin-top:10px">
+         <button class="btn secondary" data-jump="samp" style="flex:none">📍 取样点</button>
+         <button class="btn secondary" data-jump="lic" style="flex:none">📜 矿证</button>
+       </div>
+       <div class="row" style="margin-top:8px">
+         <button class="btn secondary" data-jump="zone" style="flex:none">🎯 验证区</button>
+         <button class="btn secondary" data-jump="plant" style="flex:none">🏭 厂区</button>
+       </div>
+       <p class="hint" style="margin-top:8px">点按钮直接切到地图，缩放到这一类要素的范围。</p>
+     </div>
      <div class="card"><h3>📥 离线底图</h3>
-       ${row("已缓存瓦片",tn?`${tn} 张（约 ${(tn*15/1024).toFixed(1)} MB）· ${zoomSummary(zm)}`:"还没下载",
-         `<button class="btn secondary" data-dl="1" style="padding:7px 12px;font-size:13px;flex:none">管理</button>`)}
+       ${baseRow("map",stM)}${baseRow("sat",stS)}
+       ${stF?baseRow("fresh",stF):""}
+       <p class="hint" style="margin-top:8px">三套底图分开存，换底图不会影响已下载的其他套。卫星图是 1 m 影像（Esri/Maxar），看地物、河道、露头比地理图清楚；同样范围体积约大一倍，进山前按需下载。</p>
+       <p class="hint">${stF?`最新影像是 Sentinel-2 的 10 m 影像（${s2.date} 拍摄，覆盖两个矿权及周边 z${BASEMAPS.fresh.zMin}–z${BASEMAPS.fresh.maxZ}），专门用来看变化：季度之间开挖面扩了多少、新便道通到哪。10 m 一个像素就是 10 米，看不了单个钻孔平台和车辆，要细节请用卫星图。`:"最新影像包未部署（这台设备的部署里没有 s2tiles/），先只用地理图和卫星图。"}</p>
+     </div>
+     <div class="card"><h3>🛣 全国道路（OSM）</h3>
+       ${row(`全赞比亚路网 <span style="color:var(--muted);font-size:12px">${NROAD.segs.toLocaleString()} 段</span>`,nrStatus(),
+         `<button class="btn secondary" data-nrdl="1" style="padding:7px 12px;font-size:13px;flex:none">${NROAD.sheets.size?"补全":"下载"}</button>`)}
+       <div class="row" style="margin-top:10px">
+         <button class="btn secondary" data-nrclr="1" style="flex:none">清空已载图幅</button>
+         ${NROAD.major?"":`<button class="btn primary" data-nrretry="1" style="flex:none">重试加载</button>`}
+       </div>
+       <p class="hint" style="margin-top:8px">显示开关在「资料分类 → 交通/设施 → 全国道路」。按 1:10 万图幅分片，缩放到 10 级以上自动加载视野内的图幅；低缩放下只画全国骨架，不占流量。</p>
      </div>`;
   el.onchange=e=>{const t=e.target;
+    if(t.dataset.lab)return setLayer("grp:lab",t.checked).then(()=>renderGeoPage());
     if(t.dataset.lay)return setLayer(t.dataset.lay,t.checked);
     if(t.dataset.move){
       const v=t.value;
@@ -3204,10 +3460,17 @@ async function renderGeoPage(){
       if(r){const rec=REC.samples.find(x=>x.id===r.dataset.rec);if(rec)openRec(rec)}
       return;
     }
-    if(b.dataset.pack)toggleRegion(b.dataset.pack).then(()=>renderGeoPage());
+    if(b.dataset.base)setBasemap(b.dataset.base).then(()=>renderGeoPage());
+    else if(b.dataset.dlbase)setBasemap(b.dataset.dlbase).then(()=>{renderGeoPage();openDl()});
+    else if(b.dataset.pack)toggleRegion(b.dataset.pack).then(()=>renderGeoPage());
+    else if(b.dataset.jump)goMapJump(b.dataset.jump);
     else if(b.dataset.cattab)gotoCat(b.dataset.cattab);
     else if(b.dataset.all)setAllLayers(b.dataset.all==="on");
     else if(b.dataset.dl)openDl();
+    else if(b.dataset.nrdl)nrDownloadAll((i,n)=>b.textContent=`${i}/${n}`).then(()=>{
+      toast(`全国道路已存 ${NROAD.sheets.size} 片 · ${NROAD.segs.toLocaleString()} 段`,4000);renderGeoPage()});
+    else if(b.dataset.nrclr){nrClear();toast("已清空已存路段，骨架仍在",3000);renderGeoPage()}
+    else if(b.dataset.nrretry){NROAD.nextTry=0;NROAD.err="";toast("正在重新加载全国路网…",2500);nrBoot().then(()=>renderGeoPage())}
     else if(b.dataset.newcat)newCat();
     else if(b.dataset.editmode){CAT_EDIT=!CAT_EDIT;renderGeoPage()}
     else if(b.dataset.catedit)catEdit(b.dataset.catedit);
@@ -3560,19 +3823,37 @@ B("tripedit_resume").onclick =async()=>{ // 把新轨迹续接到这条行程
   toast(`继续记录「${t.name}」，新轨迹将接到后面`);
 };
 /* ---- 离线瓦片下载 ---- */
+// 瓦片 key 按底图加前缀；jobs 一律用不带前缀的 z/x/y，存取时再套
+const tkeyOf=(zxy,id)=>{const B=BASEMAPS[id]||bm();const[a,b,c]=zxy.split("/").map(Number);return B.key(a,b,c)};
+async function setBasemap(id){
+  if(!BASEMAPS[id]||id===BASEID)return;
+  if(BASEMAPS[id].local&&!S2.ready&&!(await loadS2())){toast("最新影像包还没部署，先用卫星图");return}
+  BASEID=id;
+  await store.set("basemap",id);
+  const B=bm();
+  // 最新影像只覆盖矿区一小片：缩得太远时直接拉到那片区域，免得看到一片空白
+  if(B.local&&B.bb&&map&&map.z<B.zMin){
+    const[lo1,la1,lo2,la2]=B.bb;
+    map.z=Math.min(B.maxZ+2,Math.max(B.zMin,13));
+    map.cx=lon2x((lo1+lo2)/2,12);map.cy=lat2y((la1+la2)/2,12);
+  }
+  if(map)map.draw();
+  toast(`底图已切到${bm().name}`);
+}
 // 当前视野要下的瓦片集合：z0-extra ~ z0+2
 function viewJobs(){
+  const B=bm();
   const z0=Math.round(map.z),extra=+($("dl_extra")?$("dl_extra").value:2)||0;
   const w=map.cv.width/devicePixelRatio,h=map.cv.height/devicePixelRatio;
   const[latA,lonA]=map.toLL(0,0),[latB,lonB]=map.toLL(w,h);
-  const zLo=Math.max(0,z0-extra),zHi=Math.min(z0+2,15);
+  const zLo=Math.max(0,B.zMin,z0-extra),zHi=Math.min(z0+2,15,B.maxZ);
   return {jobs:bboxJobs(lonA,latA,lonB,latB,zLo,zHi),zLo,zHi,z0,
           bb:[Math.min(lonA,lonB),Math.min(latA,latB),Math.max(lonA,lonB),Math.max(latA,latB)]};
 }
 // 这批瓦片已缓存多少张（判断"还要不要下"）
-async function countCached(jobs){
+async function countCached(jobs,id){
   let n=0;
-  for(const k of jobs){if(await T.get(k))n++}
+  for(const k of jobs){if(await T.get(tkeyOf(k,id)))n++}
   return n;
 }
 // 下载记录：每块下过的区域留一条，一眼看出哪儿已经完整
@@ -3596,15 +3877,15 @@ async function firstRunSetup(){
     const done=await store.get("first_setup_ok");
     if(done)return;                      // 只跑一次
     let st=null;try{st=await offState()}catch(e){}
-    let tiles=0;try{tiles=await T.count()}catch(e){}
+    let tiles=0;try{tiles=(await T.stat("map")).n}catch(e){}
     const pageOk=!!(st&&st.active&&st.bytes>20000);
-    const mapOk=tiles>=100;
+    const mapOk=tiles>=100; // 首装只下便宜的地理图；卫星图按需自己下
     if(!pageOk&&navigator.onLine){try{await cacheAllNow(true)}catch(e){}}
     if(!mapOk&&navigator.onLine){
       // 全国底图约 1583 张 / 23MB：不限 WiFi，首装一次下好，之后永久有效
       toast("正在下载全国基础地图（约 23MB），下完就能断网用了",6000);
       $("dlmodal").classList.remove("hidden");
-      runDl(bboxJobs(21.5,-18.3,34.3,-7.8,6,10),"赞比亚底图",{zLo:6,zHi:10,bb:[21.5,-18.3,34.3,-7.8]});
+      runDl(bboxJobs(21.5,-18.3,34.3,-7.8,6,10),"赞比亚底图",{zLo:6,zHi:10,bb:[21.5,-18.3,34.3,-7.8],base:"map"});
       return;                            // runDl 结束后自己会处理提示
     }
     await store.set("first_setup_ok",1);
@@ -3620,6 +3901,7 @@ async function renderDlLog(){
     const t=new Date(e.at);
     const when=`${t.getMonth()+1}/${t.getDate()} ${String(t.getHours()).padStart(2,"0")}:${String(t.getMinutes()).padStart(2,"0")}`;
     const st=_dlCheck[i]||{};
+    const tag=(BASEMAPS[e.base||"map"]||BASEMAPS.map).name;
     const badge=st.state==="ok"
       ? `<span style="color:#166534;font-weight:600">✅ ${st.have}/${e.n} 张仍在</span>`
       : st.state==="part"
@@ -3629,7 +3911,7 @@ async function renderDlLog(){
       : `<span style="color:var(--muted)">检查中…</span>`;
     return `<div style="display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid var(--border);font-size:13px">
       <span style="flex:1;min-width:0">
-        <div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">🗺 ${e.label}</div>
+        <div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">🗺 ${e.label} <span style="font-size:11px;color:var(--muted);border:1px solid var(--border);border-radius:4px;padding:0 3px">${tag}</span></div>
         <div style="font-size:11.5px;color:var(--muted);margin-top:1px">${badge} · z${e.zLo}–${e.zHi} · ${when}</div>
       </span>
       <button class="btn secondary" data-goto="${i}" style="padding:4px 9px;font-size:12px;flex:none">查看</button>
@@ -3640,7 +3922,7 @@ async function renderDlLog(){
   el.querySelectorAll("button[data-redl]").forEach(b=>b.onclick=async()=>{
     const e=log[+b.dataset.redl];if(!e||!e.bb)return;
     const[lo1,la1,lo2,la2]=e.bb;
-    runDl(bboxJobs(lo1,la1,lo2,la2,e.zLo,e.zHi),e.label+"·补下",{zLo:e.zLo,zHi:e.zHi,bb:e.bb});
+    runDl(bboxJobs(lo1,la1,lo2,la2,e.zLo,e.zHi,e.base||"map"),e.label+"·补下",{zLo:e.zLo,zHi:e.zHi,bb:e.bb,base:e.base||"map"});
   });
   /* 后台逐条核对缓存还在不在（先显示「检查中」，不挡界面） */
   (async()=>{
@@ -3649,8 +3931,8 @@ async function renderDlLog(){
       const e=log[i];if(!e||!e.bb||!e.n){continue}
       try{
         const[lo1,la1,lo2,la2]=e.bb;
-        const jobs=bboxJobs(lo1,la1,lo2,la2,e.zLo,e.zHi);
-        const have=await countCached(jobs);
+        const jobs=bboxJobs(lo1,la1,lo2,la2,e.zLo,e.zHi,e.base||"map");
+        const have=await countCached(jobs,e.base||"map");
         _dlCheck[i]=have<=0?{state:"gone",have}
           :have<jobs.length?{state:"part",have}
           :{state:"ok",have};
@@ -3679,12 +3961,24 @@ async function openDl(){
   const opts=[[0,"不附带"],[2,`附带 z${Math.max(0,z0-2)}–z${z0-1}（约4倍范围）`],[4,`附带 z${Math.max(0,z0-4)}–z${z0-1}（约16倍范围）`]];
   const keep=$("dl_extra").value;
   $("dl_extra").innerHTML=opts.map(([v,t],i)=>`<option value="${v}"${(keep?+keep===v:i===1)?" selected":""}>${t}</option>`).join("");
-  const zm=await T.byZoom(),tn=Object.values(zm).reduce((a,b)=>a+b,0);
-  const nArea=((await store.get("dl_log"))||[]).length;
+  const st=await T.stat();
+  const tn=st.n,zm=st.zoom,B=bm();
+  const nArea=((await store.get("dl_log"))||[]).filter(e=>!e.base||e.base===BASEID).length;
   $("dl_have").innerHTML=tn>0
-    ? `<span style="font-size:16px">✅ 本机已缓存 <b>${tn}</b> 张 · 约 ${(tn*15/1024).toFixed(1)}MB</span>
+    ? `<span style="font-size:16px">✅ 本机已缓存 <b>${tn}</b> 张${B.name} · 约 ${(tn*B.kb/1024).toFixed(1)}MB</span>
        <div style="font-size:12px;color:var(--muted);font-weight:400;margin-top:2px">覆盖 ${nArea} 个已下载区域 · ${zoomSummary(zm)}</div>`
-    : `<span style="font-size:15px;color:#b45309">⚠️ 本机暂无离线地图：进山前请先下载</span>`;
+    : `<span style="font-size:15px;color:#b45309">⚠️ 本机暂无${B.name}缓存：进山前请先下载</span>`;
+  // 矿区范围：局部影像包本身就是矿区那一块，级别也由包决定（z11–z14），不必套 z6–13
+  const zTopMine=B.local?B.maxZ:Math.min(13,B.maxZ);
+  const mineBB=B.local&&B.bb?B.bb:[29.9,-13.5,30.9,-12.3];
+  const jobsMine=B.local?packJobs(B.zMin,B.maxZ).length
+    :bboxJobs(mineBB[0],mineBB[1],mineBB[2],mineBB[3],B.zMin,zTopMine).length;
+  const jobsZam=bboxJobs(21.5,-18.3,34.3,-7.8,6,10).length;
+  const mb=n=>Math.max(1,Math.round(n*bm().kb/1024));
+  $("dlmine_hint").innerHTML=`<b>矿区范围</b>：42881+43131 两个矿权及周边 z${B.zMin}–z${zTopMine}（约 ${jobsMine} 张 / ~${mb(jobsMine)}MB），野外作业推荐。`;
+  $("dlzambia_hint").innerHTML=`<b>全国底图</b>：赞比亚全境 z6–z10（约 ${jobsZam} 张 / ~${mb(jobsZam)}MB），只需下一次，永久有效。`;
+  // 最新影像只覆盖矿区：全国那一块对它没有意义，直接收起来
+  $("dlzambia_blk").style.display=B.local?"none":"";
   await refreshDlView();
   await updZambiaBtn();await updMineBtn();
   await renderDlLog();
@@ -3694,24 +3988,27 @@ async function openDl(){
 async function refreshDlView(){
   const {jobs,zLo,zHi}=viewJobs();
   const have=await countCached(jobs),need=jobs.length-have;
+  const kb=bm().kb;
   const go=$("dlgo");
   if(!jobs.length){$("dlv").textContent="";return}
   if(need===0){
-    $("dlv").innerHTML=`<span style="color:#166534">✅ 这片已下载完整（z${zLo}–z${zHi} 共 ${jobs.length} 张）</span>`;
+    $("dlv").innerHTML=`<span style="color:#166534">✅ 这片已下载完整（${bm().name} z${zLo}–z${zHi} 共 ${jobs.length} 张）</span>`;
     go.disabled=true;go.textContent="✅ 无需重复下载";go.style.opacity=.6;
   }else{
-    $("dlv").innerHTML=`本次 z${zLo}–z${zHi} 共 <b>${jobs.length}</b> 张，已缓存 <b>${have}</b> 张，<span style="color:#b45309">还要下 ${need} 张（约 ${Math.max(1,Math.round(need*15/1024))} MB）</span>`;
+    $("dlv").innerHTML=`本次${bm().name} z${zLo}–z${zHi} 共 <b>${jobs.length}</b> 张，已缓存 <b>${have}</b> 张，<span style="color:#b45309">还要下 ${need} 张（约 ${Math.max(1,Math.round(need*kb/1024))} MB）</span>`;
     go.disabled=false;go.textContent="下载当前视野";go.style.opacity="";
   }
 }
 async function updMineBtn(){
-  const b=$("dlmine");if(await mineDone()){b.disabled=true;b.textContent="✅ 矿区底图已下载";b.style.opacity=.55}
-  else{b.disabled=false;b.textContent="下载矿区范围底图";b.style.opacity=""}
+  const b=$("dlmine");if(await mineDone()){b.disabled=true;b.textContent=`✅ 矿区${bm().name}已下载`;b.style.opacity=.55}
+  else{b.disabled=false;b.textContent=`下载矿区范围${bm().name}`;b.style.opacity=""}
 }
 async function mineDone(){
-  const js=bboxJobs(29.9,-13.5,30.9,-12.3,6,13);
+  const B=bm();
+  const js=(B.local&&B.bb)?packJobs(B.zMin,B.maxZ)
+                          :bboxJobs(29.9,-13.5,30.9,-12.3,6,13);
   for(const i of[0,Math.floor(js.length*.3),Math.floor(js.length*.6),js.length-1]){
-    if(js[i]&&!(await T.get(js[i])))return false;
+    if(js[i]&&!(await T.get(tkeyOf(js[i]))))return false;
   }
   return true;
 }
@@ -3719,24 +4016,42 @@ async function mineDone(){
 async function updZambiaBtn(){
   const zb=$("dlzambia");
   if(await zambiaDone()){
-    zb.disabled=true;zb.textContent="✅ 赞比亚全国底图已下载";zb.style.opacity=.55;
+    zb.disabled=true;zb.textContent=`✅ 赞比亚${bm().name}已下载`;zb.style.opacity=.55;
   }else{
-    zb.disabled=false;zb.textContent="下载赞比亚全国底图";zb.style.opacity="";
+    zb.disabled=false;zb.textContent=`下载赞比亚全国${bm().name}`;zb.style.opacity="";
   }
 }
+const zambiaKey=()=>"zambia_done"+BASEID; // 两套底图各自记账
 async function zambiaDone(){
-  if(!(await store.get("zambia_done")))return false;
+  const k=zambiaKey();
+  const flagged=(await store.get(k))||(BASEID==="map"&&(await store.get("zambia_done")));
+  if(!flagged)return false;
   const js=bboxJobs(21.5,-18.3,34.3,-7.8,6,10); // 抽查四角+中间，共5张
   for(const i of[0,Math.floor(js.length*.25),Math.floor(js.length*.5),Math.floor(js.length*.75),js.length-1]){
-    if(js[i]&&!(await T.get(js[i]))){await store.set("zambia_done",false);return false}
+    if(js[i]&&!(await T.get(tkeyOf(js[i])))){await store.set(k,false);return false}
   }
   return true;
 }
 B("tilebadge").onclick =openDl;
 B("dlcancel").onclick =()=>$("dlmodal").classList.add("hidden");
-function bboxJobs(lonA,latA,lonB,latB,zLo,zHi){
+// 局部影像包的下载任务：按 manifest 里每个级别的实有 x→y 范围生成，一张不多一张不少
+function packJobs(zLo,zHi){
+  const B=bm(),c=B.cols||{},jobs=[];
+  for(let z=Math.max(zLo,B.zMin);z<=Math.min(zHi,B.maxZ);z++){
+    const per=c[z];
+    if(!per)continue;
+    for(const x of Object.keys(per)){
+      const[a,b]=per[x];
+      for(let y=a;y<=b;y++)jobs.push(z+"/"+x+"/"+y);
+    }
+  }
+  return jobs;
+}
+function bboxJobs(lonA,latA,lonB,latB,zLo,zHi,id){
   const jobs=[];
-  for(let z=zLo;z<=zHi&&z<=19;z++){
+  const B=BASEMAPS[id]||bm();
+  const zTop=Math.min(zHi,19,B.maxZ); // 卫星图只到 z17，多余级别不下空片
+  for(let z=Math.max(zLo,B.zMin||0);z<=zTop;z++){
     if(z<0)continue;
     const x0=Math.floor(lon2x(Math.min(lonA,lonB),z)),x1=Math.floor(lon2x(Math.max(lonA,lonB),z));
     const y0=Math.floor(lat2y(Math.max(latA,latB),z)),y1=Math.floor(lat2y(Math.min(latA,latB),z));
@@ -3744,42 +4059,48 @@ function bboxJobs(lonA,latA,lonB,latB,zLo,zHi){
   }
   return jobs;
 }
-async function dlOne(k,timeoutMs){ // 单张下载（带超时）：成功 true 失败 false
+async function dlOne(zxy,timeoutMs,baseId){ // 单张下载（带超时）：成功 true 失败 false
+  const B=BASEMAPS[baseId]||bm();
+  const[z,x,y]=zxy.split("/").map(Number);
   const ctrl=new AbortController();const tm=setTimeout(()=>ctrl.abort(),timeoutMs||10000);
-  try{const r=await fetch(`${OSM}/${k}.png`,{signal:ctrl.signal});
-    if(r.ok){await T.put(k,await r.blob());return true}return false
+  try{const r=await fetch(B.url(z,x,y),{signal:ctrl.signal});
+    if(r.ok){await T.put(B.key(z,x,y),await r.blob());return true}return false
   }catch(e){return false}finally{clearTimeout(tm)}
 }
 async function runDl(jobs,label,meta){
-  if(jobs.length>5000&&!confirm(`共 ${jobs.length} 张瓦片（约 ${Math.round(jobs.length*15/1024)}MB+），较多，继续？`)){await store.set("dl_job",null);return}
-  await store.set("dl_job",{jobs,label}); // 记录任务，中断可续
+  meta=meta||{};
+  const baseId=meta.base||BASEID;
+  const B=BASEMAPS[baseId]||bm();
+  if(baseId!==BASEID)await setBasemap(baseId); // 续传/后台任务：底图先对齐再画
+  if(jobs.length>5000&&!confirm(`共 ${jobs.length} 张瓦片（约 ${Math.round(jobs.length*B.kb/1024)}MB+），较多，继续？`)){await store.set("dl_job",null);return}
+  await store.set("dl_job",{jobs,label,meta:{...meta,base:baseId}}); // 记录任务，中断可续
   $("dlgo").disabled=true;$("dlzambia").disabled=true;$("dlmine").disabled=true;
   let done=0,skip=0,fail=0;const failed=[];
   for(const k of jobs){
-    if(await T.get(k)){skip++;}
-    else{if(!await dlOne(k)){fail++;failed.push(k)}
-      await new Promise(r=>setTimeout(r,120));} // 限速，尊重 OSM
+    if(await T.get(tkeyOf(k,baseId))){skip++;}
+    else{if(!await dlOne(k,0,baseId)){fail++;failed.push(k)}
+      await new Promise(r=>setTimeout(r,120));} // 限速，尊重瓦片服务
     done++;
-    if(done%25===0)await store.set("dl_job",{jobs:jobs.slice(done),label}); // 每25张存一次进度
+    if(done%25===0)await store.set("dl_job",{jobs:jobs.slice(done),label,meta:{...meta,base:baseId}}); // 每25张存一次进度
     $("dlprog").value=done/jobs.length*100;
     $("dlstat").textContent=`${label}：${done}/${jobs.length}（跳过已缓存 ${skip}${fail?"，失败 "+fail:""}）`;
   }
   if(failed.length){ // 失败自动补一轮，慢速重试
     $("dlstat").textContent=`补漏 ${failed.length} 张…`;
     let fix=0;
-    for(const k of failed){if(await dlOne(k,15000))fix++;
+    for(const k of failed){if(await dlOne(k,15000,baseId))fix++;
       await new Promise(r=>setTimeout(r,300))}
     fail-=fix;
   }
   await store.set("dl_job",null); // 完成，清除任务
   if(label.indexOf("赞比亚")===0&&fail===0){
-    await store.set("zambia_done",true);            // 全国底图完成打标
-    await store.set("first_setup_ok",1);            // 首装基础数据到位，以后不再自动下
+    await store.set("zambia_done"+baseId,true);     // 全国底图完成打标（按底图各记一份）
+    if(baseId==="map")await store.set("first_setup_ok",1); // 首装基础数据到位，以后不再自动下
     setTimeout(()=>{$("dlmodal").classList.add("hidden");
       showOffReady()},600);
   }
   if(!fail&&meta){ // 完整下载才记账：已下载的区域列表里明确写一句
-    await dlLogAdd({label,n:jobs.length,at:Date.now(),zLo:meta.zLo,zHi:meta.zHi,bb:meta.bb});
+    await dlLogAdd({label,n:jobs.length,at:Date.now(),zLo:meta.zLo,zHi:meta.zHi,bb:meta.bb,base:baseId});
   }
   $("dlgo").disabled=false;$("dlzambia").disabled=false;$("dlmine").disabled=false;
   await updZambiaBtn();await updMineBtn();
@@ -3805,7 +4126,12 @@ B("dl_extra").onchange =()=>refreshDlView();
 B("dlzambia").onclick =()=>{ // 赞比亚全境 z6–z10
   runDl(bboxJobs(21.5,-18.3,34.3,-7.8,6,10),"赞比亚底图",{zLo:6,zHi:10,bb:[21.5,-18.3,34.3,-7.8]});
 };
-B("dlmine").onclick =()=>{ // 矿区范围：42881+43131 两矿权及周边 z6–z13
+B("dlmine").onclick =()=>{ // 矿区范围：42881+43131 两矿权及周边；最新影像按包里自己的级别走
+  const B=bm();
+  if(B.local&&B.bb){
+    runDl(packJobs(B.zMin,B.maxZ),"矿区最新影像",{zLo:B.zMin,zHi:B.maxZ,bb:B.bb});
+    return;
+  }
   runDl(bboxJobs(29.9,-13.5,30.9,-12.3,6,13),"矿区底图",{zLo:6,zHi:13,bb:[29.9,-13.5,30.9,-12.3]});
 };
 
@@ -3881,7 +4207,7 @@ if(pwaBtn)pwaBtn.onclick=doInstall;
 renderInstall();
 
 /* ============ 版本检查：发布新版本后自动弹「更新」条 ============ */
-const APP_VER="20261204-1004";
+const APP_VER="20261205-1000";
 const APP_BUILD="SURV-8F3K"; /* 本 App 的唯一编号：矿区考察记录本 */
 const UPD_SNOOZE=30*60*1000; // 点「稍后」只压半小时；版本号一变立刻再提醒
 let updVer="",updSnoozedVer="",updSnoozedAt=0;
@@ -3970,7 +4296,7 @@ async function offState(){
 async function renderPrep(){
   const st=await offState();
   let tiles=0,zm={},gps="unknown",pend=0;
-  try{[tiles,zm]=await Promise.all([T.count(),T.byZoom()])}catch(e){}
+  try{const ts=await T.stat();tiles=ts.n;zm=ts.zoom}catch(e){}
   try{const p=await navigator.permissions.query({name:"geolocation"});gps=p.state}catch(e){}
   try{pend=(await S.all()).filter(s=>s.status!=="synced").length}catch(e){}
   let lb=0;try{lb=(await store.get("last_backup"))||0}catch(e){}
@@ -3983,7 +4309,7 @@ async function renderPrep(){
      s:pageOk?`${kb} KB${when?` · ${when}`:""}`
              :(st.supported?"还没缓存，断网打不开":"浏览器不支持离线缓存"),
      b:pageOk?"重存":"缓存"},
-    {act:"map",ok:mapOk,icon:"🗺",t:"离线地图",
+    {act:"map",ok:mapOk,icon:"🗺",t:`离线地图（${bm().name}）`,
      s:tiles>=100?`${tiles} 张 · ${zoomSummary(zm)}`
                  :(tiles?`仅 ${tiles} 张 · ${zoomSummary(zm)}`:"还没下载"),
      b:tiles?"补下载":"下载"},
@@ -4289,6 +4615,13 @@ B("login_tmp").onclick =()=>{
   }).catch(()=>{});   // 已登记：顺手更新名单缓存
 })();
 store.get("track_mode").then(m=>setTrackMode(m==="walk"?"walk":"car"));
+// 底图选择：上次用的是哪一套（影像包没部署时退回原底图）
+store.get("basemap").then(async v=>{
+  if(!BASEMAPS[v]||v===BASEID)return;
+  if(BASEMAPS[v].local&&!(await loadS2()))return;
+  BASEID=v;
+  if(map)map.draw();
+}).catch(()=>{});
 // 地质图层选择：上次勾了什么，这次还这么画
 store.get("layer_sel").then(v=>{
   if(!v||typeof v!=="object")return;
