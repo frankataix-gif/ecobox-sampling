@@ -1,4 +1,5 @@
-"""有新版时手机上到底会不会提示：拦一份更高的 version.txt 来验。"""
+﻿"""有新版时手机上到底会不会提示：拦一份更高的 version.txt 来验。"""
+import os
 import sys
 
 from playwright.sync_api import sync_playwright
@@ -21,7 +22,8 @@ with sync_playwright() as p:
     ctx = b.new_context(viewport={"width": 390, "height": 844}, user_agent=UA,
                         is_mobile=True, has_touch=True)
     pg = ctx.new_page()
-    pg.goto("https://sampling.ecoboxmine.com/", wait_until="load", timeout=60000)
+    pg.goto(os.environ.get("SAMPLING_URL", "https://sampling.ecoboxmine.com/"),
+            wait_until="load", timeout=60000)
     pg.wait_for_timeout(4000)
 
     app_ver = pg.evaluate("() => APP_VER")

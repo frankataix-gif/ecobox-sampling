@@ -1,12 +1,14 @@
-"""底部导航：够高、五个短名、不挤、不挡内容。"""
+﻿"""底部导航：够高、五个短名、不挤、不挡内容。"""
+import os
 import sys
 
+from _boot import as_user
 from playwright.sync_api import sync_playwright
 
 sys.stdout.reconfigure(encoding="utf-8")
 UA = ("Mozilla/5.0 (Linux; Android 12; SM-G991B) AppleWebKit/537.36 "
       "(KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36")
-WANT = ["取样", "数据", "地图", "地质", "设置"]
+WANT = ["采集", "数据", "地图", "地质", "设置"]
 bad = 0
 
 
@@ -23,8 +25,10 @@ def run(width):
         ctx = b.new_context(viewport={"width": width, "height": 760}, user_agent=UA,
                             is_mobile=True, has_touch=True, device_scale_factor=2)
         pg = ctx.new_page()
-        pg.goto("https://sampling.ecoboxmine.com/", wait_until="load", timeout=60000)
+        pg.goto(os.environ.get("SAMPLING_URL", "https://sampling.ecoboxmine.com/"),
+            wait_until="load", timeout=60000)
         pg.wait_for_timeout(3500)
+        as_user(pg)
         info = pg.evaluate("""() => {
           const nav = document.querySelector('nav');
           const btns = [...nav.querySelectorAll('button')];

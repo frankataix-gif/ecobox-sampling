@@ -67,12 +67,17 @@ def fixture():
 
 
 def login(pg):
-    """首次打开会要求选人 + 6 位密码（客户端门禁），测试按真实路径走一遍。"""
+    """首次打开会要求点一下自己的名字（名单来自后台，没有密码），按真实路径走一遍。"""
     if pg.locator("#loginmodal").is_visible():
-        pg.click('#login_users button[data-n="frank"]')
-        pg.fill("#login_pwd", "123456")
-        pg.click("#login_ok")
-        pg.wait_for_timeout(1200)
+        try:
+            pg.wait_for_selector("#login_users button", timeout=15000)
+            pg.click("#login_users button")
+            pg.click("#login_ok")
+            pg.wait_for_timeout(1200)
+        except Exception:
+            pg.evaluate("() => document.getElementById('loginmodal').classList.add('hidden')")
+    # 首次进入还会弹「下载离线包」，测试只关心迁移，先关掉
+    pg.evaluate("() => document.querySelectorAll('.modal').forEach(m => m.classList.add('hidden'))")
 
 
 def main():

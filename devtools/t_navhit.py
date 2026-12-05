@@ -1,11 +1,13 @@
-# -*- coding: utf-8 -*-
+﻿# -*- coding: utf-8 -*-
 """底部导航必须是「点得到」的：五个页面逐格打点，地图不许滑到它下面。"""
+import os
 import sys
 
+from _boot import as_user
 from playwright.sync_api import sync_playwright
 
 sys.stdout.reconfigure(encoding="utf-8")
-URL = "https://sampling.ecoboxmine.com/"
+URL = os.environ.get("SAMPLING_URL", "https://sampling.ecoboxmine.com/")
 UA = ("Mozilla/5.0 (Linux; Android 12; SM-G991B) AppleWebKit/537.36 "
       "(KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36")
 PAGES = ["pg-form", "pg-list", "pg-map", "pg-geo", "pg-set"]
@@ -39,6 +41,7 @@ with sync_playwright() as p:
     pg.on("pageerror", lambda e: errs.append(str(e)))
     pg.goto(URL, wait_until="load", timeout=60000)
     pg.wait_for_timeout(3500)
+    as_user(pg, suppress_login=True)
 
     h = pg.eval_on_selector("nav", "e => e.getBoundingClientRect().height")
     check("导航条够高", h >= 56, "%dpx" % h)

@@ -2,7 +2,7 @@
 // 鍞竴鐩爣锛?*椤甸潰鏈綋涓€瀹氳鐣欏湪鏈満**锛屾柇缃戝喎鍚姩锛堝叧鎺夊啀鎵撳紑锛夊繀椤昏兘杩涖€?
 // 鍋氭硶锛氬畨瑁呮椂鎶撲竴浠介〉闈㈠苟鏍￠獙鍐呭鍚庡啓杩?sampling-shell锛坅ctivate 涓嶆竻瀹冿級锛?
 // 瀵艰埅璇锋眰缂撳瓨浼樺厛锛堜笉绛夌綉缁滐級锛屾柊缂撳瓨娌℃嬁鍒伴〉闈箣鍓嶇粷涓嶅垹闄ゆ棫缂撳瓨銆?
-const CACHE = "sampling-v129";
+const CACHE = "sampling-v130";
 const SHELL_CACHE = "sampling-shell"; // 鍙斁鏍￠獙杩囩殑椤甸潰鏈綋
 const BASE = new URL(self.registration.scope).pathname; // /ecobox-sampling/
 const BASE_ROOT = BASE.endsWith("/") ? BASE.slice(0, -1) : BASE;

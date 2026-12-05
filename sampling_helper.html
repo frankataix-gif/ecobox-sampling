@@ -482,7 +482,7 @@ progress{width:100%;height:10px;margin-top:8px}
 
     <div class="card">
       <h3>ℹ️ 关于</h3>
-      <p style="font-size:13px;margin:0 0 10px">版本 <b id="set_ver">20261205-1000</b> · 编号 <b id="set_build">SURV-8F3K</b></p>
+      <p style="font-size:13px;margin:0 0 10px">版本 <b id="set_ver">20261205-1001</b> · 编号 <b id="set_build">SURV-8F3K</b></p>
       <button class="btn primary block hidden" id="btn_now" style="margin-bottom:8px">⬆️ 立即更新到 <span id="now_ver"></span></button>
       <button class="btn secondary block" id="btn_update">🔄 检查更新</button>
       <div id="install_card" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border)">
@@ -705,9 +705,12 @@ let LAYER={img:{},grp:{}}; // 缺省=显示，0=关闭
 const GEO_GROUPS=[["litho","岩性分区"],["abc","A/B/C 潜力分区"],["faults","断层线"],
   ["veins","实测矿脉"],["occs","矿点"],["parcels","土地证地块"],["roads","农村道路（区域资料包）"],
   ["design","厂区设计（北区/南区）"],["contours","厂区等高线 2m"]];
+// 新建仓/换设备时这三层默认关：等高线、厂区设计、土地证地块，是野外最容易糊住路的东西
+const DEF_OFF=new Set(["contours","design","parcels"]);
 function layerOn(id){
-  const i=id.indexOf(":"),box=(id.slice(0,i)==="img"?LAYER.img:LAYER.grp);
-  return box[id.slice(i+1)]!==0;
+  const i=id.indexOf(":"),key=id.slice(i+1);
+  const v=(id.slice(0,i)==="img"?LAYER.img:LAYER.grp)[key];
+  return v===undefined?!DEF_OFF.has(key):v!==0;
 }
 const labOn=()=>layerOn("grp:lab"); // 资料图上的文字标注总开关
 async function setLayer(id,on){
@@ -2589,16 +2592,20 @@ function nrDraw(ctx,w,h){
   const Y0=(lat)=>(PY(lat)-CY)*TILE+H2;
   const step=z>=13?1:z>=11?1:z>=9?2:4;
   ctx.lineCap="round";ctx.lineJoin="round";
+  // 加粗模式：白色描边 + 加宽，强光和卫星底色上也分得清
+  const NB=layerOn("grp:roadbold"),NW=cls=>NR_STYLE[cls][1]*(z>14?1.25:1)*(NB?1.7:1);
+  const NB_CASE={motorway:1,trunk:1,primary:1,secondary:1,tertiary:1};
   for(const cls of NR_ORDER){
-    const list=bk[cls];if(!list)continue;const[col,lw]=NR_STYLE[cls];
+    const list=bk[cls];if(!list)continue;const col=NR_STYLE[cls][0];
     ctx.setLineDash(cls==="track"?[6,4]:cls==="path"?[3,4]:[]);
-    ctx.strokeStyle=col;ctx.lineWidth=lw*(z>14?1.25:1);ctx.beginPath();
+    ctx.lineWidth=NW(cls);ctx.beginPath();
     for(const s of list){const p=s.p,n=p.length;
       ctx.moveTo(p[0]*AX+BX,Y0(p[1]));
       for(let i=2;i<n;i+=2*step)ctx.lineTo(p[i]*AX+BX,Y0(p[i+1]));
       if((n-2)%(2*step))ctx.lineTo(p[n-2]*AX+BX,Y0(p[n-1]));
     }
-    ctx.stroke();
+    if(NB&&NB_CASE[cls]){ctx.strokeStyle="rgba(255,255,255,.85)";ctx.lineWidth=NW(cls)+2.6;ctx.stroke()}
+    ctx.strokeStyle=col;ctx.lineWidth=NW(cls);ctx.stroke();
   }
   ctx.setLineDash([]);
   if(z>=13&&labOn()){
@@ -2686,17 +2693,17 @@ function initMap(){if(map){map.draw();return}
         ctx.save();ctx.translate(cx,cy);if(g.rot)ctx.rotate(-g.rot*Math.PI/180);
         ctx.globalAlpha=.85;ctx.drawImage(g._im,-iw/2,-ih/2,iw,ih);ctx.restore();}
     }
-    // 全国道路（OSM 全境）：底图之上、区域资料包道路之下
-    nrDraw(ctx,w,h);
     // 农村道路（43131周边 OSM：土路棕橙虚线/普通灰/干线橙）
     if(layerOn("grp:roads")){const RC={tertiary:'#f97316',secondary:'#f97316',primary:'#ef4444',trunk:'#ef4444',unclassified:'#a8a29e',residential:'#a8a29e',service:'#a8a29e',track:'#b45309'};
      const RW={tertiary:3.2,secondary:3.2,primary:3.6,trunk:3.6,unclassified:2,service:2,track:2.2};
      ctx.lineCap='round';ctx.lineJoin='round';
+     const RB=layerOn("grp:roadbold");
      for(const R of ROADS){
        ctx.beginPath();R.p.forEach((pt,i)=>{const[qx,qy]=map.toPx(pt[0],pt[1]);i?ctx.lineTo(qx,qy):ctx.moveTo(qx,qy)});
-       ctx.strokeStyle=RC[R.t]||'#a8a29e';ctx.lineWidth=RW[R.t]||2;
        if(R.t==='track')ctx.setLineDash([7,5]);
-       ctx.stroke();ctx.setLineDash([]);
+       const w0=(RW[R.t]||2)*(RB?1.6:1);
+       if(RB){ctx.strokeStyle='rgba(255,255,255,.8)';ctx.lineWidth=w0+2.2;ctx.stroke()}
+       ctx.strokeStyle=RC[R.t]||'#a8a29e';ctx.lineWidth=w0;ctx.stroke();ctx.setLineDash([]);
        if(R.n&&map.z>=12&&labOn()){const mid=R.p[Math.floor(R.p.length/2)];const[mx,my]=map.toPx(mid[0],mid[1]);
          if(mx>0&&mx<w&&my>0&&my<h){ctx.fillStyle='#0f172a';ctx.font='bold 11px sans-serif';ctx.fillText(R.n,mx,my-4)}}
      }}
@@ -2729,7 +2736,7 @@ function initMap(){if(map){map.draw();return}
       // 岩性分区：官方色半透明填充 + 细描边，大面积标符号字母
       if(layerOn("grp:litho"))for(const P of GEO.litho){if(!inView(P.b))continue;
         plot(P.r);
-        ctx.save();ctx.globalAlpha=.35;ctx.fillStyle=LITHO_COLOR[P.s]||'#ccc';ctx.fill();ctx.restore();
+        ctx.save();ctx.globalAlpha=.22;ctx.fillStyle=LITHO_COLOR[P.s]||'#ccc';ctx.fill();ctx.restore();
         ctx.strokeStyle=P.s==='Pegmatite'?'#d946ef':'rgba(60,60,60,.45)';ctx.lineWidth=P.s==='Pegmatite'?1.6:.6;ctx.stroke();
         if(P.b[2]-P.b[0]>0.03&&labOn()){let lcx=0,lcy=0;P.r.forEach(pt=>{const[qx,qy]=map.toPx(pt[0],pt[1]);lcx+=qx;lcy+=qy});
           ctx.fillStyle='rgba(51,51,51,.85)';ctx.font='10px sans-serif';ctx.fillText(P.s==='Pegmatite'?'Peg':P.s,lcx/P.r.length,lcy/P.r.length)}}
@@ -2804,26 +2811,41 @@ function initMap(){if(map){map.draw();return}
       }
     }
     // 矿证边界（视野内的才画）
+    // 矿证边界：红线 + 淡底，可在「矿证范围」卡里关掉
     const[vLa,vLo]=map.toLL(0,0),[vLb,vLo2]=map.toLL(w,h);
-    ctx.strokeStyle="rgba(0,0,0,.85)";ctx.lineWidth=1.5;ctx.fillStyle="rgba(0,0,0,.9)";ctx.font="10px sans-serif";
-    for(const L of LICENSES){
-      const[a1,o1,a2,o2]=L.bb;
-      if(a2<Math.min(vLa,vLb)||a1>Math.max(vLa,vLb)||o2<Math.min(vLo,vLo2)||o1>Math.max(vLo,vLo2))continue;
-      ctx.beginPath();let lcx=0,lcy=0;
-      L.ring.forEach((p,i)=>{const[qx,qy]=map.toPx(p[0],p[1]);lcx+=qx;lcy+=qy;i?ctx.lineTo(qx,qy):ctx.moveTo(qx,qy)});
-      ctx.closePath();ctx.save();ctx.fillStyle="rgba(0,0,0,.05)";ctx.fill();ctx.restore();ctx.stroke();
-      if(labOn())ctx.fillText(L.no,lcx/L.ring.length+4,lcy/L.ring.length);
+    if(layerOn("grp:lic")){
+      ctx.save();ctx.setLineDash([]);ctx.lineWidth=2.4;ctx.strokeStyle="rgba(190,18,60,.95)";
+      for(const L of LICENSES){
+        const[a1,o1,a2,o2]=L.bb;
+        if(a2<Math.min(vLa,vLb)||a1>Math.max(vLa,vLb)||o2<Math.min(vLo,vLo2)||o1>Math.max(vLo,vLo2))continue;
+        ctx.beginPath();let lcx=0,lcy=0;
+        L.ring.forEach((p,i)=>{const[qx,qy]=map.toPx(p[0],p[1]);lcx+=qx;lcy+=qy;i?ctx.lineTo(qx,qy):ctx.moveTo(qx,qy)});
+        ctx.closePath();ctx.save();ctx.fillStyle="rgba(190,18,60,.07)";ctx.fill();ctx.restore();ctx.stroke();
+        if(labOn()){
+          const tx=lcx/L.ring.length+4,ty=lcy/L.ring.length;
+          ctx.font="bold 11px -apple-system,sans-serif";
+          ctx.strokeStyle="rgba(255,255,255,.9)";ctx.lineWidth=3;ctx.strokeText(L.no,tx,ty);
+          ctx.strokeStyle="rgba(190,18,60,.95)";ctx.lineWidth=2.4;ctx.fillStyle="#9f1239";ctx.fillText(L.no,tx,ty);
+        }
+      }
+      ctx.restore();
     }
-    // 潜在验证区（黄色：东北块+南舌头，视野内的才画）
-    ctx.strokeStyle="rgba(202,138,4,.95)";ctx.lineWidth=2.5;ctx.fillStyle="rgba(133,77,14,.95)";ctx.font="bold 12px sans-serif";
-    for(const Z of ZONES){
-      const[a1,o1,a2,o2]=Z.bb;
-      if(a2<Math.min(vLa,vLb)||a1>Math.max(vLa,vLb)||o2<Math.min(vLo,vLo2)||o1>Math.max(vLo,vLo2))continue;
-      ctx.beginPath();let lcx=0,lcy=0;
-      Z.ring.forEach((p,i)=>{const[qx,qy]=map.toPx(p[0],p[1]);lcx+=qx;lcy+=qy;i?ctx.lineTo(qx,qy):ctx.moveTo(qx,qy)});
-      ctx.closePath();ctx.save();ctx.fillStyle="rgba(250,204,21,.3)";ctx.fill();ctx.restore();ctx.stroke();
-      if(labOn())ctx.fillText(Z.no,lcx/Z.ring.length+4,lcy/Z.ring.length);
+    // 潜在验证区（黄色：东北块+南舌头），和矿证一样可以单独关掉
+    if(layerOn("grp:zone")){
+      ctx.save();ctx.setLineDash([]);ctx.lineWidth=3;ctx.strokeStyle="rgba(180,83,9,.95)";
+      for(const Z of ZONES){
+        const[a1,o1,a2,o2]=Z.bb;
+        if(a2<Math.min(vLa,vLb)||a1>Math.max(vLa,vLb)||o2<Math.min(vLo,vLo2)||o1>Math.max(vLo,vLo2))continue;
+        ctx.beginPath();let lcx=0,lcy=0;
+        Z.ring.forEach((p,i)=>{const[qx,qy]=map.toPx(p[0],p[1]);lcx+=qx;lcy+=qy;i?ctx.lineTo(qx,qy):ctx.moveTo(qx,qy)});
+        ctx.closePath();ctx.save();ctx.fillStyle="rgba(250,204,21,.3)";ctx.fill();ctx.restore();ctx.stroke();
+        if(labOn()){ctx.fillStyle="rgba(133,77,14,.95)";ctx.font="bold 12px -apple-system,sans-serif";
+          ctx.fillText(Z.no,lcx/Z.ring.length+4,lcy/Z.ring.length)}
+      }
+      ctx.restore();
     }
+    // 全国道路（OSM 全境）画在地质填色之上、取样点之下：先看清路，再看点
+    nrDraw(ctx,w,h);
     // 野外取样点（内存缓存，同步画）；标记点画蓝色三角
     for(const s of sampleCache){if(s.latitude==null)continue;const[px,py]=map.toPx(s.latitude,s.longitude);
       if(px<-20||py<-20||px>w+20||py>h+20)continue;
@@ -3127,6 +3149,8 @@ async function setAllLayers(on){
   LAYER.grp.samp=on?1:0;
   LAYER.grp.nroad=on?1:0;
   LAYER.grp.lab=on?1:0;
+  LAYER.grp.lic=on?1:0;LAYER.grp.zone=on?1:0;LAYER.grp.roadbold=on?1:0;
+  for(const k of DEF_OFF)LAYER.grp[k]=on?1:0;
   for(const g of GEOIMG)LAYER.img[g.src]=on?1:0;
   await store.set("layer_sel",LAYER);
   if(map)map.draw();
@@ -3155,7 +3179,12 @@ async function loadRecs(){ // 网络优先，断网用上一次存下的
   REC={v:j.v||"",built:j.built_at||"",samples:j.samples.map(recNorm)};
   try{await store.set("records_cache",j)}catch(e){}
 }
-function recSample(r){ // 交给现有「详情」弹层，字段对得上
+async function refreshRecs(btn){
+  if(btn){btn.disabled=true;btn.textContent="刷新中…"}
+  await loadRecs();renderGeoPage();
+  toast(`记录表已更新 · ${REC.samples.length} 条`,2500);
+}
+function recSample(r){ //  // 交给现有「详情」弹层，字段对得上
   return{sample_id:r.id,sample_time:r.at,
     sample_type:[r.cat,r.sub,r.mineral].filter(Boolean).join(" · "),
     latitude:r.lat,longitude:r.lon,area_id:r.area,area_name:areaName(r.area),
@@ -3192,8 +3221,7 @@ function recBlock(){
   for(const r of REC.samples)(by[r.area]=by[r.area]||[]).push(r);
   const keys=Object.keys(by).sort((a,b)=>by[b].length-by[a].length);
   let h=`<div style="display:flex;align-items:center;gap:8px;padding:11px 0 2px;border-top:1px dashed #eef0f3">
-    <div style="flex:1;min-width:0"><div style="font-size:14px">📋 取样记录</div>
-    <div style="font-size:12px;color:var(--muted);margin-top:2px">和记录表同一份 · ${REC.samples.length} 条${REC.built?" · "+xesc(REC.built.slice(0,10))+" 更新":""}</div></div>
+    <div style="flex:1;min-width:0;font-size:13px;color:var(--muted)">按区域分组，点行看详情</div>
     <button data-rectog="1" style="border:1px solid var(--border);background:#fff;border-radius:8px;padding:4px 10px;font-size:13px;flex:none">${REC_OPEN?"收起":"展开"}</button></div>`;
   if(!REC_OPEN)return h;
   for(const k of keys){
@@ -3244,11 +3272,12 @@ async function mirrorBackfill(){ // 之前同步过、记录表里还没有的�
 /* ============ 资料分类：地质图 / 矿点固定在前，其余自建 ============ */
 const CAT_FIXED=[{id:"map",n:"🗺 地质图",lock:1},{id:"occ",n:"⛏ 矿点",lock:1}];
 const CAT_DEF={litho:"geo",faults:"geo",veins:"geo",abc:"pred",parcels:"right",roads:"road",
-  nroad:"road",design:"site",contours:"site",occs:"occ",samp:"occ"};
+  nroad:"road",design:"site",contours:"site",occs:"occ",samp:"occ",
+  lic:"right",zone:"pred",roadbold:"road"};
 let CAT={groups:[{id:"map",n:"🗺 地质图",lock:1},{id:"occ",n:"⛏ 矿点",lock:1},
   {id:"geo",n:"🪨 地质"},{id:"pred",n:"🎯 找矿预测"},{id:"site",n:"🏭 工程/厂区"},
   {id:"right",n:"📜 权属"},{id:"road",n:"🛣 交通/设施"}],map:{}};
-let CAT_READY=false,CAT_EDIT=false,CAT_LOCK=0;
+let CAT_READY=false,CAT_EDIT=false,CAT_LOCK=0,CAT_ALL=false;
 function normCat(){ // 固定组永远在最前两位，且不会被删掉
   const out=CAT_FIXED.map(f=>{const t=CAT.groups.find(g=>g.id===f.id);return{...f,...(t||{}),lock:1}});
   for(const g of CAT.groups)if(!CAT_FIXED.some(f=>f.id===g.id))out.push({...g});
@@ -3276,7 +3305,13 @@ function allLayers(){
   out.push({id:"grp:nroad",name:"🛣 全国道路（OSM 全境）",count:NROAD.segs||1,kind:"vec",free:1,
     sub:`已载 ${NROAD.sheets.size}/${nrTot||"?"} 片 · ${NROAD.segs.toLocaleString()} 段`});
   for(const[k,n]of GEO_GROUPS)out.push({id:"grp:"+k,name:n,count:layerCount(k),kind:"vec"});
-  out.push({id:"grp:samp",name:"📍 取样点",count:REC.samples.length,kind:"vec"}); // 记录表里的取样点
+  out.push({id:"grp:samp",name:"📍 取样点",count:REC.samples.length,kind:"vec"});
+  out.push({id:"grp:lic",name:"🔴 边界红线",count:LICENSES.length,kind:"vec",free:1,
+    sub:`${LICENSES.length} 个证 · 红线标范围`});
+  out.push({id:"grp:zone",name:"🟡 靶区轮廓",count:ZONES.length,kind:"vec",
+    sub:"资料包里手画的靶区"});
+  out.push({id:"grp:roadbold",name:"🖍 道路加粗描边",count:1,kind:"vec",free:1,
+    sub:"显示选项，不是数据"}); // 记录表里的取样点
   return out;
 }
 async function newCat(moveId){
@@ -3385,7 +3420,6 @@ async function renderGeoPage(){
     }else{
       blk+=list.map(layerRow).join("");
     }
-    if(g.id==="occ")blk+=recBlock(); // 矿点这一组顺带列出记录表里的取样记录
     secs+=`<div id="catv_${g.id}" style="scroll-margin-top:60px${gi?";border-top:1px solid var(--border)":""}">${blk}</div>`;
   });
   const stM=await T.stat("map").catch(()=>({n:0,zoom:{}}));
@@ -3404,30 +3438,48 @@ async function renderGeoPage(){
          <button class="btn secondary" data-dlbase="${id}" style="padding:7px 12px;font-size:13px">${s.n?"管理":"下载"}</button>
        </div>`);
   };
+  const allL=allLayers(),layOf=id=>{const o=allL.find(x=>x.id===id);return o?layerRow(o):""};
+  const licHolders=new Set(LICENSES.map(l=>l.holder)).size;
+  const recAreas=new Set(REC.samples.map(r=>r.area)).size;
+  const hd=(title,sub)=>`<h3>${title} <span style="font-weight:400;color:var(--muted);font-size:12px">${sub}</span></h3>`;
   el.innerHTML=
     `<div class="card"><h3>📍 区域资料包</h3>${packs.join("")||'<p class="hint">区域清单还没加载</p>'}</div>
-     <div class="card"><h3>🧭 资料分类 <span style="font-weight:400;color:var(--muted);font-size:12px">点标签直接跳</span></h3>
-       <div id="cat_tabs" style="position:sticky;top:0;z-index:6;background:var(--card);margin:0 -6px;padding:6px;display:flex;gap:6px;overflow-x:auto;-webkit-overflow-scrolling:touch;border-bottom:1px solid var(--border)">${tabs}</div>
-       ${secs}
+     <div class="card">${hd("🛣 道路","越详细越好 · 野外最常用")}
+       ${layOf("grp:nroad")}${layOf("grp:roads")}${layOf("grp:roadbold")}
        <div class="row" style="margin-top:10px">
-         <button class="btn secondary" data-all="on">全部显示</button>
-         <button class="btn secondary" data-all="off">只留底图</button>
-         <button class="btn secondary" data-editmode="1">${CAT_EDIT?"✅ 完成":"✏️ 编辑分类"}</button>
+         <button class="btn secondary" data-nrdl="1" style="flex:none">${NROAD.sheets.size?"补全全国路网":"下载全国路网"}</button>
+         ${NROAD.major?"":`<button class="btn primary" data-nrretry="1" style="flex:none">重试加载</button>`}
+         <button class="btn secondary" data-nrclr="1" style="flex:none">清空</button>
        </div>
-       ${CAT_EDIT?'<button class="btn secondary block" data-newcat="1" style="margin-top:8px">＋ 新建分类</button>':""}
+       <p class="hint" style="margin-top:8px">${nrStatus()}。缩放到 10 级以上按视野自动补 1:10 万图幅，更小的缩放只画全国骨架；补全会存 322 片（约 22 MB）。</p>
      </div>
-     <div class="card"><h3>🔤 标注与定位</h3>
-       ${row("文字标注",labOn()?"图上的名称、编号正常显示":"已关闭，图形和颜色都还在",
-         `<input type="checkbox" data-lab="1"${labOn()?" checked":""} style="width:22px;height:22px;flex:none">`)}
+     <div class="card">${hd("📜 矿证范围",`${LICENSES.length} 个 · ${licHolders} 家公司`)}
+       ${layOf("grp:lic")}
+       <div class="row" style="margin-top:10px"><button class="btn secondary" data-jump="lic" style="flex:none">📍 定位到矿证范围</button></div>
+       <p class="hint" style="margin-top:8px">红色实线是矿证边界，编号标在范围中心。到点先核对编号，再决定能不能取样。</p>
+     </div>
+     <div class="card">${hd("📋 取样记录","和记录表同一份数据")}
+       ${layOf("grp:samp")}
+       <div class="row" style="margin-top:10px">
+         <button class="btn secondary" data-recfresh="1" style="flex:none">🔄 刷新</button>
+         <a class="btn secondary" href="${REC_LINK}" target="_blank" rel="noopener" style="flex:none;text-decoration:none;display:inline-flex;align-items:center">打开记录表 ↗</a>
+       </div>
+       <p class="hint" style="margin-top:8px">${REC.samples.length?`${REC.samples.length} 条 · ${recAreas} 个区域${REC.built?" · "+xesc(REC.built.slice(0,10))+" 更新":""}`:"记录表还没拉到，联网后点刷新"}</p>
+       ${recBlock()}
+     </div>
+     <div class="card">${hd("🗺 区域地质",REG.sel.length?`已选 ${REG.sel.length} 个区域`:"还没选区域")}
+       ${GEOIMG.map(g=>layOf("img:"+g.src)).join("")}
+       ${layOf("grp:litho")}${layOf("grp:faults")}${layOf("grp:veins")}${layOf("grp:occs")}<div style="display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px dashed #eef0f3"><div style="flex:1;min-width:0"><div style="font-size:14px">🔤 图上文字标注</div><div style="font-size:12px;color:var(--muted);margin-top:2px">关掉只留图形和颜色，图上不出字</div></div><input type="checkbox" data-lab="1"${labOn()?" checked":""} style="width:22px;height:22px;flex:none"></div>
        <div class="row" style="margin-top:10px">
          <button class="btn secondary" data-jump="samp" style="flex:none">📍 取样点</button>
-         <button class="btn secondary" data-jump="lic" style="flex:none">📜 矿证</button>
-       </div>
-       <div class="row" style="margin-top:8px">
-         <button class="btn secondary" data-jump="zone" style="flex:none">🎯 验证区</button>
          <button class="btn secondary" data-jump="plant" style="flex:none">🏭 厂区</button>
        </div>
-       <p class="hint" style="margin-top:8px">点按钮直接切到地图，缩放到这一类要素的范围。</p>
+       <p class="hint" style="margin-top:8px">图幅影像、岩性、断层、矿脉、矿点都来自选中的区域资料包；文字标注关掉后图形和颜色仍然保留。</p>
+     </div>
+     <div class="card">${hd("🎯 潜在区域","人工圈定的靶区")}
+       ${layOf("grp:zone")}${layOf("grp:abc")}
+       <div class="row" style="margin-top:10px"><button class="btn secondary" data-jump="zone" style="flex:none">🎯 定位到验证区</button></div>
+       <p class="hint" style="margin-top:8px">黄框是手画的验证靶区，A/B/C 是地质潜力分区，两套各自开关。</p>
      </div>
      <div class="card"><h3>📥 离线底图</h3>
        ${baseRow("map",stM)}${baseRow("sat",stS)}
@@ -3435,18 +3487,23 @@ async function renderGeoPage(){
        <p class="hint" style="margin-top:8px">三套底图分开存，换底图不会影响已下载的其他套。卫星图是 1 m 影像（Esri/Maxar），看地物、河道、露头比地理图清楚；同样范围体积约大一倍，进山前按需下载。</p>
        <p class="hint">${stF?`最新影像是 Sentinel-2 的 10 m 影像（${s2.date} 拍摄，覆盖两个矿权及周边 z${BASEMAPS.fresh.zMin}–z${BASEMAPS.fresh.maxZ}），专门用来看变化：季度之间开挖面扩了多少、新便道通到哪。10 m 一个像素就是 10 米，看不了单个钻孔平台和车辆，要细节请用卫星图。`:"最新影像包未部署（这台设备的部署里没有 s2tiles/），先只用地理图和卫星图。"}</p>
      </div>
-     <div class="card"><h3>🛣 全国道路（OSM）</h3>
-       ${row(`全赞比亚路网 <span style="color:var(--muted);font-size:12px">${NROAD.segs.toLocaleString()} 段</span>`,nrStatus(),
-         `<button class="btn secondary" data-nrdl="1" style="padding:7px 12px;font-size:13px;flex:none">${NROAD.sheets.size?"补全":"下载"}</button>`)}
-       <div class="row" style="margin-top:10px">
-         <button class="btn secondary" data-nrclr="1" style="flex:none">清空已载图幅</button>
-         ${NROAD.major?"":`<button class="btn primary" data-nrretry="1" style="flex:none">重试加载</button>`}
+     <div class="card">${hd("🗂 资料分类","全部图层 · 整理与归组")}
+       <div class="row"><button class="btn secondary" data-catall="1" style="flex:1">${CAT_ALL?"收起":"展开全部图层"}</button></div>
+       <p class="hint" style="margin:6px 0 0">上面五张卡里的开关和这里是同一批图层：在这里改分组、改名、排序，不会丢设置。</p>
+       <div id="cat_all_box"${CAT_ALL?"":' style="display:none"'}>
+         <div id="cat_tabs" style="position:sticky;top:0;z-index:6;background:var(--card);margin:0 -6px;padding:6px;display:flex;gap:6px;overflow-x:auto;-webkit-overflow-scrolling:touch;border-bottom:1px solid var(--border)">${tabs}</div>
+         ${secs}
+         <div class="row" style="margin-top:10px">
+           <button class="btn secondary" data-all="on">全部显示</button>
+           <button class="btn secondary" data-all="off">只留底图</button>
+           <button class="btn secondary" data-editmode="1">${CAT_EDIT?"✅ 完成":"✏️ 编辑分类"}</button>
+         </div>
+         ${CAT_EDIT?'<button class="btn secondary block" data-newcat="1" style="margin-top:8px">＋ 新建分类</button>':""}
        </div>
-       <p class="hint" style="margin-top:8px">显示开关在「资料分类 → 交通/设施 → 全国道路」。按 1:10 万图幅分片，缩放到 10 级以上自动加载视野内的图幅；低缩放下只画全国骨架，不占流量。</p>
      </div>`;
   el.onchange=e=>{const t=e.target;
     if(t.dataset.lab)return setLayer("grp:lab",t.checked).then(()=>renderGeoPage());
-    if(t.dataset.lay)return setLayer(t.dataset.lay,t.checked);
+    if(t.dataset.lay)return setLayer(t.dataset.lay,t.checked).then(()=>renderGeoPage());
     if(t.dataset.move){
       const v=t.value;
       if(v==="__new")return newCat(t.dataset.move);
@@ -3475,6 +3532,8 @@ async function renderGeoPage(){
     else if(b.dataset.editmode){CAT_EDIT=!CAT_EDIT;renderGeoPage()}
     else if(b.dataset.catedit)catEdit(b.dataset.catedit);
     else if(b.dataset.rectog){REC_OPEN=!REC_OPEN;renderGeoPage()}
+    else if(b.dataset.catall){CAT_ALL=!CAT_ALL;renderGeoPage()}
+    else if(b.dataset.recfresh)refreshRecs(b)
   };
   // 滚动时让顶部标签跟着亮
   const box=scrollBox(el),tgt=box===document.scrollingElement?window:box;
@@ -3907,8 +3966,8 @@ async function renderDlLog(){
       : st.state==="part"
       ? `<span style="color:#b45309;font-weight:600">⚠️ 只剩 ${st.have}/${e.n} 张</span>`
       : st.state==="gone"
-      ? `<span style="color:#b91c1c;font-weight:600">❌ 缓存已失效</span>`
-      : `<span style="color:var(--muted)">检查中…</span>`;
+      ? `<span style="color:#b91c1c;font-weight:600">❌ ${e.n} 片缓存已失效</span>`
+      : `<span style="color:var(--muted)">共 ${e.n} 片 · 检查中…</span>`;
     return `<div style="display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid var(--border);font-size:13px">
       <span style="flex:1;min-width:0">
         <div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">🗺 ${e.label} <span style="font-size:11px;color:var(--muted);border:1px solid var(--border);border-radius:4px;padding:0 3px">${tag}</span></div>
@@ -4207,7 +4266,7 @@ if(pwaBtn)pwaBtn.onclick=doInstall;
 renderInstall();
 
 /* ============ 版本检查：发布新版本后自动弹「更新」条 ============ */
-const APP_VER="20261205-1000";
+const APP_VER="20261205-1001";
 const APP_BUILD="SURV-8F3K"; /* 本 App 的唯一编号：矿区考察记录本 */
 const UPD_SNOOZE=30*60*1000; // 点「稍后」只压半小时；版本号一变立刻再提醒
 let updVer="",updSnoozedVer="",updSnoozedAt=0;

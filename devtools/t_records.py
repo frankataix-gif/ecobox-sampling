@@ -1,13 +1,15 @@
-# -*- coding: utf-8 -*-
+﻿# -*- coding: utf-8 -*-
 """矿点 分类里同步 records.html 的取样记录；照片同时进记录表的媒体库。"""
+import os
 import sys
 
+from _boot import as_user
 from playwright.sync_api import sync_playwright
 
 sys.stdout.reconfigure(encoding="utf-8")
 UA = ("Mozilla/5.0 (Linux; Android 12; SM-G991B) AppleWebKit/537.36 "
       "(KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36")
-BASE = "https://sampling.ecoboxmine.com"
+BASE = os.environ.get("SAMPLING_URL", "https://sampling.ecoboxmine.com").rstrip("/")
 bad = 0
 
 
@@ -25,6 +27,7 @@ with sync_playwright() as p:
     pg = ctx.new_page()
     pg.goto(BASE + "/", wait_until="load", timeout=60000)
     pg.wait_for_timeout(4000)
+    as_user(pg)
     pg.evaluate("async () => await selectRegion('serenje', true)")
     pg.click('nav button[data-pg="pg-geo"]')
     pg.wait_for_timeout(2500)
@@ -34,29 +37,30 @@ with sync_playwright() as p:
     check("记录条数", n == 40, "%d 条" % n)
 
     # 2. 记录块在「矿点」组里，不在别处
-    in_occ = pg.evaluate("""() => {
-      const g = document.getElementById('catv_occ');
-      return !!g && g.textContent.includes('取样记录');
+    in_card = pg.evaluate("""() => {
+      const b = document.querySelector('#geo_page button[data-rectog]');
+      const card = b && b.closest('.card');
+      return !!card && card.textContent.includes('取样记录') && !document.getElementById('catv_occ').contains(b);
     }""")
-    check("记录挂在矿点组", in_occ)
+    check("记录在自己的卡里", in_card)
 
     # 3. 默认收起，点开展开全部 40 条
-    rows0 = pg.evaluate("() => document.querySelectorAll('#catv_occ [data-rec]').length")
-    pg.click('#catv_occ button[data-rectog]')
+    rows0 = pg.evaluate("() => document.querySelectorAll('#geo_page [data-rec]').length")
+    pg.click('#geo_page button[data-rectog]')
     pg.wait_for_timeout(900)
-    rows = pg.evaluate("() => document.querySelectorAll('#catv_occ [data-rec]').length")
+    rows = pg.evaluate("() => document.querySelectorAll('#geo_page [data-rec]').length")
     check("展开列出全部记录", rows0 == 0 and rows == 40, "%d → %d" % (rows0, rows))
 
     # 4. 缩略图真的能显示（媒体库是公开可读的）
     pg.wait_for_timeout(2500)
     thumb = pg.evaluate("""() => {
-      const img = document.querySelector('#catv_occ [data-rec] img');
+      const img = document.querySelector('#geo_page [data-rec] img');
       return img ? [img.complete, img.naturalWidth] : [false, 0];
     }""")
     check("缩略图能加载", thumb[0] and thumb[1] > 0, "w=%s" % thumb[1])
 
     # 4b. 按矿区归类，没配名字的也念得出来
-    labels = pg.evaluate("""() => [...document.querySelectorAll('#catv_occ div')]
+    labels = pg.evaluate("""() => [...document.querySelectorAll('#geo_page div')]
         .filter(d => /· \\d+ 条/.test(d.textContent) && d.children.length === 0)
         .map(d => d.textContent.trim())""")
     joined = " / ".join(labels[1:])
@@ -64,8 +68,8 @@ with sync_playwright() as p:
     check("未配名的矿区可读", any("Chitambo 1230SE" in x for x in labels) and any("未归属" in x for x in labels), joined)
 
     # 5. 点一行 → 详情弹层，带照片
-    first = pg.evaluate("() => document.querySelector('#catv_occ [data-rec]').dataset.rec")
-    pg.click('#catv_occ [data-rec]')
+    first = pg.evaluate("() => document.querySelector('#geo_page [data-rec]').dataset.rec")
+    pg.click('#geo_page [data-rec]')
     pg.wait_for_timeout(900)
     modal = pg.evaluate("""(sid) => {
       const vis = [...document.querySelectorAll('.modal')].filter(m => m.getBoundingClientRect().width > 0);
@@ -87,7 +91,7 @@ with sync_playwright() as p:
 
     # 6. 记录表入口
     link = pg.evaluate("""() => {
-      const a = [...document.querySelectorAll('#catv_occ a')].find(x => x.href.includes('records.html'));
+      const a = [...document.querySelectorAll('#geo_page a')].find(x => x.href.includes('records.html'));
       return a ? a.href : '';
     }""")
     check("有记录表入口", link == "https://ops.ecoboxmine.com/records.html", link)
@@ -96,7 +100,7 @@ with sync_playwright() as p:
     pg.route("**/api/photos/*", lambda route: route.fulfill(
         status=200, content_type="application/json",
         body='{"ok":true,"sample_id":"X","photos":[{"idx":9,"url":"/sampling/api/photo/X/09.jpg"}]}'))
-    pg.click('#catv_occ [data-rec]')
+    pg.click('#geo_page [data-rec]')
     pg.wait_for_timeout(1500)
     live = pg.evaluate("""() => [...document.querySelectorAll('.modal img')]
         .map(i => i.getAttribute('src') || '')
@@ -117,11 +121,11 @@ with sync_playwright() as p:
         check("照片清单接口", False, str(e)[:80])
 
     # 7. 开关照常（记录块不能挡住图层勾选）
-    pg.click('#catv_occ input[data-lay="grp:occs"]')
+    pg.click('#geo_page input[data-lay="grp:occs"]')
     pg.wait_for_timeout(600)
     on = pg.evaluate("() => layerOn('grp:occs')")
     check("矿点开关照常", on is False, "on=%s" % on)
-    pg.click('#catv_occ input[data-lay="grp:occs"]')
+    pg.click('#geo_page input[data-lay="grp:occs"]')
     pg.wait_for_timeout(400)
 
     # 7b. 取样点画在地图上（矿点组里的「📍 取样点」）

@@ -1,13 +1,14 @@
-# -*- coding: utf-8 -*-
+﻿# -*- coding: utf-8 -*-
 """下行同步：一台设备传上去的记录，另一台设备（干净的浏览器）能自动/手动拉回来。"""
 import json
+import os
 import sys
 import time
 
 from playwright.sync_api import sync_playwright
 
 sys.stdout.reconfigure(encoding="utf-8")
-URL = "https://sampling.ecoboxmine.com/"
+URL = os.environ.get("SAMPLING_URL", "https://sampling.ecoboxmine.com/")
 UA = ("Mozilla/5.0 (Linux; Android 12; SM-G991B) AppleWebKit/537.36 "
       "(KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36")
 STAMP = time.strftime("%H%M%S")

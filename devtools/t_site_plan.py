@@ -1,15 +1,17 @@
-# -*- coding: utf-8 -*-
+﻿# -*- coding: utf-8 -*-
 """Factory-design layers: north/south zones + 2 m contours loaded, toggled and drawn."""
 import json
+import os
 import sys
 import urllib.request
 
+from _boot import as_user
 from playwright.sync_api import sync_playwright
 
 sys.stdout.reconfigure(encoding="utf-8")
 UA = ("Mozilla/5.0 (Linux; Android 12; SM-G991B) AppleWebKit/537.36 "
       "(KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36")
-BASE = "https://sampling.ecoboxmine.com"
+BASE = os.environ.get("SAMPLING_URL", "https://sampling.ecoboxmine.com").rstrip("/")
 bad = 0
 
 
@@ -53,6 +55,7 @@ with sync_playwright() as p:
     pg = ctx.new_page()
     pg.goto(BASE + "/", wait_until="load", timeout=60000)
     pg.wait_for_timeout(4000)
+    as_user(pg)
 
     # 1. pack reaches the app (stale offline cache must be replaced by v2)
     ok = pg.evaluate("async () => await selectRegion('serenje', true)")
@@ -75,12 +78,12 @@ with sync_playwright() as p:
       return { design: !!a, contours: !!b, designOn: a ? a.checked : null, contOn: b ? b.checked : null };
     }""")
     check("地质图页有厂区开关", on_geo["design"] and on_geo["contours"], str(on_geo))
-    check("两个图层默认打开", on_geo["designOn"] is True and on_geo["contOn"] is True)
+    check("两个图层默认关闭", on_geo["designOn"] is False and on_geo["contOn"] is False, str(on_geo))
 
     # 3. 地图跳到厂区，等高线确实画出来
-    pg.click('nav button[data-pg="pg-map"]')
+    pg.evaluate("async () => { await setLayer('grp:design', true); await setLayer('grp:contours', true); }")
     pg.wait_for_timeout(600)
-    pg.click("#mplant")
+    pg.click('#geo_page button[data-jump="plant"]')
     pg.wait_for_timeout(2500)
     z = pg.evaluate("() => map.z")
     mid = pg.evaluate("() => map.toLL(map.cv.width / devicePixelRatio / 2, map.cv.height / devicePixelRatio / 2)")

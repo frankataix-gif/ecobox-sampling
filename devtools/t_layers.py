@@ -1,4 +1,5 @@
-"""地质图入口 + 离线下载提示：勾选生效、记住选择、已下载区域可见。"""
+﻿"""地质图入口 + 离线下载提示：勾选生效、记住选择、已下载区域可见。"""
+import os
 import sys
 
 from playwright.sync_api import sync_playwright
@@ -21,10 +22,18 @@ with sync_playwright() as p:
     ctx = b.new_context(viewport={"width": 390, "height": 844}, user_agent=UA,
                         is_mobile=True, has_touch=True)
     pg = ctx.new_page()
-    pg.goto("https://sampling.ecoboxmine.com/", wait_until="load", timeout=60000)
+    pg.goto(os.environ.get("SAMPLING_URL", "https://sampling.ecoboxmine.com/"),
+            wait_until="load", timeout=60000)
     pg.wait_for_timeout(4000)
 
     # 1. 地质图页存在且能打开
+    pg.evaluate("""async () => {
+      await store.set('user', 'elizabeth'); await store.set('user_login', 'elizabeth');
+      await store.set('recorder', 'elizabeth'); await store.set('first_setup_ok', 1);
+    }""")
+    pg.reload(wait_until="load")
+    pg.wait_for_timeout(3000)
+# 1.    pg.wait_for_timeout(2000)  # index.html 的 meta refresh 会再导航一次
     pg.click('nav button[data-pg="pg-geo"]')
     pg.wait_for_timeout(1200)
     check("地质图页可见", pg.is_visible("#pg-geo"))
@@ -56,7 +65,7 @@ with sync_playwright() as p:
     pg.wait_for_timeout(500)
 
     # 5. 从地质图页点「管理」→ 自动进地图并弹出面板，说清"还要下多少"
-    pg.click('#geo_page button[data-dl]')
+    pg.click('#geo_page button[data-dlbase]')
     pg.wait_for_timeout(3500)
     check("管理入口能打开下载面板", pg.is_visible("#dlmodal"))
     line = pg.inner_text("#dlv")

@@ -1,10 +1,12 @@
-"""地图第一屏：默认落点、点位计数、点按弹出点位信息。"""
+﻿"""地图第一屏：默认落点、点位计数、点按弹出点位信息。"""
+import os
 import sys
 
+from _boot import as_user
 from playwright.sync_api import sync_playwright
 
 sys.stdout.reconfigure(encoding="utf-8")
-BASE = "https://sampling.ecoboxmine.com/"
+BASE = os.environ.get("SAMPLING_URL", "https://sampling.ecoboxmine.com/")
 UA = ("Mozilla/5.0 (Linux; Android 12; SM-G991B) AppleWebKit/537.36 "
       "(KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36")
 bad = 0
@@ -28,6 +30,7 @@ with sync_playwright() as p:
     pg.on("pageerror", lambda e: errs.append(str(e)))
     pg.goto(BASE, wait_until="load", timeout=60000)
     pg.wait_for_timeout(3000)
+    as_user(pg)
 
     check("无脚本错误", not errs, errs[:1])
     check("首屏是地图", pg.eval_on_selector("#pg-map", "e => !e.classList.contains('hidden')"))

@@ -347,8 +347,8 @@
 - 底部导航 4 项：`pg-form`（野外取样）/ `pg-list`（历史数据）/ `pg-map`（地图）/ `pg-set`（设置）。
 - 顶部栏只剩 `.netdot`（网络状态点）+「同步」按钮（`#syncbtn`），**不再有标题**；`header` padding 6px、按钮 30px 高，整条 42px，把竖向空间还给内容。
 - 设置页「☁️ 云端同步」默认只显示状态句（`#cloud_state`：已连接 / 未连接）+「测试连接」；Worker 地址与令牌收进 `<details>`「高级」，`#s_token` 不再默认暴露。令牌正常走 `?t=` 链接一次性写入（`store.app_token`），401 时提示「用带 ?t= 的链接重新打开」。
-- 设置页 9 个分区，按使用频率排：**🚦出发前检查 / 📲添加到桌面 / ☁️云端同步 / 📊本机数据（记录人合并进来，进页面自动统计）/ 📤备份与恢复（导出+云恢复+JSON 恢复，「更多格式 GPX/KML/CSV」折叠）/ 🗂矿证 / 🔄版本更新（`#btn_now` 立即更新 + 强制重下折叠）/ ℹ️使用说明（折叠）/ 🗑危险操作**。
-  改版时删掉：单独「记录人」卡片、「刷新统计」按钮（进页面即算）、危险操作卡里重复的版本号、旧「说明」里的重复条目。回归：`t_settings.py`（18 条）。
+- 设置页 4 张卡（2026-12 收敛），按「我是谁 → 出门前 → 平时 → 排障」排：**👤 我（使用人 +「打开先看地图」+ 本机标识）/ 🚦 出发前（离线页面 / 离线地图 / 定位权限 + 一键准备 + 高级：旧云端地址与令牌）/ 💾 数据（统计、云端状态、导出备份 / 从备份恢复 / 从云端恢复、GPX/KML/CSV、换机迁移、数据体检、清空本机）/ ℹ️ 关于（版本 + 检查更新 + 安装步骤 + 使用说明）**。
+  改版时删掉：单独「记录人」卡片、「刷新统计」按钮（进页面即算）、危险操作卡里重复的版本号、旧「说明」里的重复条目。回归：`t_settings.py`（11 条）。
 - 有新版本时三个入口同时亮：底部条「立即更新」、导航「⚙️ 设置」上的红点（`#setdot`）、设置页 `#btn_now`；三者都走同一个 `applyUpdate()`。
 - 坑：`$("id").onclick=…` 是顶层语句，删元素忘删绑定会抛错并让**该 script 后面所有顶层绑定全部不执行**（按钮集体失灵）。改设置页后必跑 `.agent_tmp/audit_ids.py` 查「JS 引用但 HTML 没有」的 id。
 - `pg-form` 内两个视图，用 `#formtabs` 切换：`tab_cur`（野外取样，录入表单）、`tab_trip`（行程，轨迹记录 + 历史行程）。
@@ -531,27 +531,31 @@
 - 页面内子标签（`✏️ 取样` / `🧭 行程`）保留 emoji，和底部短名分层。窄屏 ≤360px 字号降到 13.5px。
 - `#setdot` 用 `top:50% + translateY(-50%)`、`left:calc(50% + 18px)` 贴住两字标签。
 
-## 设置页结构（2026-11 重排）
+## 设置页结构（2026-12 收敛成四张卡）
 
-七张卡，按“出门前 → 平时 → 排障”排：🚦 出发前 / 📲 桌面图标 / ☁️ 同步与云端 / 💾 备份与恢复 /
-👤 记录人与本机 / 📊 本机数据 / 🔄 版本与帮助（末尾单独一张危险操作）。
+👤 我 / 🚦 出发前 / 💾 数据 / ℹ️ 关于。脚本锚点一个没删，只是重新分组。
 
-- **删掉的重复**：备份卡里「选备份文件，开始搬」与「从备份文件恢复」是同一个 `#file_import`，删掉前者及其绑定
-  `B("btn_migrate")`（`btn_migrate2` 在数据页空态里仍在用）。
-- **修好的死代码**：`openLogin()` / `#loginmodal` 原本全站没有入口（记录人只能显示不能换），现在设置页
-  「记录人与本机」有关联的 `#btn_login`「切换」按钮。
-- **云端状态说实话**：`renderCloudState()` 原来依据旧的 `app_token`（workers.dev 时代）判断，新同步走
-  `device_creds.token` + 同源 `/api`，所以老逻辑会误报“没连上”。现在读 `ensureDevice()` 的 token 和
-  `S.all()` 的待传条数，输出“云端已就绪 / 还没登记 / 当前离线”。
-- **遗留东西收进折叠**：`#s_worker` / `#s_token` / `#btn_synctest` 只服务旧云端（AI 识别 `/ocr`、历史 `/samples`），
-  连同「测试旧云端连接」一起放进 `#adv_box`，并说明“日常同步不用管”。
-- **资料入口归位**：`licences.html` 挪到地质页底部，`sampling_history.html` 挪到数据页底部，设置页不再重复。
-- 现存给脚本的锚点都保留了：`prep_list/sum`、`btn_prep_all`、`install_card/inst_state/inst_sub/inst_steps/btn_install`、
-  `cloud_state`、`btn_backup/btn_import/btn_pull/pull_info/file_import`、`btn_gpx/kml/csv/trk_clear`、
-  `set_user/set_devlabel/btn_devlabel/set_device/set_startmap`、`set_stat/set_health/btn_health`、
-  `set_ver/btn_now/now_ver/btn_update/btn_force_update/help_box`、`btn_wipe`。
-- 回归：`devtools/t_settings.py`（七卡标题、恢复入口唯一、出发前清单、切换记录人可登录、云端状态文案、
-  起始页开关、资料入口位置）；`devtools/t_nav.py`（两种宽度的导航高度/名称/不溢出/不挡内容）。
+- **「我」**：`#set_user` 显示当前记录人 + `#btn_login`「更换」（点开 `#loginmodal`，里面是人员名单按钮，
+  点名字 + `#login_ok` 即换人，**没有密码框**）；`#set_startmap` 控制「打开 App 先看地图」；`#set_device` 是本机标识。
+- **「出发前」**：`#prep_list` 三项（📱 离线页面 / 🗺 离线地图 / 📍 定位权限）+ `#prep_sum` + `#btn_prep_all`
+  一键准备；旧云端 `#s_worker` / `#s_token` / `#btn_synctest` 收在 `#adv_box` 折叠里。
+- **「数据」**：`#set_stat` 统计、`#cloud_state` 状态句、`#btn_backup` / `#btn_import` / `#file_import` /
+  `#btn_pull` / `#pull_info` 备份与恢复、`#btn_gpx/kml/csv` 导出、`#btn_health` 体检、`#btn_wipe` 清空。
+  旧的 `#btn_migrate` 已并进 `#btn_import`（`btn_migrate2` 只在数据页空态用）。
+- **「关于」**：`#set_ver` / `#set_build` / `#btn_now` / `#btn_update` / `#btn_force_update` / `#install_card` / `#help_box`。
+- 资料入口不在这里：`licences.html` 在地质页底部，`sampling_history.html` 在数据页底部。
+- 回归：`devtools/t_settings.py`（四卡标题、恢复入口唯一、出发前清单、登录框有名单没密码、云端状态、起始页开关、资料入口位置）。
+
+## 回归测试怎么跑（2026-12）
+
+- 公用开场 `devtools/_boot.py`：`as_user(pg)` 先把 `store` 里的 `user/user_login/recorder` 写成名单里的名字再刷新；
+  **不写就会撞「你是谁」弹层**（`#loginmodal`）把点击全吃掉。纯 UI 测试用 `suppress_login=True` 彻底压住弹层。
+- 纯前端测试跑本地：`py -3.12 -m http.server 8787` 后 `$env:SAMPLING_URL="http://127.0.0.1:8787/"`；
+  跑之前先 `py -3.12 devtools/bump_version.py` 让版本一致，否则 `t_update_bar` / `t_version_sync` 会拦。
+- 走 Worker 的 `t_cloud_pull` / `t_client_sync` / `t_sync_api` 必须打线上（`https://sampling.ecoboxmine.com/`），
+  它们会真的写 D1 再自己删掉。
+- 需要 Cloudflare 权限的（`t_isolation` / `t_update_bar`）：`$env:CLOUDFLARE_API_TOKEN = (py -3.12 ops/cf_env.py print)`。
+- `t_render.py` 只是抓图工具（没有 PASS/FAIL），默认抓 `https://ops.ecoboxmine.com/sampling/`。
 
 ## 取样记录同步：「矿点」组直接列出记录表的内容（2026-11-24）
 

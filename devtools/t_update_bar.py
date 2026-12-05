@@ -1,7 +1,8 @@
-"""更新提示不该再自己冒出来；版本漂移时部署脚本必须拦住。"""
+﻿"""更新提示不该再自己冒出来；版本漂移时部署脚本必须拦住。"""
 import io
 import shutil
 import subprocess
+import os
 import sys
 
 from playwright.sync_api import sync_playwright
@@ -24,7 +25,8 @@ with sync_playwright() as p:
     ctx = b.new_context(viewport={"width": 390, "height": 844}, user_agent=UA,
                         is_mobile=True, has_touch=True)
     pg = ctx.new_page()
-    pg.goto("https://sampling.ecoboxmine.com/", wait_until="load", timeout=60000)
+    pg.goto(os.environ.get("SAMPLING_URL", "https://sampling.ecoboxmine.com/"),
+            wait_until="load", timeout=60000)
     pg.wait_for_timeout(5000)
     shown = pg.eval_on_selector("#update_tip", "e => getComputedStyle(e).display !== 'none'")
     ver = pg.evaluate("() => APP_VER")

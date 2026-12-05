@@ -1,11 +1,12 @@
-"""版本必须三处一致（页面 / version.txt / SW），否则「立即更新」永远关不掉。"""
+﻿"""版本必须三处一致（页面 / version.txt / SW），否则「立即更新」永远关不掉。"""
 import io
 import re
+import os
 import sys
 import urllib.request
 
 sys.stdout.reconfigure(encoding="utf-8")
-BASE = "https://sampling.ecoboxmine.com/"
+BASE = os.environ.get("SAMPLING_URL", "https://sampling.ecoboxmine.com/")
 bad = 0
 
 

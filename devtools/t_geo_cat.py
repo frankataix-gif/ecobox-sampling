@@ -1,5 +1,6 @@
-# -*- coding: utf-8 -*-
+﻿# -*- coding: utf-8 -*-
 """Geo page categories: 地质图 / 矿点 fixed first, user-created groups work."""
+import os
 import sys
 
 from playwright.sync_api import sync_playwright
@@ -7,7 +8,7 @@ from playwright.sync_api import sync_playwright
 sys.stdout.reconfigure(encoding="utf-8")
 UA = ("Mozilla/5.0 (Linux; Android 12; SM-G991B) AppleWebKit/537.36 "
       "(KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36")
-BASE = "https://sampling.ecoboxmine.com"
+BASE = os.environ.get("SAMPLING_URL", "https://sampling.ecoboxmine.com").rstrip("/")
 bad = 0
 
 
@@ -24,10 +25,19 @@ with sync_playwright() as p:
                         is_mobile=True, has_touch=True)
     pg = ctx.new_page()
     pg.goto(BASE + "/", wait_until="load", timeout=60000)
+    pg.wait_for_timeout(2000)  # index.html 的 meta refresh 会再导航一次
+    pg.evaluate("""async () => {
+      await store.set('user', 'elizabeth'); await store.set('user_login', 'elizabeth');
+      await store.set('recorder', 'elizabeth'); await store.set('first_setup_ok', 1);
+    }""")
+    pg.reload(wait_until="load")
+    pg.wait_for_timeout(3000)
     pg.wait_for_timeout(3500)
     pg.evaluate("async () => await selectRegion('serenje', true)")
     pg.click('nav button[data-pg="pg-geo"]')
     pg.wait_for_timeout(1500)
+    pg.click('#geo_page button[data-catall]')
+    pg.wait_for_timeout(1000)
 
     # 1. 两个固定组排在最前
     groups = pg.evaluate("() => CAT.groups.map(g => g.n)")
@@ -80,13 +90,17 @@ with sync_playwright() as p:
     pg.wait_for_timeout(3500)
     pg.click('nav button[data-pg="pg-geo"]')
     pg.wait_for_timeout(1500)
+    pg.click('#geo_page button[data-catall]')
+    pg.wait_for_timeout(800)
     kept = pg.evaluate("() => [layerGroup('grp:contours'), CAT.groups.some(g => g.n === '物探异常')]")
     check("刷新后保留", kept == [new_id, True], str(kept))
 
     # 7. 图层开关照常
+    before = pg.evaluate("() => layerOn('grp:contours')")
     pg.click('#geo_page input[data-lay="grp:contours"]')
     pg.wait_for_timeout(900)
-    check("开关照常", pg.evaluate("() => layerOn('grp:contours')") is False)
+    after = pg.evaluate("() => layerOn('grp:contours')")
+    check("开关照常", after is not before, "%s -> %s" % (before, after))
     pg.click('#geo_page input[data-lay="grp:contours"]')
     pg.wait_for_timeout(600)
 
