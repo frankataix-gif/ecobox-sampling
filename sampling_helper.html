@@ -482,7 +482,7 @@ progress{width:100%;height:10px;margin-top:8px}
 
     <div class="card">
       <h3>ℹ️ 关于</h3>
-      <p style="font-size:13px;margin:0 0 10px">版本 <b id="set_ver">20261205-1010</b> · 编号 <b id="set_build">SURV-8F3K</b></p>
+      <p style="font-size:13px;margin:0 0 10px">版本 <b id="set_ver">20261205-1012</b> · 编号 <b id="set_build">SURV-8F3K</b></p>
       <button class="btn primary block hidden" id="btn_now" style="margin-bottom:8px">⬆️ 立即更新到 <span id="now_ver"></span></button>
       <button class="btn secondary block" id="btn_update">🔄 检查更新</button>
       <div id="install_card" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border)">
@@ -2626,7 +2626,7 @@ function nrDraw(ctx,w,h){
   const NB_CASE={motorway:1,trunk:1,primary:1};
   for(const cls of NR_ORDER){
     const list=bk[cls];if(!list)continue;const col=NR_STYLE[cls][0];
-    ctx.setLineDash(cls==="track"?[6,4]:cls==="path"?[3,4]:[]);
+    ctx.setLineDash(cls==="path"?[3,4]:[]);
     ctx.lineWidth=NW(cls);ctx.beginPath();
     for(const s of list){const p=s.p,n=p.length;
       ctx.moveTo(p[0]*AX+BX,Y0(p[1]));
@@ -2727,17 +2727,17 @@ function initMap(){if(map){map.draw();return}
         ctx.globalAlpha=.85;ctx.drawImage(g._im,-iw/2,-ih/2,iw,ih);ctx.restore();}
     }
     // 农村道路（43131周边 OSM）：底图多是卫星图，所以一律白色 + 深色描边，
-    // 靠粗细和虚实分等级——白色在深绿丛林/裸土上都显眼，深色描边保证浅色地面也不糊。
+    // 靠粗细分等级——白色在深绿丛林/裸土上都显眼，深色描边保证浅色地面也不糊。
+    // 一律实线：虚线间隙会透出卫星图上的棕色土路，看着像一串独立的小路标记。
     if(layerOn("grp:roads")){
      const RW={tertiary:2.8,secondary:2.8,primary:3.6,trunk:3.6,unclassified:1.8,residential:1.8,service:1.8,track:2.2};
      ctx.lineCap='round';ctx.lineJoin='round';
      const RB=layerOn("grp:roadbold");
      for(const R of ROADS){
        ctx.beginPath();R.p.forEach((pt,i)=>{const[qx,qy]=map.toPx(pt[0],pt[1]);i?ctx.lineTo(qx,qy):ctx.moveTo(qx,qy)});
-       if(R.t==='track')ctx.setLineDash([7,5]);
        const w0=(RW[R.t]||2)*(RB?1.6:1);
        ctx.strokeStyle='rgba(15,23,42,.55)';ctx.lineWidth=w0+1.8;ctx.stroke();
-       ctx.strokeStyle='#fff';ctx.lineWidth=w0;ctx.stroke();ctx.setLineDash([]);
+       ctx.strokeStyle='#fff';ctx.lineWidth=w0;ctx.stroke();
        if(R.n&&map.z>=12&&labOn()){const mid=R.p[Math.floor(R.p.length/2)];const[mx,my]=map.toPx(mid[0],mid[1]);
          if(mx>0&&mx<w&&my>0&&my<h){ctx.font='bold 11px sans-serif';ctx.lineWidth=3;
            ctx.strokeStyle='rgba(255,255,255,.92)';ctx.strokeText(R.n,mx+1,my-4);
@@ -4301,7 +4301,7 @@ if(pwaBtn)pwaBtn.onclick=doInstall;
 renderInstall();
 
 /* ============ 版本检查：发布新版本后自动弹「更新」条 ============ */
-const APP_VER="20261205-1010";
+const APP_VER="20261205-1012";
 const APP_BUILD="SURV-8F3K"; /* 本 App 的唯一编号：矿区考察记录本 */
 const UPD_SNOOZE=30*60*1000; // 点「稍后」只压半小时；版本号一变立刻再提醒
 let updVer="",updSnoozedVer="",updSnoozedAt=0;
