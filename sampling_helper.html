@@ -482,7 +482,7 @@ progress{width:100%;height:10px;margin-top:8px}
 
     <div class="card">
       <h3>ℹ️ 关于</h3>
-      <p style="font-size:13px;margin:0 0 10px">版本 <b id="set_ver">20261205-1003</b> · 编号 <b id="set_build">SURV-8F3K</b></p>
+      <p style="font-size:13px;margin:0 0 10px">版本 <b id="set_ver">20261205-1006</b> · 编号 <b id="set_build">SURV-8F3K</b></p>
       <button class="btn primary block hidden" id="btn_now" style="margin-bottom:8px">⬆️ 立即更新到 <span id="now_ver"></span></button>
       <button class="btn secondary block" id="btn_update">🔄 检查更新</button>
       <div id="install_card" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border)">
@@ -2532,14 +2532,18 @@ addEventListener("online",()=>{
   if(map)map.draw();
   nrAutoFill().catch(()=>{});
 });
+function nrPlan(){ // 「还剩多少」：只算一片都没下过的机器
+  const tot=NROAD.idx?Object.keys(NROAD.idx.sheets).length:0;
+  const mb=NROAD.idx?(NROAD.idx.total.br/1e6).toFixed(1):"?";
+  return{tot,mb,full:tot>0&&NROAD.have>=tot,empty:NROAD.have===0};
+}
 function nrStatus(){
   if(!NROAD.major)return NROAD.err?(NROAD.err+" · 已自动重试"):"路网数据没下完 · 已自动重试";
   if(!NROAD.idx)return"清单未加载 · 联网打开一次即可";
-  const tot=Object.keys(NROAD.idx.sheets).length;
-  const d=NROAD.dl;
-  if(d.run)return`正在补基础路网 ${d.done}/${d.total} 片`;
-  if(NROAD.have>=tot)return`全国 ${tot} 片已存本机 · 断网可画`;
-  if(!NROAD.have)return`共 ${tot} 片 · ${(NROAD.idx.total.br/1e6).toFixed(1)} MB · 联网自动补`;
+  const{tot,full,empty}=nrPlan(),d=NROAD.dl;
+  if(d.run)return`正在补 ${d.done}/${d.total} 片`;
+  if(full)return`全国 ${tot} 片已存本机 · 断网可画`;
+  if(empty)return`共 ${tot} 片 · 联网后自动补`;
   return`已存 ${NROAD.have}/${tot} 片 · 剩下的联网自动补`;
 }
 /* 把全国 322 片补到本机：只写缓存，不解码进内存（1:10 万细节仍按视野临时解码）。
@@ -3334,7 +3338,7 @@ function allLayers(){
   // 全国路网不依赖选区，先列出来：勾了「交通/设施」就该看到路
   const nrTot=NROAD.idx?Object.keys(NROAD.idx.sheets).length:0;
   out.push({id:"grp:nroad",name:"🛣 全国道路（OSM 全境）",count:NROAD.segs||1,kind:"vec",free:1,
-    sub:`已存 ${NROAD.have}/${nrTot||"?"} 片 · ${NROAD.segs.toLocaleString()} 段已加载`});
+    sub:`${NROAD.segs.toLocaleString()} 段已加载 · ${nrTot&&NROAD.have>=nrTot?"全国已存本机":"细节按视野加载"}`});
   for(const[k,n]of GEO_GROUPS)out.push({id:"grp:"+k,name:n,count:layerCount(k),kind:"vec"});
   out.push({id:"grp:samp",name:"📍 取样点",count:REC.samples.length,kind:"vec"});
   out.push({id:"grp:lic",name:"🔴 边界红线",count:LICENSES.length,kind:"vec",free:1,
@@ -3478,11 +3482,11 @@ async function renderGeoPage(){
     `<div class="card"><h3>📍 区域资料包</h3>${packs.join("")||'<p class="hint">区域清单还没加载</p>'}</div>
      <div class="card">${hd("🛣 道路","越详细越好 · 野外最常用")}
        ${layOf("grp:nroad")}${layOf("grp:roads")}${layOf("grp:roadbold")}
-       <div class="row" style="margin-top:10px">
-         <button class="btn secondary" data-nrdl="1" style="flex:none">${NROAD.dl.run?"补齐中…":"补齐全国路网"}</button>
-         ${NROAD.major?"":`<button class="btn primary" data-nrretry="1" style="flex:none">重试加载</button>`}
-       </div>
-       <p class="hint" style="margin-top:8px">${nrStatus()}。全国 322 片（约 22 MB）随 App 一起装，装好就在后台补齐；更小的缩放只画全国骨架。</p>
+       ${(()=>{const p=nrPlan();
+         if(!NROAD.major)return`<div class="row" style="margin-top:10px"><button class="btn primary" data-nrretry="1" style="flex:none">重试加载</button></div>`;
+         if(p.full)return`<p class="hint" style="margin-top:8px">${nrStatus()}，野外不用再下载。</p>`;
+         return`<div class="row" style="margin-top:10px"><button class="btn secondary" data-nrdl="1" style="flex:none">${NROAD.dl.run?"补齐中…":"补齐全国路网"}</button></div>
+       <p class="hint" style="margin-top:8px">${nrStatus()}。全国 ${p.tot} 片约 ${p.mb} MB，随 App 装在后台自动补齐，野外不用再下载。</p>`;})()}
      </div>
      <div class="card">${hd("📜 矿证范围",`${LICENSES.length} 个 · ${licHolders} 家公司`)}
        ${layOf("grp:lic")}
@@ -4296,7 +4300,7 @@ if(pwaBtn)pwaBtn.onclick=doInstall;
 renderInstall();
 
 /* ============ 版本检查：发布新版本后自动弹「更新」条 ============ */
-const APP_VER="20261205-1003";
+const APP_VER="20261205-1006";
 const APP_BUILD="SURV-8F3K"; /* 本 App 的唯一编号：矿区考察记录本 */
 const UPD_SNOOZE=30*60*1000; // 点「稍后」只压半小时；版本号一变立刻再提醒
 let updVer="",updSnoozedVer="",updSnoozedAt=0;

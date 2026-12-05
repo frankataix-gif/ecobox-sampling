@@ -50,9 +50,10 @@ with sync_playwright() as p:
     pg.wait_for_timeout(1500)
     texts = pg.eval_on_selector_all("#geo_page button", "els => els.map(e => e.textContent.trim())")
     check("不再有「清空」按钮", not any(t == "清空" for t in texts), " | ".join(texts)[:60])
-    check("有补齐入口", any("补齐" in t or "下载全国路网" in t for t in texts))
+    check("有补齐入口或已补全",
+          any("补齐" in t for t in texts) or "已存本机" in pg.inner_text("#geo_page"))
     hint = pg.inner_text("#geo_page")
-    check("说明写明随 App 装", "随 App 一起装" in hint)
+    check("说明写明随 App 装", "随 App " in hint)
 
     # 3. 装好后台自动补：等片数涨起来
     first = 0
@@ -73,6 +74,18 @@ with sync_playwright() as p:
     status = pg.inner_text("#geo_page")
     check("状态句显示已存片数", ("已存" in status and "片" in status) or "已存本机" in status,
           [l for l in status.splitlines() if "片" in l][:1])
+
+    # 4b. 补全后不该再留一个按不动的「补齐」按钮，也不该重复报同一组数字
+    for _ in range(60):
+        if "已存本机" in pg.inner_text("#geo_page"):
+            break
+        pg.wait_for_timeout(2000)
+    pg.wait_for_timeout(800)
+    full_txt = pg.inner_text("#geo_page")
+    full_btns = pg.eval_on_selector_all("#geo_page button", "els => els.map(e => e.textContent.trim())")
+    check("补全后隐藏补齐按钮", not any("补齐" in t for t in full_btns), " | ".join(full_btns)[:50])
+    check("补全后只说一次 322", full_txt.count("322") <= 1,
+          [l for l in full_txt.splitlines() if "322" in l])
 
     # 5. 模拟升级：清掉所有版本缓存（等价于发新版后 activate 的行为），数据要留下
     before = pg.evaluate(COUNT).get("sampling-data", 0)
