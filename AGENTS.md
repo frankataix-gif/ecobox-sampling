@@ -400,7 +400,7 @@
 - 编码：`{n:[路名...], p:[[class, nameIdx, lat0*1e5, lon0*1e5, dLat, dLon, ...], ...]}`，坐标存 1e-5 度整数增量；`index.sheets[code].b = [lonW, latN, lonE, latS]`。
 - 前端 `NROAD`（`sampling_helper.html` 里 `nrBoot`/`nrWant`/`nrDraw`）：z<10 只画 `_major` 骨架；z≥10 按视野拉图幅，并发 4。`_index`/`_major` 存 IndexedDB（`nroad_idx`/`nroad_major`），图幅本身**不存**——SW 已经缓存了 `roads_national/`，再存一份等于 7 MB 变 14 MB。
 - 性能：坐标用 `Float32Array`（ULP≈0.2 m，远小于 12 m 抽稀容差，内存减半）；投影内联（经度在墨卡托里线性），别在循环里调 `map.toPx`——全国视图 25 ms → 2.8 ms。低缩放按步长抽点（z<9 每 4 点取 1）。
-- `nrClear()` 会 `NROAD.gen++`，用来丢弃已经在飞的旧请求结果，否则清空后又会被塞回来。
+- 已移除 `nrClear()`：它只清内存不清缓存，数字归零后一拖又回来；要腾空间只能删应用数据。
 - **地图页右侧只有三个按钮**：`＋ / － / ◎定位`。原来的「▤ 图层」和「⋯ 更多」两个抽屉已删除——图层开关、文字标注、四个「跳到…」全部收进地质页，避免两个入口互相不同步（历史上勾了分类却看不到路就是这么来的）。
 - 地质页对应三块：`资料分类`（勾选即上图，含 `grp:lab` 文字标注）、`标注与定位`（文字标注 + 取样点/矿证/验证区/厂区四个跳转）、`离线底图 / 全国道路`（补齐按钮，没有「清空」）。
 - **基础数据随 App 装**：`nrAutoFill()` 在启动 3.5 秒后把 322 片全部拉进 `sampling-data`（只写缓存、不解码，`NR_FILL_PAR=6` 并发）；`navigator.connection.saveData` 为真时跳过，交给用户点「补齐全国路网」。
