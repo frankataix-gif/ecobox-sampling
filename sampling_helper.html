@@ -473,7 +473,7 @@ progress{width:100%;height:10px;margin-top:8px}
 
     <div class="card">
       <h3>ℹ️ 关于</h3>
-      <p style="font-size:13px;margin:0 0 10px">版本 <b id="set_ver">20261206-1005</b> · 编号 <b id="set_build">SURV-8F3K</b></p>
+      <p style="font-size:13px;margin:0 0 10px">版本 <b id="set_ver">20261206-1006</b> · 编号 <b id="set_build">SURV-8F3K</b></p>
       <button class="btn primary block hidden" id="btn_now" style="margin-bottom:8px">⬆️ 立即更新到 <span id="now_ver"></span></button>
       <button class="btn secondary block" id="btn_update">🔄 检查更新</button>
       <div id="install_card" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border)">
@@ -3201,18 +3201,6 @@ async function renderRegChips(){ // 地图上只挂已选区域的标签；地�
 }
 /* ============ 地质图页：选资料、开关图层（选择一直记住） ============ */
 function layerCount(k){return k==="parcels"?PARCELS.length:k==="design"?DESIGN.length:k==="contours"?CONTOURS.length:(GEO[k]||[]).length}
-async function setAllLayers(on){
-  for(const[k]of GEO_GROUPS)LAYER.grp[k]=on?1:0;
-  LAYER.grp.samp=on?1:0;
-  LAYER.grp.nroad=on?1:0;
-  LAYER.grp.lab=on?1:0;
-  LAYER.grp.lic=on?1:0;LAYER.grp.zone=on?1:0;LAYER.grp.roadbold=on?1:0;
-  for(const k of DEF_OFF)LAYER.grp[k]=on?1:0;
-  for(const g of GEOIMG)LAYER.img[g.src]=on?1:0;
-  await store.set("layer_sel",LAYER);
-  if(map)map.draw();
-  renderGeoPage();
-}
 /* ============ 取样记录：和 /records.html 是同一份数据 ============ */
 const REC_URL="records.json";
 const MEDIA_BASE="https://ecobox-media.frankataix.workers.dev";
@@ -3338,36 +3326,6 @@ async function mirrorBackfill(){ // 之前同步过、记录表里还没有的�
   return n;
 }
 
-/* ============ 资料分类：地质图 / 矿点固定在前，其余自建 ============ */
-const CAT_FIXED=[{id:"map",n:"🗺 地质图",lock:1},{id:"occ",n:"⛏ 矿点",lock:1},
-  {id:"samp",n:"📍 取样点",lock:1}];
-const CAT_DEF={litho:"geo",faults:"geo",veins:"geo",abc:"pred",parcels:"right",
-  nroad:"road",design:"site",contours:"site",occs:"occ",samp:"samp",
-  lic:"right",zone:"pred",roadbold:"road"};
-let CAT={groups:[{id:"map",n:"🗺 地质图",lock:1},{id:"occ",n:"⛏ 矿点",lock:1},
-  {id:"geo",n:"🪨 地质"},{id:"pred",n:"🎯 找矿预测"},{id:"site",n:"🏭 工程/厂区"},
-  {id:"right",n:"📜 权属"},{id:"road",n:"🛣 交通/设施"}],map:{}};
-let CAT_READY=false,CAT_EDIT=false,CAT_LOCK=0,CAT_ALL=false;
-function normCat(){ // 固定组永远在最前两位，且不会被删掉
-  const out=CAT_FIXED.map(f=>{const t=CAT.groups.find(g=>g.id===f.id);return{...f,...(t||{}),lock:1}});
-  for(const g of CAT.groups)if(!CAT_FIXED.some(f=>f.id===g.id))out.push({...g});
-  CAT.groups=out;
-}
-async function loadCat(){
-  try{
-    const c=await store.get("geo_cat");
-    if(c&&Array.isArray(c.groups)&&c.groups.length)
-      CAT={groups:c.groups.map(g=>({...g})),map:{...(c.map||{})}};
-  }catch(e){}
-  normCat();
-}
-async function saveCat(){normCat();await store.set("geo_cat",CAT)}
-function layerGroup(id){ // 资料 → 分类：用户指定优先，其次按类型默认
-  if(id==="grp:samp")return "samp"; // 取样点永远是独立一组，不跟矿点混
-  if(CAT.map[id])return CAT.map[id];
-  const k=id.slice(id.indexOf(":")+1);
-  return id.startsWith("img:")?"map":(CAT_DEF[k]||"misc");
-}
 function allLayers(){
   const out=[];
   for(const g of GEOIMG)out.push({id:"img:"+g.src,name:g.name||g.src,count:1,kind:"img"});
@@ -3386,60 +3344,7 @@ function allLayers(){
     sub:"显示选项，不是数据"}); // 记录表里的取样点
   return out;
 }
-async function newCat(moveId){
-  const n=prompt("新分类的名称（例：物探异常 / 尾矿库 / 钻孔）","");
-  if(!n||!n.trim())return;
-  const id="u"+Date.now().toString(36);
-  CAT.groups.push({id,n:n.trim().slice(0,20)});
-  if(moveId)CAT.map[moveId]=id;
-  await saveCat();renderGeoPage();
-}
-async function catEdit(cmd){
-  const[op,id]=cmd.split(":");
-  const i=CAT.groups.findIndex(g=>g.id===id);
-  if(i<0||CAT.groups[i].lock)return;
-  if(op==="rename"){
-    const n=prompt("分类名称",CAT.groups[i].n);
-    if(!n||!n.trim())return;
-    CAT.groups[i].n=n.trim().slice(0,20);
-  }else if(op==="del"){
-    if(!confirm(`删除分类「${CAT.groups[i].n}」？里面的资料会回到默认分类，不会删数据`))return;
-    CAT.groups.splice(i,1);
-    for(const k in CAT.map)if(CAT.map[k]===id)delete CAT.map[k];
-  }else if(op==="up"&&i>2){
-    [CAT.groups[i-1],CAT.groups[i]]=[CAT.groups[i],CAT.groups[i-1]];
-  }else if(op==="down"&&i<CAT.groups.length-1){
-    [CAT.groups[i+1],CAT.groups[i]]=[CAT.groups[i],CAT.groups[i+1]];
-  }
-  await saveCat();renderGeoPage();
-}
-function markTab(id,center){ // 顶部标签高亮，顺便把标签条滚到中间
-  const bar=$("cat_tabs");if(!bar)return;
-  for(const b of bar.querySelectorAll("button")){
-    const on=b.dataset.cattab===id;
-    b.style.background=on?"#166534":"#fff";
-    b.style.color=on?"#fff":"var(--text)";
-    b.style.borderColor=on?"#166534":"var(--border)";
-    if(on&&center)bar.scrollTo({left:b.offsetLeft-(bar.clientWidth-b.clientWidth)/2,behavior:"smooth"});
-  }
-}
-function scrollBox(el){ // 往上找真正能滚的容器（页面或 main）
-  for(let p=el.parentElement;p;p=p.parentElement){
-    if(/(auto|scroll)/.test(getComputedStyle(p).overflowY)&&p.scrollHeight>p.clientHeight+4)return p;
-  }
-  return document.scrollingElement||document.documentElement;
-}
-function gotoCat(id){ // 滚到分类顶部，落在吸顶标签条下面
-  const v=$("catv_"+id);if(!v)return;
-  const box=scrollBox(v),doc=box===document.scrollingElement;
-  const bar=$("cat_tabs");
-  const top=box.scrollTop+v.getBoundingClientRect().top-(doc?0:box.getBoundingClientRect().top);
-  box.scrollTo({top:Math.max(0,top-(bar?bar.offsetHeight:0)-8),behavior:"smooth"});
-  CAT_LOCK=Date.now()+900; // 平滑滚动期间别让滚动监听抢走高亮
-  markTab(id,true);
-}
 async function renderGeoPage(){
-  if(!CAT_READY){await loadCat();CAT_READY=true}
   const el=$("geo_page");if(!el)return;
   // 平台共享池：快照 + 本机刚上传的；下面所有条数/图层都按这一份算
   await refreshPlatform();
@@ -3458,47 +3363,16 @@ async function renderGeoPage(){
       has?"":'<span style="color:#b45309">未下载 · 选一次即缓存</span>',
       `<button class="btn ${on?"primary":"secondary"}" data-pack="${p.id}" style="padding:7px 12px;font-size:13px;flex:none">${on?"✓ 已选":"选择"}</button>`));
   }
-  const btn=(a,t)=>`<button ${a} style="border:1px solid var(--border);background:#fff;border-radius:8px;padding:4px 8px;font-size:13px;flex:none">${t}</button>`;
-  const layers=allLayers(),byG={};
-  // 矿证有自己的卡（上面「📜 矿证」），不在这里重复列一遍
-  for(const L of layers){if(L.id==="grp:lic")continue;const g=layerGroup(L.id);(byG[g]=byG[g]||[]).push(L)}
-  const opts=id=>CAT.groups.map(g=>`<option value="${g.id}"${g.id===id?" selected":""}>${g.n}</option>`).join("")
-    +`<option value="misc"${id==="misc"?" selected":""}>📦 未分类</option><option value="__new">＋ 新建分类…</option>`;
-  const layerRow=(L,opt)=>{ // opt.noBox：只列名称和归类，不给开关（资料分类里用）
+  const layerRow=L=>{
     const idle=!REG.sel.length,none=!L.free&&!idle&&!L.count;
     const sub=L.sub||(idle?"选定区域后显示要素数":none?"本区域没有这一层":L.kind==="img"?"配准图幅 · 可勾选叠加":`${L.count} 个要素`);
-    const box=(opt&&opt.noBox)?"":`<input type="checkbox" data-lay="${L.id}"${(!idle&&none)?" disabled":""}${layerOn(L.id)?" checked":""} style="width:22px;height:22px;flex:none">`;
     return `<div style="display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px dashed #eef0f3">
       <div style="flex:1;min-width:0"><div style="font-size:14px${none?";opacity:.45":""}">${L.name}</div>
         <div style="font-size:12px;color:var(--muted);margin-top:2px">${sub}</div>
-        ${CAT_EDIT?`<select data-move="${L.id}" style="margin-top:6px;width:100%;padding:7px;border:1px solid var(--border);border-radius:8px;font-size:13px;background:#fff;color:inherit">${opts(layerGroup(L.id))}</select>`:""}
       </div>
-      ${box}
+      <input type="checkbox" data-lay="${L.id}"${(!idle&&none)?" disabled":""}${layerOn(L.id)?" checked":""} style="width:22px;height:22px;flex:none">
     </div>`;
   };
-  const order=CAT.groups.slice();
-  if(byG.misc)order.push({id:"misc",n:"📦 未分类",misc:1});
-  let secs="",tabs="";
-  order.forEach((g,gi)=>{
-    const list=byG[g.id]||[];
-    const imgs=list.filter(L=>L.kind==="img"),vecs=list.filter(L=>L.kind!=="img");
-    const bits=[];
-    if(imgs.length)bits.push(`${imgs.length} 张`);
-    if(vecs.length)bits.push(`${vecs.length} 层 · ${vecs.reduce((a,b)=>a+b.count,0)} 个要素`);
-    tabs+=`<button data-cattab="${g.id}" style="flex:none;border:1px solid var(--border);background:#fff;color:var(--text);border-radius:999px;padding:5px 11px;font-size:13px;white-space:nowrap">${g.n}</button>`;
-    const tools=(CAT_EDIT&&!g.lock&&!g.misc)?`<span style="margin-left:auto;display:flex;gap:4px">
-      ${btn(`data-catedit="rename:${g.id}"`,"✏️")}${btn(`data-catedit="up:${g.id}"`,"↑")}
-      ${btn(`data-catedit="down:${g.id}"`,"↓")}${btn(`data-catedit="del:${g.id}"`,"🗑")}</span>`:"";
-    let blk=`<div style="display:flex;align-items:center;gap:8px;padding:12px 0 2px">
-      <b style="font-size:14px">${g.n}</b>
-      <span style="font-size:12px;color:var(--muted)">${bits.join(" · ")||"—"}</span>${tools}</div>`;
-    if(!list.length){
-      blk+=`<div style="font-size:12px;color:var(--muted);padding:4px 0 8px">${g.id==="map"?"本区域没有配准图幅":g.misc?"没有未归类的资料":"这一类还没有资料"}</div>`;
-    }else if(CAT_EDIT){ // 非编辑模式只给汇总，明细卡片里已经有了，不重复列
-      blk+=list.map(L=>layerRow(L,{noBox:1})).join("");
-    }
-    secs+=`<div id="catv_${g.id}" style="scroll-margin-top:60px${gi?";border-top:1px solid var(--border)":""}">${blk}</div>`;
-  });
   const stM=await T.stat("map").catch(()=>({n:0,zoom:{}}));
   const stS=await T.stat("sat").catch(()=>({n:0,zoom:{}}));
   const s2=await loadS2().catch(()=>null);
@@ -3557,31 +3431,10 @@ async function renderGeoPage(){
        ${stF?baseRow("fresh",stF):""}
        <p class="hint" style="margin-top:8px">三套底图分开存，换底图不会影响已下载的其他套。卫星图是 1 m 影像（Esri/Maxar），看地物、河道、露头比地理图清楚；同样范围体积约大一倍，进山前按需下载。</p>
        <p class="hint">${stF?`最新影像是 Sentinel-2 的 10 m 影像（${s2.date} 拍摄，覆盖两个矿权及周边 z${BASEMAPS.fresh.zMin}–z${BASEMAPS.fresh.maxZ}），专门用来看变化：季度之间开挖面扩了多少、新便道通到哪。10 m 一个像素就是 10 米，看不了单个钻孔平台和车辆，要细节请用卫星图。`:"最新影像包未部署（这台设备的部署里没有 s2tiles/），先只用地理图和卫星图。"}</p>
-     </div>
-     <div class="card">${hd("🗂 资料分类","分组 · 改名 · 排序")}
-       <div class="row"><button class="btn secondary" data-catall="1" style="flex:1">${CAT_ALL?"收起":"整理分类"}</button></div>
-       <p class="hint" style="margin:6px 0 0">图层的开关都在上面五张卡里，这里只负责把资料归组：点「✏️ 编辑分类」后每层出现归类下拉，可改名、排序、新建分类。</p>
-       <div id="cat_all_box"${CAT_ALL?"":' style="display:none"'}>
-         ${CAT_EDIT?`<div id="cat_tabs" style="position:sticky;top:0;z-index:6;background:var(--card);margin:0 -6px;padding:6px;display:flex;gap:6px;overflow-x:auto;-webkit-overflow-scrolling:touch;border-bottom:1px solid var(--border)">${tabs}</div>`:""}
-         ${secs}
-         <div class="row" style="margin-top:10px">
-           <button class="btn secondary" data-all="on">全部显示</button>
-           <button class="btn secondary" data-all="off">只留底图</button>
-           <button class="btn secondary" data-editmode="1">${CAT_EDIT?"✅ 完成":"✏️ 编辑分类"}</button>
-         </div>
-         ${CAT_EDIT?'<button class="btn secondary block" data-newcat="1" style="margin-top:8px">＋ 新建分类</button>':""}
-         <!-- 留滚动余量：不然后面几个分类滚不到吸顶标签条下面（只在编辑时有明细可滚） -->
-         ${CAT_EDIT?'<div style="height:calc(100vh - 240px)"></div>':""}
-       </div>
      </div>`;
   el.onchange=e=>{const t=e.target;
     if(t.dataset.lab)return setLayer("grp:lab",t.checked).then(()=>renderGeoPage());
     if(t.dataset.lay)return setLayer(t.dataset.lay,t.checked).then(()=>renderGeoPage());
-    if(t.dataset.move){
-      const v=t.value;
-      if(v==="__new")return newCat(t.dataset.move);
-      CAT.map[t.dataset.move]=v;saveCat().then(()=>renderGeoPage());
-    }
   };
   el.onclick=e=>{
     const b=e.target.closest("button");
@@ -3590,39 +3443,11 @@ async function renderGeoPage(){
     else if(b.dataset.dlbase)setBasemap(b.dataset.dlbase).then(()=>{renderGeoPage();openDl()});
     else if(b.dataset.pack)toggleRegion(b.dataset.pack).then(()=>renderGeoPage());
     else if(b.dataset.jump)goMapJump(b.dataset.jump);
-    else if(b.dataset.cattab)gotoCat(b.dataset.cattab);
-    else if(b.dataset.all)setAllLayers(b.dataset.all==="on");
     else if(b.dataset.dl)openDl();
     else if(b.dataset.nrdl)nrFillBase((i,n)=>b.textContent=`${i}/${n}`).then(have=>{
       toast(`全国道路已存 ${have} 片，断网也能画`,4000);renderGeoPage()});
     else if(b.dataset.nrretry){NROAD.nextTry=0;NROAD.err="";toast("正在重新加载全国路网…",2500);nrBoot().then(()=>renderGeoPage())}
-    else if(b.dataset.newcat)newCat();
-    else if(b.dataset.editmode){CAT_EDIT=!CAT_EDIT;renderGeoPage()}
-    else if(b.dataset.catedit)catEdit(b.dataset.catedit);
-    else if(b.dataset.catall){CAT_ALL=!CAT_ALL;renderGeoPage()}
   };
-  // 滚动时让顶部标签跟着亮
-  const box=scrollBox(el),tgt=box===document.scrollingElement?window:box;
-  if(!tgt.__catSpy){
-    tgt.__catSpy=1;
-    let raf=0;
-    tgt.addEventListener("scroll",()=>{
-      if(raf)return;
-      raf=requestAnimationFrame(()=>{
-        raf=0;
-        if(Date.now()<CAT_LOCK)return;
-        const vs=[...document.querySelectorAll('#geo_page [id^="catv_"]')];
-        if(!vs.length)return;
-        const bar=$("cat_tabs"),by=bar?bar.getBoundingClientRect().bottom:0;
-        let cur=null; // 顶上标签条下面那个分类就是当前分类
-        for(const v of vs){
-          const t=v.getBoundingClientRect().top;
-          if(t>=by-10&&(!cur||t<cur.t))cur={t,id:v.id};
-        }
-        markTab((cur?cur.id:vs[vs.length-1].id).slice(5),false);
-      });
-    },{passive:true});
-  }
 }
 
 async function autoRegion(lat,lon){ // 未选区时：按视野中心或 GPS 位置自动命中
@@ -4332,7 +4157,7 @@ if(pwaBtn)pwaBtn.onclick=doInstall;
 renderInstall();
 
 /* ============ 版本检查：发布新版本后自动弹「更新」条 ============ */
-const APP_VER="20261206-1005";
+const APP_VER="20261206-1006";
 const APP_BUILD="SURV-8F3K"; /* 本 App 的唯一编号：矿区考察记录本 */
 const UPD_SNOOZE=30*60*1000; // 点「稍后」只压半小时；版本号一变立刻再提醒
 let updVer="",updSnoozedVer="",updSnoozedAt=0;

@@ -38,7 +38,7 @@ with sync_playwright() as p:
     pg.wait_for_timeout(1200)
     check("地质图页可见", pg.is_visible("#pg-geo"))
     cards = pg.eval_on_selector_all("#geo_page .card h3", "els => els.map(e => e.textContent)")
-    need = ["区域资料包", "资料分类", "离线底图"]
+    need = ["区域资料包", "区域地质", "离线底图"]
     check("三块内容齐全", all(any(n in c for c in cards) for n in need), " / ".join(cards))
     boxes = pg.eval_on_selector_all("#geo_page input[data-lay]", "els => els.length")
     check("勾选项已渲染", boxes >= 5, "%d 个" % boxes)

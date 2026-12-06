@@ -1,5 +1,5 @@
-﻿# -*- coding: utf-8 -*-
-"""Geo page categories: 地质图 / 矿点 fixed first, user-created groups work."""
+# -*- coding: utf-8 -*-
+"""地质页图层开关：分层是系统设定（卡片写死），页面上没有任何改分类的入口。"""
 import os
 import sys
 
@@ -32,122 +32,51 @@ with sync_playwright() as p:
     }""")
     pg.reload(wait_until="load")
     pg.wait_for_timeout(3000)
-    pg.wait_for_timeout(3500)
     pg.evaluate("async () => await selectRegion('serenje', true)")
     pg.click('nav button[data-pg="pg-geo"]')
     pg.wait_for_timeout(1500)
-    pg.click('#geo_page button[data-catall]')
-    pg.wait_for_timeout(1000)
 
-    # 1. 两个固定组排在最前
-    groups = pg.evaluate("() => CAT.groups.map(g => g.n)")
-    check("固定顺序", groups[0].find("地质图") >= 0 and groups[1].find("矿点") >= 0, " / ".join(groups[:3]))
-    heads = pg.evaluate("""() => {
-      const card = [...document.querySelectorAll('#geo_page .card')]
-        .find(c => c.querySelector('h3') && c.querySelector('h3').textContent.includes('资料分类'));
-      return [...card.querySelectorAll('div > b')].map(e => e.textContent.trim());
-    }""")
-    check("页面首组是地质图", heads and heads[0].find("地质图") >= 0, " / ".join(heads[:4]))
+    # 1. 分类只由代码决定：没有分类面板，也没有任何编辑入口
+    check("没有资料分类卡片", pg.evaluate(
+        "() => ![...document.querySelectorAll('#geo_page .card h3')]"
+        ".some(h => h.textContent.includes('资料分类'))"))
+    for name, sel in (("没有改分类下拉", "select[data-move]"),
+                      ("没有整理分类按钮", "button[data-catall]"),
+                      ("没有编辑分类按钮", "button[data-editmode]"),
+                      ("没有新建分类按钮", "button[data-newcat]"),
+                      ("没有全部/只留底图", "button[data-all]"),
+                      ("没有分类标签条", "#cat_tabs")):
+        check(name, pg.evaluate("(s) => !document.querySelector('#geo_page ' + s)", sel))
+    check("没有分类运行时", pg.evaluate("() => typeof CAT === 'undefined'"))
 
-    # 2. 矿点归在「矿点」组里
-    occ = pg.evaluate("() => layerGroup('grp:occs')")
-    check("矿点单独成组", occ == "occ", occ)
-    img = pg.evaluate("() => layerGroup('img:geo_1230se.jpg')")
-    check("图幅归到地质图", img == "map", img)
-
-    # 3. 编辑模式：每层出现归类下拉
-    check("默认不显示下拉", pg.evaluate("() => !document.querySelector('#geo_page select[data-move]')"))
-    pg.click('#geo_page button[data-editmode]')
-    pg.wait_for_timeout(900)
-    n_sel = pg.evaluate("() => document.querySelectorAll('#geo_page select[data-move]').length")
-    n_lay = pg.evaluate("() => document.querySelectorAll('#geo_page input[data-lay]').length")
-    check("每层都能归类", n_sel >= 9 and n_lay >= 5, "%d 层 / %d 下拉" % (n_lay, n_sel))
-    # 图层开关只该有一处：卡片里。资料分类里再列一遍就是重复
-    dup = pg.evaluate("""() => {
-      const seen = {};
-      for (const el of document.querySelectorAll('#geo_page input[data-lay]'))
-        seen[el.dataset.lay] = (seen[el.dataset.lay] || 0) + 1;
-      return Object.keys(seen).filter(k => seen[k] > 1);
-    }""")
+    # 2. 每张卡都写死自己那一层：开关不重不漏
+    ids = pg.evaluate("() => allLayers().map(L => L.id)")
+    shown = pg.evaluate("() => [...document.querySelectorAll('#geo_page input[data-lay]')]"
+                        ".map(e => e.dataset.lay)")
+    dup = sorted({i for i in shown if shown.count(i) > 1})
     check("每层只有一个开关", not dup, str(dup))
-    cat_box = pg.evaluate("""() => {
-      const card = [...document.querySelectorAll('#geo_page .card')]
-        .find(c => c.querySelector('h3') && c.querySelector('h3').textContent.includes('资料分类'));
-      return card ? card.querySelectorAll('input[data-lay]').length : -1;
-    }""")
-    check("资料分类里没有开关", cat_box == 0, "%d 个" % cat_box)
-    wide = pg.evaluate("() => [document.documentElement.scrollWidth, window.innerWidth]")
-    check("编辑模式不横向溢出", wide[0] <= wide[1] + 1, "%d / %d" % (wide[0], wide[1]))
+    check("每层都有开关", sorted(ids) == sorted(shown),
+          "缺 %s / 多 %s" % (sorted(set(ids) - set(shown)), sorted(set(shown) - set(ids))))
 
-    # 4. 新建分类
-    pg.once("dialog", lambda d: d.accept("物探异常"))
-    pg.click('#geo_page button[data-newcat]')
-    pg.wait_for_timeout(1200)
-    new_id = pg.evaluate("() => CAT.groups[CAT.groups.length - 1].id")
-    new_name = pg.evaluate("() => CAT.groups[CAT.groups.length - 1].n")
-    check("新建分类", new_name == "物探异常", "%s=%s" % (new_id, new_name))
+    heads = pg.evaluate("() => [...document.querySelectorAll('#geo_page .card h3')]"
+                        ".map(h => h.textContent.trim())")
+    check("卡片顺序固定", heads[:1] and "区域资料包" in heads[0] and "离线底图" in heads[-1],
+          " / ".join(heads))
 
-    # 5. 把等高线归到新分类
-    pg.select_option('select[data-move="grp:contours"]', new_id)
-    pg.wait_for_timeout(1200)
-    check("移到新分类", pg.evaluate("() => layerGroup('grp:contours')") == new_id)
-    card_txt = pg.evaluate("""() => {
-      const card = [...document.querySelectorAll('#geo_page .card')]
-        .find(c => c.querySelector('h3') && c.querySelector('h3').textContent.includes('资料分类'));
-      return card.innerText;
-    }""")
-    check("页面跟着搬家", card_txt.find("物探异常") < card_txt.find("厂区等高线 2m"),
-          "新分类排在等高线前面")
-
-    # 6. 刷新后还在
-    pg.reload(wait_until="load")
-    pg.wait_for_timeout(3500)
-    pg.click('nav button[data-pg="pg-geo"]')
-    pg.wait_for_timeout(1500)
-    pg.click('#geo_page button[data-catall]')
-    pg.wait_for_timeout(800)
-    kept = pg.evaluate("() => [layerGroup('grp:contours'), CAT.groups.some(g => g.n === '物探异常')]")
-    check("刷新后保留", kept == [new_id, True], str(kept))
-
-    # 7. 图层开关照常
+    # 3. 开关照常，刷新后还在
     before = pg.evaluate("() => layerOn('grp:contours')")
     pg.click('#geo_page input[data-lay="grp:contours"]')
     pg.wait_for_timeout(900)
     after = pg.evaluate("() => layerOn('grp:contours')")
     check("开关照常", after is not before, "%s -> %s" % (before, after))
-    pg.click('#geo_page input[data-lay="grp:contours"]')
-    pg.wait_for_timeout(600)
+    pg.reload(wait_until="load")
+    pg.wait_for_timeout(3500)
+    pg.click('nav button[data-pg="pg-geo"]')
+    pg.wait_for_timeout(1500)
+    check("刷新后保留", pg.evaluate("() => layerOn('grp:contours')") is after)
 
-    # 8. 顶部标签：编辑分类时才出现（明细只在编辑时展开），点哪个跳哪个
-    check("非编辑模式不显示标签", pg.evaluate("() => !document.getElementById('cat_tabs')"))
-    pg.click('#geo_page button[data-editmode]')
-    pg.wait_for_timeout(900)
-    n_tab = pg.evaluate("() => document.querySelectorAll('#cat_tabs button').length")
-    n_grp = pg.evaluate("() => CAT.groups.length")
-    names = pg.evaluate("() => [...document.querySelectorAll('#cat_tabs button')].map(b => b.textContent)")
-    check("标签齐全", n_tab == n_grp and "地质图" in names[0] and "矿点" in names[1],
-          "%d 个 / %s" % (n_tab, " ".join(names)))
-    pg.click('#cat_tabs button[data-cattab="site"]')
-    pg.wait_for_timeout(1200)
-    top = pg.evaluate("() => document.getElementById('catv_site').getBoundingClientRect().top")
-    check("点标签跳到该分类", -10 <= top <= 220, "top=%.0f" % top)
-    lit = pg.evaluate("""() => [...document.querySelectorAll('#cat_tabs button')]
-        .filter(b => getComputedStyle(b).backgroundColor === 'rgb(22, 101, 52)')
-        .map(b => b.dataset.cattab)""")
-    check("标签跟着高亮", lit == ["site"], str(lit))
-    pg.evaluate("() => document.getElementById('catv_road').scrollIntoView()")
-    pg.wait_for_timeout(700)
-    bar = pg.evaluate("() => document.getElementById('cat_tabs').getBoundingClientRect().top")
-    check("标签条吸顶", -10 <= bar <= 90, "top=%.0f" % bar)
-
-    # 9. 删分类 → 回到默认分类（此时还在编辑模式）
-    pg.once("dialog", lambda d: d.accept())
-    pg.click('#geo_page button[data-catedit="del:%s"]' % new_id)
-    pg.wait_for_timeout(1200)
-    after = pg.evaluate("() => [layerGroup('grp:contours'), CAT.groups.some(g => g.id === '%s')]" % new_id)
-    check("删分类回默认分类", after == ["site", False], str(after))
-    txt = pg.evaluate("() => document.querySelector('#geo_page').innerText")
-    check("分类从页面消失", "物探异常" not in txt)
+    wide = pg.evaluate("() => [document.documentElement.scrollWidth, window.innerWidth]")
+    check("不横向溢出", wide[0] <= wide[1] + 1, "%d / %d" % (wide[0], wide[1]))
     b.close()
 
 print("PASS" if bad == 0 else "FAIL (%d)" % bad)
