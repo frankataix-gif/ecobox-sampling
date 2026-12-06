@@ -1,4 +1,4 @@
-﻿# 本地备份 / 导出
+# 本地备份 / 导出
 ecobox_backup*.json
 *.backup.json
 backups/
@@ -7,10 +7,11 @@ backups/
 .DS_Store
 Thumbs.db
 
-# local-only licence / area data (never publish)
+# 只在本地用的矿证 / 工作区数据（永不发布）
 licences.local.json
 areas.local.json
-# ops worker build output / python cache
+
+# ops 构建产物 / python 缓存
 ops/dist/
 ops/__pycache__/
 
@@ -20,32 +21,31 @@ shots/
 __pycache__/
 *.pyc
 
-# ops 构建产物（python ops/build.py 生成，页面内联进 worker）
-
-# 仅本地数据（文件自己写明「不要提交/发布」）
+# 本地私有数据（自己写进来，不要提交）
 *.local.json
 
-# 渲染测试用的 jsdom 之类（npm install 生成，不入库）
+# jsdom 之类的渲染测试依赖（npm install 生成，不进依赖）
 node_modules/
 
-# local secret store (normally under %USERPROFILE%/.ecobox, guard only)
+# 本机密钥存档（正常在 %USERPROFILE%/.ecobox，这里只做兜底）
 *.bin.enc
 .cloudflare_token*
 
-# 本地预览与改版前的页面快照，不入库
+# 版前预览截图（不入库）
 .preview/
 sampling_helper.html.bak_*
 
-# 影像瓦片包与构建缓存（体积大、可由 devtools/build_s2_tiles.py 重建）
+# 影像切片与构建缓存（体积大，可用 devtools/build_s2_tiles.py 重建）
 s2tiles/
 .cache/
 
-# 鍏ㄥ浗璺綉鍥惧箙锛坉evtools/build_roads.py 閲嶅缓锛岀嚎涓婅蛋 R2 sampling/roads_national/锛塡r
+# 全国路网图幅（devtools/build_roads.py 重建，线上走 R2 sampling/roads_national/）
 roads_national/
 
-# 鏈湴鎴浘 / 鏁版嵁鍕樻帰鑴氭湰涓庝腑闂存枃浠禱r
+# 本地截图 / 数据勘探脚本与中间文件
 .shot.py
 .mosaic.py
 .scene.json
 build.txt
 .shots/
+.agent_tmp/
