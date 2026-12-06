@@ -482,7 +482,7 @@ progress{width:100%;height:10px;margin-top:8px}
 
     <div class="card">
       <h3>ℹ️ 关于</h3>
-      <p style="font-size:13px;margin:0 0 10px">版本 <b id="set_ver">20261205-1015</b> · 编号 <b id="set_build">SURV-8F3K</b></p>
+      <p style="font-size:13px;margin:0 0 10px">版本 <b id="set_ver">20261205-1016</b> · 编号 <b id="set_build">SURV-8F3K</b></p>
       <button class="btn primary block hidden" id="btn_now" style="margin-bottom:8px">⬆️ 立即更新到 <span id="now_ver"></span></button>
       <button class="btn secondary block" id="btn_update">🔄 检查更新</button>
       <div id="install_card" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border)">
@@ -3176,7 +3176,7 @@ const REC_URL="records.json";
 const MEDIA_BASE="https://ecobox-media.frankataix.workers.dev";
 const REC_API="https://ops.ecoboxmine.com/sampling/api";
 const MEDIA_TOK="BNs1CoMILEsITqt3rUtD5mqh4c467Ihe";
-let REC={v:"",built:"",samples:[]},REC_OPEN=true,REC_ROWS=[],REC_LOCAL=[];
+let REC={v:"",built:"",samples:[]},REC_ROWS=[],REC_LOCAL=[];
 function recNorm(r){ // 认 records.json 的短字段，也认 ops 快照的原始字段
   return{id:r.id||r.sample_id||"",at:String(r.at||r.datetime||r.sample_time||"").replace("T"," ").slice(0,16),
     lat:r.lat!=null?+r.lat:(r.latitude!=null?+r.latitude:null),
@@ -3193,7 +3193,6 @@ async function loadRecs(){ // 网络优先，断网用上一次存下的
   if(!j||!Array.isArray(j.samples))return;
   REC={v:j.v||"",built:j.built_at||"",samples:j.samples.map(recNorm)};
   try{await store.set("records_cache",j)}catch(e){}
-  try{const o=await store.get("rec_open");if(o!=null)REC_OPEN=!!o}catch(e){} // 用户收起了就一直收起
 }
 function recSample(r){ //  // 交给现有「详情」弹层，字段对得上
   return{sample_id:r.id,sample_time:r.at,
@@ -3250,10 +3249,7 @@ function recBlock(){
   const by={};
   for(const r of REC_ROWS)(by[r.area]=by[r.area]||[]).push(r);
   const keys=Object.keys(by).sort((a,b)=>by[b].length-by[a].length);
-  let h=`<div style="display:flex;align-items:center;gap:8px;padding:11px 0 2px;border-top:1px dashed #eef0f3">
-    <div style="flex:1;min-width:0;font-size:13px;color:var(--muted)">按区域分组，点行看详情</div>
-    <button data-rectog="1" style="border:1px solid var(--border);background:#fff;border-radius:8px;padding:4px 10px;font-size:13px;flex:none">${REC_OPEN?"收起":"展开"}</button></div>`;
-  if(!REC_OPEN)return h;
+  let h=`<div style="padding:11px 0 2px;border-top:1px dashed #eef0f3;font-size:13px;color:var(--muted)">按区域分组，点行看详情</div>`;
   for(const k of keys){
     const list=by[k].slice().sort((a,b)=>String(b.at).localeCompare(String(a.at)));
     h+=`<div style="padding:4px 0 2px"><div style="font-size:12px;color:var(--muted);padding:6px 0 2px">${xesc(recArea(k))} · ${list.length} 条</div>`;
@@ -3571,7 +3567,6 @@ async function renderGeoPage(){
     else if(b.dataset.newcat)newCat();
     else if(b.dataset.editmode){CAT_EDIT=!CAT_EDIT;renderGeoPage()}
     else if(b.dataset.catedit)catEdit(b.dataset.catedit);
-    else if(b.dataset.rectog){REC_OPEN=!REC_OPEN;store.set("rec_open",REC_OPEN?1:0);renderGeoPage()}
     else if(b.dataset.catall){CAT_ALL=!CAT_ALL;renderGeoPage()}
   };
   // 滚动时让顶部标签跟着亮
@@ -4305,7 +4300,7 @@ if(pwaBtn)pwaBtn.onclick=doInstall;
 renderInstall();
 
 /* ============ 版本检查：发布新版本后自动弹「更新」条 ============ */
-const APP_VER="20261205-1015";
+const APP_VER="20261205-1016";
 const APP_BUILD="SURV-8F3K"; /* 本 App 的唯一编号：矿区考察记录本 */
 const UPD_SNOOZE=30*60*1000; // 点「稍后」只压半小时；版本号一变立刻再提醒
 let updVer="",updSnoozedVer="",updSnoozedAt=0;

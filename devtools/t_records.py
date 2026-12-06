@@ -38,21 +38,20 @@ with sync_playwright() as p:
 
     # 2. 记录块在「矿点」组里，不在别处
     in_card = pg.evaluate("""() => {
-      const b = document.querySelector('#geo_page button[data-rectog]');
-      const card = b && b.closest('.card');
-      return !!card && card.textContent.includes('取样记录') && !document.getElementById('catv_occ').contains(b);
+      const row = document.querySelector('#geo_page [data-rec]');
+      const card = row && row.closest('.card');
+      return !!card && card.textContent.includes('取样记录') && !document.getElementById('catv_occ').contains(row);
     }""")
     check("记录在自己的卡里", in_card)
 
-    # 3. 默认展开：一进来就把之前所有记录列出来；点「收起」能合起来
+    # 3. 直接全列出来，没有「展开 / 收起」开关
     rows0 = pg.evaluate("() => document.querySelectorAll('#geo_page [data-rec]').length")
-    check("默认展开列出全部记录", rows0 == 40, "%d 条" % rows0)
-    pg.click('#geo_page button[data-rectog]')
-    pg.wait_for_timeout(900)
-    rows1 = pg.evaluate("() => document.querySelectorAll('#geo_page [data-rec]').length")
-    check("点收起能合起来", rows1 == 0, "%d → %d" % (rows0, rows1))
-    pg.click('#geo_page button[data-rectog]')  # 再展开，后面步骤要用
-    pg.wait_for_timeout(900)
+    check("全部记录直接列出", rows0 == 40, "%d 条" % rows0)
+    tog = pg.evaluate("""() => {
+      const card = [...document.querySelectorAll('#geo_page .card')].find(c => c.textContent.includes('取样记录'));
+      return card ? [...card.querySelectorAll('button')].map(b => b.textContent.trim()) : null;
+    }""")
+    check("没有展开收起开关", tog is not None and not any(t in ('展开', '收起') for t in tog), "%s" % (tog,))
 
     # 4. 缩略图真的能显示（媒体库是公开可读的）
     pg.wait_for_timeout(2500)
