@@ -146,7 +146,8 @@ def main():
         cards = pg.locator("#samlist .samcard").count()
         check(cards >= 2, "记录页列出 2 条（含 1 条行程卡）", cards)
         stat = pg.inner_text("#list_stat")
-        check("野外取样 2" in stat and "行程 1" in stat, "统计条：野外取样 2 / 行程 1", stat)
+        # 数据页只列还没上传的：已上传那条进了平台池（地质页「取样点」），这里剩 1 条 + 1 条行程
+        check("野外取样 1" in stat and "行程 1" in stat, "统计条：野外取样 1 / 行程 1", stat)
 
         # 历史页必须能跑起来（防止再出现重复函数名这种整页挂掉的问题）
         pg.goto(HISTORY, wait_until="load")

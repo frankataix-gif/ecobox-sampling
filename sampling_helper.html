@@ -473,7 +473,7 @@ progress{width:100%;height:10px;margin-top:8px}
 
     <div class="card">
       <h3>ℹ️ 关于</h3>
-      <p style="font-size:13px;margin:0 0 10px">版本 <b id="set_ver">20261206-1000</b> · 编号 <b id="set_build">SURV-8F3K</b></p>
+      <p style="font-size:13px;margin:0 0 10px">版本 <b id="set_ver">20261206-1001</b> · 编号 <b id="set_build">SURV-8F3K</b></p>
       <button class="btn primary block hidden" id="btn_now" style="margin-bottom:8px">⬆️ 立即更新到 <span id="now_ver"></span></button>
       <button class="btn secondary block" id="btn_update">🔄 检查更新</button>
       <div id="install_card" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border)">
@@ -509,7 +509,6 @@ progress{width:100%;height:10px;margin-top:8px}
     <h2>⛰ 地质图</h2>
     <p class="hint" style="margin:-6px 0 12px">勾选后地图上直接显示，取消勾选就藏起来。这里的选择会一直记住，下次开 App 不用重选。</p>
     <div id="geo_page"></div>
-    <a class="btn secondary block" href="licences.html" style="margin-top:12px;display:block;text-align:center;text-decoration:none">📚 矿证与地质资料</a>
   </section>
 </main>
 <nav>
@@ -708,9 +707,10 @@ async function setLayer(id,on){
   await store.set("layer_sel",LAYER);
   if(map)map.draw();
 }
-// 点在多边形内（射线法），先 bbox 粗筛
-function licAt(lat,lon){
-  for(const L of LICENSES){
+// 点在多边形内（射线法），先 bbox 粗筛；onlyOn 只算勾选的那些证
+function licAt(lat,lon,onlyOn){
+  for(const L of LIC_ROWS){
+    if(onlyOn&&!licOn(L.no))continue;
     const[la1,lo1,la2,lo2]=L.bb;
     if(lat<la1||lat>la2||lon<lo1||lon>lo2)continue;
     let inside=false;const r=L.ring;
@@ -721,6 +721,124 @@ function licAt(lat,lon){
     if(inside)return L;
   }
   return null;
+}
+/* ============ 矿证台账（licences.json：公司矿证 + 关注矿证，人工维护） ============ */
+/* 台账一条 = 一个证：编号、持有人、类型、状态、到期、矿种；带 ring/bbox 的连边界一起下发。
+   内嵌的 LICENSES 是旧版打包进来的几何，台账里给了 ring 就以台账为准，没给就退回内嵌的。 */
+let LIC_META={};   // no → 台账那一行
+let LIC_ROWS=[];   // 能画的（有边界几何）：地图 / 图层计数 / 勾选只认这一份
+let LIC_LIST=[];   // 卡里的全部台账：含没有边界的证（比如还在审批的关注矿证）
+let LIC_SEL=null;  // null = 全选（第一次用就是这个）；否则是勾上的编号集合
+/* 台账（licences.json）用 GeoJSON 顺序：ring = [[lon,lat],…]、bbox = [minLon,minLat,maxLon,maxLat]；
+   App 内部一律 [lat,lon]，进这里时翻一次。 */
+const ringFromMeta=m=>Array.isArray(m.ring)?m.ring.filter(p=>Array.isArray(p)&&p.length>=2).map(p=>[+p[1],+p[0]]):null;
+const bbFromMeta=m=>{
+  const b=m.bbox;
+  if(Array.isArray(b)&&b.length===4)return[+b[1],+b[0],+b[3],+b[2]];
+  if(Array.isArray(m.bb)&&m.bb.length===4)return m.bb.map(Number);
+  return null;
+};
+const hasRing=L=>Array.isArray(L.ring)&&L.ring.length>=3;
+const bbOfRing=r=>{ // 只有角点、没给 bbox 时兜一个：地图粗筛要用
+  let a1=90,o1=180,a2=-90,o2=-180;
+  for(const p of r){a1=Math.min(a1,p[0]);a2=Math.max(a2,p[0]);o1=Math.min(o1,p[1]);o2=Math.max(o2,p[1])}
+  return[a1,o1,a2,o2];
+};
+function rebuildLicRows(){
+  const rows=[],list=[],seen=new Set();
+  for(const L of LICENSES){
+    const m=licMeta(L.no)||{};
+    const mring=ringFromMeta(m);
+    const ring=hasRing({ring:mring})?mring:L.ring;
+    const bb=bbFromMeta(m)||(hasRing({ring:mring})?bbOfRing(mring):null)||L.bb;
+    const row={...m,...L,ring,bb,holder:m.holder||L.holder||""};
+    list.push(row);
+    if(hasRing(row))rows.push(row);
+    seen.add(String(L.no));
+  }
+  for(const m of Object.values(LIC_META)){
+    if(seen.has(String(m.no)))continue;
+    const ring=ringFromMeta(m)||[];
+    const row={...m,ring,bb:bbFromMeta(m)||(hasRing({ring})?bbOfRing(ring):null),holder:m.holder||""};
+    list.push(row);
+    if(hasRing(row))rows.push(row); // 台账里有、但没有边界：只在卡片里列
+  }
+  LIC_ROWS=rows;
+  LIC_LIST=list;
+}
+async function loadLicMeta(){
+  let doc=null;
+  try{ if(navigator.onLine){const r=await fetch("licences.json",{cache:"no-store"});if(r.ok)doc=await r.json()} }catch(e){}
+  if(!doc)doc=await store.get("lic_doc");
+  if(doc&&Array.isArray(doc.licences)){
+    LIC_META={};
+    for(const l of doc.licences)if(l&&l.no)LIC_META[String(l.no)]=l;
+    if(navigator.onLine)await store.set("lic_doc",doc);
+  }
+  rebuildLicRows();
+}
+const licMeta=no=>LIC_META[String(no)]||{};
+rebuildLicRows();   // 先用内嵌几何铺底，台账到了再合并
+async function loadLicSel(){
+  let v=null;try{v=await store.get("lic_sel")}catch(e){}
+  LIC_SEL=Array.isArray(v)?new Set(v.map(String)):null;
+}
+const licOn=no=>!LIC_SEL||LIC_SEL.has(String(no));
+const licSelCount=()=>LIC_SEL?[...LIC_SEL].filter(no=>LIC_ROWS.some(l=>String(l.no)===String(no))).length:LIC_ROWS.length;
+async function setLicSel(no,on){
+  if(!LIC_SEL)LIC_SEL=new Set(LIC_ROWS.map(l=>l.no));
+  on?LIC_SEL.add(String(no)):LIC_SEL.delete(String(no));
+  await store.set("lic_sel",[...LIC_SEL]);
+}
+async function setLicAll(on){
+  LIC_SEL=on?new Set(LIC_ROWS.map(l=>l.no)):new Set();
+  await store.set("lic_sel",[...LIC_SEL]);
+}
+const LIC_ST={active:"有效",granted:"已授予",pending:"审批中",expired:"已到期",suspended:"已暂停",cancelled:"已注销",canceled:"已注销",defaulted:"已违约",application:"申请中"};
+const licStatus=v=>{const t=String(v||"").trim();if(!t)return "";return /[\u4e00-\u9fa5]/.test(t)?t:(LIC_ST[t.toLowerCase()]||t)};
+/* 编号自带证型后缀：LEL = 大矿权（勘探），SEL = 小矿权（勘探） */
+const LIC_TYPE={LEL:"大矿权 LEL",SEL:"小矿权 SEL",HQ:"HQ",ML:"采矿证 ML"};
+const licTypeOf=no=>{const m=/-([A-Z]{2,3})$/.exec(String(no||""));return m?(LIC_TYPE[m[1]]||m[1]):""};
+let LIC_Q="";            // 矿证卡里的搜索词
+let LIC_FOCUS="";        // 从卡片「◎」跳地图时，要定位到哪个证
+function licRowsHTML(){
+  const groups=new Map(),keyOf=L=>L.holder||"未注明持有人";
+  for(const L of LIC_LIST){
+    const h=keyOf(L);
+    if(!groups.has(h))groups.set(h,[]);
+    groups.get(h).push(L);
+  }
+  let html="";
+  for(const[h,arr]of groups){
+    arr.sort((a,b)=>String(a.no).localeCompare(String(b.no)));
+    html+=`<div class="licgrp"><div style="font-size:12px;font-weight:600;color:var(--muted);margin-top:12px">${xesc(h)} · ${arr.length}</div>`;
+    for(const L of arr){
+      const geo=hasRing(L);
+      const com=(L.commodities||[]).join("/");
+      const hay=[L.no,L.name,h,(L.commodities||[]).join(" "),L.status,licStatus(L.status),L.valid_to].join(" ").toLowerCase();
+      const meta=[L.type||licTypeOf(L.no),licStatus(L.status),L.valid_to?"到期 "+L.valid_to:"",com].filter(Boolean).join(" · ");
+      html+=`<label class="licrow" data-hay="${xattr(hay)}" style="display:flex;align-items:center;gap:9px;padding:9px 0;margin:0;border-top:1px solid var(--border);cursor:${geo?"pointer":"default"};font-size:13px">
+        ${geo?`<input type="checkbox" data-lic="${xattr(L.no)}"${licOn(L.no)?" checked":""} style="flex:none;width:18px;height:18px;margin:0">`:`<span title="这条台账还没有边界" style="flex:none;width:18px;text-align:center;color:var(--muted)">·</span>`}
+        <span style="flex:1;min-width:0;color:var(--text)">
+          <b style="font-size:13px">${xesc(L.no||L.name||"—")}</b>${L.no&&L.name?`<span style="font-size:12px;color:var(--muted)"> ${xesc(L.name)}</span>`:""}
+          ${meta?`<div style="font-size:11px;color:var(--muted);margin-top:1px">${xesc(meta)}${geo?"":' · 暂无边界'}</div>`:""}
+        </span>
+        ${geo?`<button class="btn secondary" data-licjump="${xattr(L.no)}" title="定位到这个证" style="flex:none;align-self:center;min-height:0;padding:5px 10px;font-size:12px">◎</button>`:""}
+      </label>`;
+    }
+    html+=`</div>`;
+  }
+  return html||'<p class="hint">没有矿证数据</p>';
+}
+function licFilterRows(){
+  const q=String(LIC_Q||"").trim().toLowerCase();
+  document.querySelectorAll("#lic_list .licrow").forEach(el=>{
+    el.style.display=!q||String(el.dataset.hay||"").includes(q)?"":"none";
+  });
+  document.querySelectorAll("#lic_list .licgrp").forEach(g=>{
+    const vis=[...g.querySelectorAll(".licrow")].some(r=>r.style.display!=="none");
+    g.style.display=vis?"":"none";
+  });
 }
 
 /* ============ 矿区归属（只做自动标注，不参与操作流程） ============ */
@@ -2228,6 +2346,7 @@ function trkSegs(pts){ // 按 >30min 间隔断段
     if(s.length&&p.t-s[s.length-1].t>30*60*1000)segs.push([p]);else s.push(p)}
   return segs.filter(s=>s.length)}
 const xesc=s=>String(s??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+const xattr=s=>xesc(s).replace(/"/g,"&quot;").replace(/'/g,"&#39;");
 B("btn_gpx").onclick =async()=>{
   const all=await S.all(),pts=await TR.all(),trips=await TRIPS.all();
   const wpts=all.filter(s=>s.latitude!=null).map(s=>{
@@ -2340,6 +2459,29 @@ function showMapPop(s){
      </div>`;
   el.classList.remove("hidden");
   $("pop_center").onclick=()=>{if(map)map.centerOn(s.latitude,s.longitude)};
+  $("pop_close").onclick=()=>el.classList.add("hidden");
+}
+/* 矿证气泡：点中红线范围就报这块地的登记信息（台账有的字段才写） */
+function showLicPop(L){
+  const el=$("mappop");if(!el)return;
+  const m=licMeta(L.no),holder=L.holder||m.holder||"";
+  const km2=(m.info||[]).map(x=>x&&x.k==="产区面积"?x.v:"").find(Boolean)||"";
+  const com=(L.commodities||m.commodities||[]).join(" / ");
+  const line=(k,v)=>v?`<div style="font-size:12px;color:var(--muted);margin-top:2px">${k}：<span style="color:var(--fg,#111827)">${xesc(v)}</span></div>`:"";
+  el.innerHTML=
+    `<div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline">
+       <b>📜 ${xesc(L.no)}</b>
+       <span style="font-size:12px;color:#9f1239">${xesc(licStatus(L.status||m.status)||"矿证范围")}</span>
+     </div>
+     ${L.name||m.name?`<div style="font-size:13px;margin-top:2px">${xesc(L.name||m.name)}</div>`:""}
+     ${line("持有人",holder)}${line("类型",L.type||m.type||licTypeOf(L.no))}${line("到期",L.valid_to||m.valid_to)}${line("矿种",com)}${line("面积",km2)}
+     <div style="display:flex;gap:8px;margin-top:8px">
+       <button class="btn secondary" id="pop_center" style="flex:1;padding:6px 10px;font-size:13px">居中</button>
+       <button class="btn secondary" id="pop_close" style="flex:1;padding:6px 10px;font-size:13px">关闭</button>
+     </div>`;
+  el.classList.remove("hidden");
+  const[la1,lo1,la2,lo2]=L.bb;
+  $("pop_center").onclick=()=>{if(map)map.centerOn((la1+la2)/2,(lo1+lo2)/2)};
   $("pop_close").onclick=()=>el.classList.add("hidden");
 }
 /* ============ 全国道路（OSM 全境）：按 1:10 万图幅分片，随视野加载 ============ */
@@ -2762,7 +2904,8 @@ function initMap(){if(map){map.draw();return}
     const[vLa,vLo]=map.toLL(0,0),[vLb,vLo2]=map.toLL(w,h);
     if(layerOn("grp:lic")){
       ctx.save();ctx.setLineDash([]);ctx.lineWidth=2.4;ctx.strokeStyle="rgba(190,18,60,.95)";
-      for(const L of LICENSES){
+      for(const L of LIC_ROWS){
+        if(!licOn(L.no))continue; // 没勾上的证不画
         const[a1,o1,a2,o2]=L.bb;
         if(a2<Math.min(vLa,vLb)||a1>Math.max(vLa,vLb)||o2<Math.min(vLo,vLo2)||o1>Math.max(vLo,vLo2))continue;
         ctx.beginPath();let lcx=0,lcy=0;
@@ -2864,8 +3007,13 @@ function initMap(){if(map){map.draw();return}
     const pts=sampleCache.filter(s=>s.latitude!=null&&s.longitude!=null&&s.status!=="synced");
     const nMark=pts.filter(s=>s.kind==="marker").length;
     const nPlat=layerOn("grp:samp")?PLAT.filter(r=>r.lat!=null&&r.lon!=null).length:0;
+    const nLic=layerOn("grp:lic")?LIC_ROWS.filter(L=>licOn(L.no)).length:0;
     const offTag=tn>0?`· 🗄 ${tn}`:`· <span style="color:#b91c1b">🗄 无离线底图</span>`;
-    $("mapstats").innerHTML=((pts.length||nPlat)?`🟠 ${pts.length-nMark} · ▲ ${nMark}`+(nPlat?` · 🔵 ${nPlat}`:""):"🪨 无点")
+    const bits=[];
+    if(pts.length)bits.push(`🟠 ${pts.length-nMark} · ▲ ${nMark}`);
+    if(nPlat)bits.push(`🔵 ${nPlat}`);
+    if(nLic)bits.push(`📜 ${nLic}`);
+    $("mapstats").innerHTML=(bits.length?bits.join(" · "):"🪨 无点")
       +` <span style="color:var(--muted)">${offTag}</span>`;
   }catch(err){ // iOS 等环境出错时显示原因而不是白屏
     $("mapinfo").textContent="地图绘制出错："+String(err&&err.message||err).slice(0,80);
@@ -2975,7 +3123,12 @@ function initMap(){if(map){map.draw();return}
     }
     if(best)showMapPop(best); // 本机还没上传的点：气泡里写「未上传」
     else if(rec)rec._local?viewDetail(rec._local):openRec(rec);
-    else $("mappop").classList.add("hidden");
+    else{
+      // 没点中取样点：看看是不是点在勾上的矿证范围里
+      const[lat,lon]=map.toLL(px,py);
+      const L=layerOn("grp:lic")?licAt(lat,lon,true):null;
+      if(L)showLicPop(L);else $("mappop").classList.add("hidden");
+    }
   };
   B("mzin").onclick =()=>map.zoomBy(1);
   B("mzout").onclick =()=>map.zoomBy(-1);
@@ -2999,11 +3152,25 @@ function initMap(){if(map){map.draw();return}
     toast(`已定位到 ${pts.length} 个平台取样点`);
   };
   JUMP.lic=()=>{
-    if(!LICENSES.length){toast("未嵌入矿证数据");return}
-    const b=bboxOf(LICENSES,s=>s.bb);
+    const on=LIC_ROWS.filter(L=>licOn(L.no));
+    if(!on.length){toast(LIC_ROWS.length?"还没勾选矿证":"未嵌入矿证数据");return}
+    if(!layerOn("grp:lic"))setLayer("grp:lic",true);
+    const b=bboxOf(on,s=>s.bb);
     land(b,zoomFor(b.span,[[4,7],[2,8],[1,9],[.5,10],[.2,11],[0,12]]));
-    toast(`已定位到 ${LICENSES.length} 个矿证范围`);
+    toast(`已定位到勾选的 ${on.length} 个矿证`);
   };
+  JUMP.licno=()=>{ // 卡片上的「◎」：只飞到这一个证
+    const no=LIC_FOCUS;LIC_FOCUS="";
+    const L=LIC_ROWS.find(x=>x.no===no);
+    if(!L){JUMP.lic();return}
+    if(!layerOn("grp:lic"))setLayer("grp:lic",true);
+    if(!licOn(L.no))setLicSel(L.no,true).then(()=>{if(map)map.draw()});
+    const[la1,lo1,la2,lo2]=L.bb;
+    const b={a1:la1,o1:lo1,a2:la2,o2:lo2,span:Math.max(la2-la1,lo2-lo1)};
+    land(b,zoomFor(b.span,[[2,10],[1,11],[.5,12],[.2,13],[.05,14],[0,15]]));
+    toast("已定位到矿证 "+L.no);
+  };
+  window.licJump=no=>{LIC_FOCUS=String(no||"");goMapJump("licno")};
   JUMP.zone=()=>{
     if(!ZONES.length){toast("未嵌入靶区数据");return}
     const b=bboxOf(ZONES,s=>s.bb);
@@ -3267,8 +3434,8 @@ function allLayers(){
   for(const[k,n]of GEO_GROUPS)out.push({id:"grp:"+k,name:n,count:layerCount(k),kind:"vec"});
   out.push({id:"grp:samp",name:"📍 取样点（平台共享）",count:PLAT.length,kind:"vec",
     sub:PLAT.length?`${PLAT.length} 个已上传的取样点`:"平台上还没有取样点"});
-  out.push({id:"grp:lic",name:"🔴 边界红线",count:LICENSES.length,kind:"vec",free:1,
-    sub:`${LICENSES.length} 个证 · 红线标范围`});
+  out.push({id:"grp:lic",name:"📜 矿证边界",count:licSelCount(),kind:"vec",free:1,
+    sub:`${licSelCount()} / ${LIC_ROWS.length} 个证已在图上 · 卡里逐张勾选`});
   out.push({id:"grp:zone",name:"🟡 靶区轮廓",count:ZONES.length,kind:"vec",
     sub:"资料包里手画的靶区"});
   out.push({id:"grp:roadbold",name:"🖍 道路加粗描边",count:1,kind:"vec",free:1,
@@ -3403,7 +3570,7 @@ async function renderGeoPage(){
        </div>`);
   };
   // 平台共享池已在函数开头算好，这里不再重复
-  const licHolders=new Set(LICENSES.map(l=>l.holder)).size;
+  const licHolders=new Set(LIC_LIST.map(l=>l.holder||licMeta(l.no).holder)).size;
   const hd=(title,sub)=>`<h3>${title} <span style="font-weight:400;color:var(--muted);font-size:12px">${sub}</span></h3>`;
   const allL=allLayers(),layOf=id=>{const o=allL.find(x=>x.id===id);return o?layerRow(o):""};
   el.innerHTML=
@@ -3416,10 +3583,19 @@ async function renderGeoPage(){
          return`<div class="row" style="margin-top:10px"><button class="btn secondary" data-nrdl="1" style="flex:none">${NROAD.dl.run?"补齐中…":"补齐全国路网"}</button></div>
        <p class="hint" style="margin-top:8px">${nrStatus()}。全国 ${p.tot} 片约 ${p.mb} MB，随 App 装在后台自动补齐，野外不用再下载。</p>`;})()}
      </div>
-     <div class="card">${hd("📜 矿证范围",`${LICENSES.length} 个 · ${licHolders} 家公司`)}
+     <div class="card">${hd("📜 矿证",`已勾选 <span id="lic_cnt">${licSelCount()}</span> / ${LIC_ROWS.length} 个${LIC_LIST.length>LIC_ROWS.length?` · 台账 ${LIC_LIST.length} 条`:""} · ${licHolders} 家公司`)}
        ${layOf("grp:lic")}
-       <div class="row" style="margin-top:10px"><button class="btn secondary" data-jump="lic" style="flex:none">📍 定位到矿证范围</button></div>
-       <p class="hint" style="margin-top:8px">红色实线是矿证边界，编号标在范围中心。到点先核对编号，再决定能不能取样。</p>
+       <div class="row" style="margin-top:10px">
+         <input id="lic_q" value="${xattr(LIC_Q||"")}" placeholder="搜编号 / 公司 / 项目 / 矿种" autocomplete="off"
+           style="flex:1;padding:8px 10px;border:1px solid var(--border);border-radius:8px;font-size:13px;background:#fff;color:inherit">
+       </div>
+       <div class="row" style="margin-top:8px">
+         <button class="btn secondary" data-licall="on" style="flex:1">全选</button>
+         <button class="btn secondary" data-licall="off" style="flex:1">全不选</button>
+         <button class="btn secondary" data-jump="lic" style="flex:1">📍 定位</button>
+       </div>
+       <div id="lic_list">${licRowsHTML()}</div>
+       <p class="hint" style="margin-top:8px">勾上哪个证，地图上就画哪个证的边界，点边界看登记信息。台账在 ops 工作台「资产 → 矿证」维护，导出 <code>licences.json</code> 随站点发布；没勾上的证在地图上完全不出现。</p>
      </div>
      <div class="card">${hd("📍 取样点",`平台共享 · ${PLAT.length} 条`)}
        ${layOf("grp:samp")}
@@ -3459,14 +3635,24 @@ async function renderGeoPage(){
          ${CAT_EDIT?'<button class="btn secondary block" data-newcat="1" style="margin-top:8px">＋ 新建分类</button>':""}
        </div>
      </div>`;
+  if(LIC_Q)licFilterRows();
   el.onchange=e=>{const t=e.target;
     if(t.dataset.lab)return setLayer("grp:lab",t.checked).then(()=>renderGeoPage());
     if(t.dataset.lay)return setLayer(t.dataset.lay,t.checked).then(()=>renderGeoPage());
+    if(t.dataset.lic)return setLicSel(t.dataset.lic,t.checked).then(()=>{
+      const c=$("lic_cnt");if(c)c.textContent=licSelCount();
+      if(map)map.draw();
+    });
     if(t.dataset.move){
       const v=t.value;
       if(v==="__new")return newCat(t.dataset.move);
       CAT.map[t.dataset.move]=v;saveCat().then(()=>renderGeoPage());
     }
+  };
+  el.oninput=e=>{
+    const t=e.target;
+    if(t.id!=="lic_q")return;
+    LIC_Q=t.value||"";licFilterRows();
   };
   el.onclick=e=>{
     const b=e.target.closest("button");
@@ -3474,6 +3660,8 @@ async function renderGeoPage(){
     if(b.dataset.base)setBasemap(b.dataset.base).then(()=>renderGeoPage());
     else if(b.dataset.dlbase)setBasemap(b.dataset.dlbase).then(()=>{renderGeoPage();openDl()});
     else if(b.dataset.pack)toggleRegion(b.dataset.pack).then(()=>renderGeoPage());
+    else if(b.dataset.licall)setLicAll(b.dataset.licall==="on").then(()=>renderGeoPage());
+    else if(b.dataset.licjump){e.preventDefault();e.stopPropagation();window.licJump(b.dataset.licjump)}
     else if(b.dataset.jump)goMapJump(b.dataset.jump);
     else if(b.dataset.cattab)gotoCat(b.dataset.cattab);
     else if(b.dataset.all)setAllLayers(b.dataset.all==="on");
@@ -4217,7 +4405,7 @@ if(pwaBtn)pwaBtn.onclick=doInstall;
 renderInstall();
 
 /* ============ 版本检查：发布新版本后自动弹「更新」条 ============ */
-const APP_VER="20261206-1000";
+const APP_VER="20261206-1001";
 const APP_BUILD="SURV-8F3K"; /* 本 App 的唯一编号：矿区考察记录本 */
 const UPD_SNOOZE=30*60*1000; // 点「稍后」只压半小时；版本号一变立刻再提醒
 let updVer="",updSnoozedVer="",updSnoozedAt=0;
@@ -4603,7 +4791,7 @@ B("login_tmp").onclick =()=>{
       u.searchParams.delete("t");u.searchParams.delete("token");history.replaceState(null,"",u.toString());
       toast("✅ 同步已自动配置好，以后保存记录会自动上传",5000);}
   }catch(e){}
-  try{await loadAreas();await mergeLegacyStores();await dedupeSamples()}catch(e){toast("矿区配置读取失败："+String(e&&e.message||e).slice(0,60),6000)}
+  try{await loadAreas();await loadLicSel();await loadLicMeta();await mergeLegacyStores();await dedupeSamples()}catch(e){toast("矿区配置读取失败："+String(e&&e.message||e).slice(0,60),6000)}
   await loadSet();await resetForm();await restoreDraft();await refreshPend();await refreshSampleCache();await TR.load();setTimeout(resumeTrack,800);setTimeout(()=>{pruneTrips().catch(()=>{})},3000);
   setTimeout(()=>{ // 先等设备登记好，把云端别的设备传的拉下来，再把本机积压的传上去
   ensureDevice().then(()=>pullCloud({quiet:true})).then(()=>syncAll(true)).catch(()=>{});
