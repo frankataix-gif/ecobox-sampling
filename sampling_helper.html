@@ -473,7 +473,7 @@ progress{width:100%;height:10px;margin-top:8px}
 
     <div class="card">
       <h3>ℹ️ 关于</h3>
-      <p style="font-size:13px;margin:0 0 10px">版本 <b id="set_ver">20261206-1102</b> · 编号 <b id="set_build">SURV-8F3K</b></p>
+      <p style="font-size:13px;margin:0 0 10px">版本 <b id="set_ver">20261206-1222</b> · 编号 <b id="set_build">SURV-8F3K</b></p>
       <button class="btn primary block hidden" id="btn_now" style="margin-bottom:8px">⬆️ 立即更新到 <span id="now_ver"></span></button>
       <button class="btn secondary block" id="btn_update">🔄 检查更新</button>
       <div id="install_card" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border)">
@@ -2765,6 +2765,14 @@ function initMap(){if(map){map.draw();return}
         ctx.restore();
       }
     }
+    // 标签避让：同一块屏幕上只写一条（白描边打底，压在填色上也看得清）
+    const labBox=[];
+    const labDraw=(t,x,y,color,font)=>{
+      ctx.font=font;const tw=ctx.measureText(t).width;
+      for(const b of labBox)if(x<b.x2+4&&x+tw>b.x1-4&&Math.abs(y-b.y)<15)return false;
+      labBox.push({x1:x,x2:x+tw,y});
+      ctx.save();ctx.lineJoin="round";ctx.lineWidth=3.4;ctx.strokeStyle="rgba(255,255,255,.92)";
+      ctx.strokeText(t,x,y);ctx.fillStyle=color;ctx.fillText(t,x,y);ctx.restore();return true};
     // 核心地质（03组，⛏可开关）：岩性分区/ABC联合分区/断层/实测脉/矿点
     if(map.geoOn!==false){
       const[gLa,gLo]=map.toLL(0,0),[gLb,gLo2]=map.toLL(w,h);
@@ -2778,13 +2786,20 @@ function initMap(){if(map){map.draw();return}
         if(P.b[2]-P.b[0]>0.03&&labOn()){let lcx=0,lcy=0;P.r.forEach(pt=>{const[qx,qy]=map.toPx(pt[0],pt[1]);lcx+=qx;lcy+=qy});
           ctx.fillStyle='rgba(51,51,51,.85)';ctx.font='10px sans-serif';ctx.fillText(P.s==='Pegmatite'?'Peg':P.s,lcx/P.r.length,lcy/P.r.length)}}
       // A/B/C 联合分区：B=最优(橙色填充+粗边)，A=第二目标(红色浅填充)，C=灰虚线
+      // 一个字母由几十个面片拼成，只在最大的那片上标一次名，否则同名字叠成一片糊
+      const abcLab={};
+      if(layerOn("grp:abc")){for(const P of GEO.abc){const a=abcLab[P.no];
+          const span=P.b?[P.b[2]-P.b[0],P.b[3]-P.b[1]]:[0,0];const area=span[0]*span[1];
+          if(!a||area>a.area)abcLab[P.no]={area,r:P.r}}}
+      const abcTxt={A:'A区·第二目标',B:'B区·最优潜力',C:'C区'};
+      const abcDy={A:-15,B:0,C:15}; // 三块区域常常叠在一起，错开一行才不会连成一串
       if(layerOn("grp:abc"))for(const P of GEO.abc){if(!inView(P.b))continue;
         plot(P.r);const c=P.no==='A'?'#e41a1c':P.no==='B'?'#ff7f00':'#999999';
         if(P.no==='B'){ctx.save();ctx.globalAlpha=.3;ctx.fillStyle=c;ctx.fill();ctx.restore()}
         else if(P.no==='A'){ctx.save();ctx.globalAlpha=.16;ctx.fillStyle=c;ctx.fill();ctx.restore()}
         ctx.strokeStyle=c;ctx.lineWidth=P.no==='C'?1.8:2.6;ctx.setLineDash([6,4]);ctx.stroke();ctx.setLineDash([]);
-        if(P.r.length>=15&&labOn()){let lcx=0,lcy=0;P.r.forEach(pt=>{const[qx,qy]=map.toPx(pt[0],pt[1]);lcx+=qx;lcy+=qy});
-        ctx.fillStyle=c;ctx.font='bold 13px sans-serif';ctx.fillText(P.no==='B'?'B区·最优潜力':P.no==='A'?'A区·第二目标':'C区',lcx/P.r.length,lcy/P.r.length)}}
+        if(abcLab[P.no]&&abcLab[P.no].r===P.r&&labOn()){let lcx=0,lcy=0;P.r.forEach(pt=>{const[qx,qy]=map.toPx(pt[0],pt[1]);lcx+=qx;lcy+=qy});
+          labDraw(abcTxt[P.no]||P.no,lcx/P.r.length,lcy/P.r.length+(abcDy[P.no]||0),c,'bold 13px sans-serif')}}
       // 断层线
       ctx.strokeStyle='rgba(220,38,38,.75)';ctx.lineWidth=1.6;
       if(layerOn("grp:faults"))for(const L of GEO.faults){if(!inView(L.b))continue;ctx.beginPath();
@@ -2877,8 +2892,9 @@ function initMap(){if(map){map.draw();return}
         ctx.beginPath();let lcx=0,lcy=0;
         Z.ring.forEach((p,i)=>{const[qx,qy]=map.toPx(p[0],p[1]);lcx+=qx;lcy+=qy;i?ctx.lineTo(qx,qy):ctx.moveTo(qx,qy)});
         ctx.closePath();ctx.save();ctx.fillStyle="rgba(250,204,21,.3)";ctx.fill();ctx.restore();ctx.stroke();
-        if(labOn()){ctx.fillStyle="rgba(133,77,14,.95)";ctx.font="bold 12px -apple-system,sans-serif";
-          ctx.fillText(Z.no,lcx/Z.ring.length+4,lcy/Z.ring.length)}
+        if(labOn()){const t=targetLabel(Z);
+          const lx=lcx/Z.ring.length+4,ly=lcy/Z.ring.length;
+          labDraw(t,lx,ly,"rgba(120,53,15,.98)","bold 12px -apple-system,sans-serif")}
       }
       ctx.restore();
     }
@@ -4314,7 +4330,7 @@ if(pwaBtn)pwaBtn.onclick=doInstall;
 renderInstall();
 
 /* ============ 版本检查：发布新版本后自动弹「更新」条 ============ */
-const APP_VER="20261206-1102";
+const APP_VER="20261206-1222";
 const APP_BUILD="SURV-8F3K"; /* 本 App 的唯一编号：矿区考察记录本 */
 const UPD_SNOOZE=30*60*1000; // 点「稍后」只压半小时；版本号一变立刻再提醒
 let updVer="",updSnoozedVer="",updSnoozedAt=0;
