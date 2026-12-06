@@ -144,14 +144,16 @@
 - 坑：`$("id").onclick=…` 是顶层语句，删元素忘删绑定会抛错并让**该 script 后面所有顶层绑定全部不执行**
   （按钮集体失灵）。改完设置页 / 导航必跑一遍页面检查。
 
-## 7. 地质页：图层、多图幅、资料分类
+## 7. 地质页：图层、多图幅、野外目标
 
-- `pg-geo` 自上而下：**区域资料包**（✅ 已存本机 / ⬇ 未下载）、**资料分类**（勾选即上图）、
-  **📜 矿证**（只有一个总开关 + 定位）、**📍 取样点**（平台共享）、**离线底图 / 全国路网**（切换 + 下载 + 张数，没有「清空」）。
+- `pg-geo` 自上而下：**📍 我在哪**、**区域资料包**（✅ 已选 / ⬇ 未下载）、**🛣 道路**、
+  **📜 矿证**（只有一个总开关 + 定位）、**📍 取样点**（平台共享）、**🗺 区域地质**、
+  **🎯 野外目标**、**📥 离线底图**（切换 + 下载 + 张数，没有「清空」）。
+- **卡片顺序就是页面顺序**，现场从上往下一条条确认，不提供批量开关。
 - **矿证是一个整体，不逐条列**：卡里只有「📜 矿证边界」一个开关（`grp:lic`），勾上就把
   `LIC_ROWS` 里全部有边界的证一起画到地图上，关掉一张都不画。40 多个证逐条列出没人看得完，
   曾经做过逐张勾选（`kv.lic_sel`），已经被这个总开关取代，**不要再加回逐证勾选**。
-  卡头只报数量：`${LIC_ROWS.length} 个证 · N 家公司`。`grp:lic` 在「🗂 资料分类」里也不再重复列一遍。
+  卡头只报数量：`${LIC_ROWS.length} 个证 · N 家公司`。
 - **矿证以台账为准，几何只是兜底**：`licences.json`（工作台「资产 → 矿证」导出 → `devtools/build_licences.py`）
   一条 = 一个证。`LIC_META` 是编号 → 台账行；`LIC_LIST` 是台账全部（含还没边界的证，只用来数数）；
   `LIC_ROWS` 只放有边界、能画的。内嵌的 `LICENSES` 是旧版打包的几何，台账给了 `ring` 就覆盖它。
@@ -160,6 +162,10 @@
     `bbOfRing()` 兜一个粗筛框。
   - 没有边界的证不上图（`LIC_LIST − LIC_ROWS` 那几条），卡里只在提示文案里报个数。`t_licence_ledger.py`
     就是拿一份假台账（新证 / 无 bbox / 无边界三种）跑这条链路。
+- **内部 bbox 一律 `[latMin,lonMin,latMax,lonMax]`，数据文件一律 `[lonMin,latMin,lonMax,latMax]`**。
+  翻只翻一次：矿证走 `bbFromMeta()`，区域包走 `regBB()`（`p.b` → 内部）。除了这两处，
+  任何地方再自己索引 bbox 都是错的——两边数值都合理，顺序错了不会报错，只会「查不到」。
+  `t_targets.py` 逐包断言这个置换。
 - 图层开关 `LAYER = {img:{},grp:{}}` 存 `kv.layer_sel`，**缺省=显示**；`layerOn("grp:x")` / `layerOn("img:x")` 是唯一判定，
   `setLayer()` 改完立刻重绘。`DEF_OFF`（等高线、厂区设计、土地证地块）在新建仓 / 换设备时默认关。
 - **定位的缩放按包围盒算，不写死档位**：`fitZoom()` 用要素包围盒反推级别。
@@ -182,14 +188,39 @@
   用户主动清空后存 `[]`，刷新必须保持空。
 - `initRegions()` **启动即跑**，不能只在 `initMap()` 里（上次停在地质页刷新时地图还没建好）；`map` 为空时返回
   `false` 让 `initMap` 再补一次。
-- 跳转集中在 `JUMP`（`initMap` 里赋值），地质页按钮走 `goMapJump(k)`：先切页、延时 80 ms 再调用（地图切页时才建）。
-- **图层开关只有一处**：各张卡片里的 `input[data-lay]`，卡片顺序就是页面顺序，没有第二份列表，
+- 跳转集中在 `JUMP`（`initMap` 里赋值），地质页按钮走 `goMapJump(k, arg)`：先切页、等 `JUMP` 就绪再调用。
+  `JUMP.tg(key)` 是单个野外目标，会先确保对应图层开着再缩过去。
+- **图层开关只有一处**：各张卡片里的 `input[data-lay]`，没有第二份列表，
   也没有「全部显示 / 只留底图」这种批量开关（现场只该逐层确认）。
+
+## 7.1 「我在哪」与野外目标
+
+这个 App 是**指导去哪取样、到现场核实**，不是地质分析工具。分类因此按「拿它做什么」分，
+不按学科分（物探 / 化探 / 钻探那套在野外没用，已经砍掉）。
+
+- **「📍 我在哪」是常驻第一张卡**，`whereCtx(lat,lon)` 一次算三件事，全在本地、不联网：
+  1. 在哪个矿证的 `ring` 里（`licAt`）；不在任何证里就给最近的证 + 距离 + 方位；
+  2. 在哪个区域包的 `b` 里（`packAt`）；
+  3. 离最近的野外目标多远、往哪个方向（`distToParts` → 顶点逐段投影，比按环中心算准得多）。
+  取位置只调一次 `askPos()`（`getCurrentPosition`），**不要为了这张卡开 `watchPosition`**：
+  常驻监听会耗电，而且轨迹已经有 `startWatch()` 在管。
+- **野外目标只有两类**（`use`）：`sample` 取样目标 / `verify` 验证目标。
+  **不设「限制区」**——用户明确说野外不需要「这块不能进」的信息，别再提议加回来。
+- **不确定性决定线型**（`certainty`）：`measured` 实线（走过、测过）、`inferred` 虚线（图面 / 影像推的，
+  必须现场核实）。地图上 `ZONES` 按 `certainty` 切虚线，这是野外最要紧的一条信息。
+- 目标列表里 **A/B/C 潜力分区必须按字母合并成一条**（`targets()` 里那层 `abc[no]` 聚合）：
+  一个分区由几十个面片拼成，逐片列出来就是六十多行。合并后距离用 `distToParts()` 取最近面片，
+  **不能把各片首尾相接成一个环**（片与片之间没有连线，射线法和最近距离都会算到虚假的边上）。
+- 标注字段用 `devtools/set_targets.py <包> --verify/--sample/--measured/--inferred <目标名>`，
+  不要手改 `geo_packs/*.json`；改完脚本会自动把该包 `v+1`（设备缓存键含版本，不涨版本不更新）。
+- `t_targets.py` 盯着：证内 / 证外两条路径、距离误差、A/B/C 合并、分组、单目标定位、bbox 置换。
+
 
 ## 8. 数据包与全国路网
 
 - **`geo_packs/<id>.json`** 结构：`{id,name,v,geo{litho[{s,r,b}],bounds[{t,p,b}],abc[],faults[],veins[],occs[{p,s}]},
-  zones[{no,zone,name,ring,bb}], rights[{no,ring,b}], geoimg[], design[], contours[]}`；坐标一律 `[lat,lon]`，环只存外环且不闭合。
+  zones[{no,zone,name,ring,bb,use,certainty}], rights[{no,ring,b}], geoimg[], design[], contours[]}`；坐标一律 `[lat,lon]`，环只存外环且不闭合。
+  `use` 缺省 `sample`，`certainty` 缺省 `inferred`；两者都只影响显示与排序，缺了不会崩。
 - **包里没有 `roads`**：早期 Chitambo 包内嵌的 635 段 OSM 道路与 `roads_national` 同源同覆盖（最近顶点距离中位数 0 m），
   只是同色重画一遍 + 96 KB。道路只有一处数据源，加道路样式只改 `nrDraw()`。
 - **`v` 必须随内容升**：`regPack()` 发现本机缓存的 `v` 比 `index.json` 旧就重下，否则老设备一直用老包、新图层永远不出现。
@@ -298,6 +329,7 @@
   它们会真的写 D1 再自己删掉。
 - 需要 Cloudflare 权限的（`t_isolation` / `t_update_bar`）：`$env:CLOUDFLARE_API_TOKEN = (py -3.12 ops/cf_env.py print)`。
 - 一键：`py -3.12 devtools/run_tests.py`（串跑全部，只报结论）。`t_render.py` 只是抓图工具，没有 PASS/FAIL。
+- 我加在 / 野外目标：`t_targets.py`（证内证外、距离误差、A/B/C 合并、分组、单目标定位、bbox 置换）。
 - 测线上页面时用手机 UA 抓 `geo_packs/*.json`：裸 `urllib` 的 UA 会被 Cloudflare 挡成 403。
 - 内联样式写的浮层在 Chrome 里会被规范化成 `z-index: 9999`（冒号后有空格），Playwright 的
   `[style*='z-index:9999']` 匹配不到，写选择器要带空格。
