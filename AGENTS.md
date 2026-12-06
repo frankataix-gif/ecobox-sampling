@@ -216,8 +216,10 @@
   同一编号只留本机那条（带同步状态和最新照片），记录表那条只是上次部署时的副本，行尾标「记录表」区分。
 - 本机老记录的 `area_id` 可能是包名（`serenje`）而不是图幅（`serenje_1330nw`），`localRec()` 按坐标用 `areaAt()`
   归到图幅，否则同一片区域会被拆成两组。
-- **默认展开**（`REC_OPEN` 默认 true），用户点「收起」写 `rec_open`，下次照样收起。按图幅分组，点整行看详情，
-  底部「在记录表中打开 ↗」落 `https://ops.ecoboxmine.com/records.html`。
+- **默认展开**（`REC_OPEN` 默认 true），用户点「收起」写 `rec_open`，下次照样收起。按图幅分组，点整行看只读详情。
+- **这张卡只做展示，不放动作**：刷新、打开记录表、在记录表中编辑这些入口都已删除（用户要的就是「有和没有」一眼看清）。
+  记录表快照由 `loadRecs()` 在打开页面时自动拉一次，不需要手动刷新按钮；要编辑去 ops 的 `records.html`，别在这里加回按钮。
+- 行尾徽标就是「有和没有」：本机 `待传` / `已同步` / `失败`，记录表那条标 `记录表`（只是上次部署时的副本）。
 - 字段两套都认：`recNorm()` 先读 `records.json` 的短字段（`id/at/lat/lon/area/cat/sub/mineral/desc/assays/lic/by/st/photos`），
   再退回 ops 快照的 `sample_id/datetime/area_id/...`。
 - **快照刷新**：`ops/push_sampling.py` 部署前跑 `devtools/build_records.py`（源：`--records-from <file>` >
@@ -228,8 +230,8 @@
 - **照片发现**：`openRec()` 开详情前先问 `GET /sampling/api/photos/<sid>`（App 里的 `REC_API` 常量指向
   `https://ops.ecoboxmine.com/sampling/api`，因为记录表在 ops 域上），快照里没有的新照片直接补上。
 - 回归：`devtools/t_records.py`（条数、挂在矿点组、默认展开、收起能合起、本机未上传记录也列出且标「待传」、
-  缩略图、详情只读 + 照片、入口地址、矿区分组命名、地图取样点（读画布像素）、点图开详情、重合点气泡、
-  图层开关不受影响、`mirrorPhoto` 的 key/凭证/回写地址）。媒体库 / 照片清单那两步用 `page.route` 拦下，不写线上。
+  缩略图、详情只读 + 照片、卡片里没有刷新 / 记录表按钮、矿区分组命名、地图取样点（读画布像素）、点图开详情、
+  重合点气泡、图层开关不受影响、`mirrorPhoto` 的 key/凭证/回写地址）。媒体库 / 照片清单那两步用 `page.route` 拦下，不写线上。
   地图点按要在**同一个 `page.evaluate` 里**算坐标并派发 `pointerdown/up`：地图会被定位挪动，分开算会点空。
 
 ## 11. 云上资源与 AI

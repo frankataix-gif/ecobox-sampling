@@ -1,5 +1,5 @@
 ﻿# -*- coding: utf-8 -*-
-"""矿点 分类里同步 records.html 的取样记录；照片同时进记录表的媒体库。"""
+"""地质页「取样记录」卡：本机记录 + 记录表，只做展示；照片同时进记录表的媒体库。"""
 import os
 import sys
 
@@ -88,16 +88,21 @@ with sync_playwright() as p:
       return m ? {sync: m.innerText.includes('立即同步这条'),
                   link: [...m.querySelectorAll('a')].some(a => a.href.includes('records.html'))} : null;
     }""")
-    check("记录表来的只读", bool(ro) and ro["sync"] is False and ro["link"] is True, "%s" % (ro or {}))
+    check("记录表来的只读", bool(ro) and ro["sync"] is False and ro["link"] is False, "%s" % (ro or {}))
     pg.evaluate("() => document.querySelectorAll('.modal').forEach(m => m.remove())")
     pg.wait_for_timeout(400)
 
-    # 6. 记录表入口
-    link = pg.evaluate("""() => {
-      const a = [...document.querySelectorAll('#geo_page a')].find(x => x.href.includes('records.html'));
-      return a ? a.href : '';
+    # 6. 这张卡只做展示：没有刷新 / 打开记录表之类的动作
+    act = pg.evaluate("""() => {
+      const card = [...document.querySelectorAll('#geo_page .card')].find(c => c.textContent.includes('取样记录'));
+      return card ? {btns: [...card.querySelectorAll('button')].map(b => b.textContent.trim()),
+                     links: [...card.querySelectorAll('a')].map(a => a.href)} : null;
     }""")
-    check("有记录表入口", link == "https://ops.ecoboxmine.com/records.html", link)
+    check("卡片只展示不操作", bool(act)
+          and not any('刷新' in b for b in act["btns"])
+          and not any('记录表' in b for b in act["btns"])
+          and not any('records.html' in u for u in act["links"]),
+          "%s" % (act or {}))
 
     # 6b. 打开记录时补上接口里的新照片（记录表快照可能还没收到）
     pg.route("**/api/photos/*", lambda route: route.fulfill(

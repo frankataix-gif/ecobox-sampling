@@ -482,7 +482,7 @@ progress{width:100%;height:10px;margin-top:8px}
 
     <div class="card">
       <h3>ℹ️ 关于</h3>
-      <p style="font-size:13px;margin:0 0 10px">版本 <b id="set_ver">20261205-1014</b> · 编号 <b id="set_build">SURV-8F3K</b></p>
+      <p style="font-size:13px;margin:0 0 10px">版本 <b id="set_ver">20261205-1015</b> · 编号 <b id="set_build">SURV-8F3K</b></p>
       <button class="btn primary block hidden" id="btn_now" style="margin-bottom:8px">⬆️ 立即更新到 <span id="now_ver"></span></button>
       <button class="btn secondary block" id="btn_update">🔄 检查更新</button>
       <div id="install_card" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border)">
@@ -1662,8 +1662,7 @@ function viewDetail(s){
     ${row("备注",xesc(s.remark))}
     ${row("同步错误",xesc(s.sync_err))}
     ${coord?`<button class="btn secondary block" data-copy style="margin-top:10px">📋 复制坐标</button>`:""}
-    ${fromRec?`<a class="btn secondary block" href="${REC_LINK}" target="_blank" rel="noopener" style="margin-top:8px;text-decoration:none;text-align:center;display:block">📋 在记录表中打开 / 编辑 ↗</a>`
-      :`<a class="btn secondary block" href="sampling_history.html?sid=${encodeURIComponent(s.sample_id)}" style="margin-top:8px;text-decoration:none;text-align:center;display:block">🧪 完善化验结果 / AI 解读 →</a>`}
+    ${fromRec?"":`<a class="btn secondary block" href="sampling_history.html?sid=${encodeURIComponent(s.sample_id)}" style="margin-top:8px;text-decoration:none;text-align:center;display:block">🧪 完善化验结果 / AI 解读 →</a>`}
     ${fromCloud?`<button class="btn primary block" data-save style="margin-top:8px">📥 存到本机（可编辑）</button>`:""}
     ${s.status!=="synced"&&!fromCloud&&!fromRec?`<button class="btn primary block" data-sync style="margin-top:8px">🔄 立即同步这条</button>`:""}
     <button class="btn secondary block" data-close style="margin-top:8px">关闭</button></div>`;
@@ -3173,7 +3172,7 @@ async function setAllLayers(on){
   renderGeoPage();
 }
 /* ============ 取样记录：和 /records.html 是同一份数据 ============ */
-const REC_URL="records.json",REC_LINK="https://ops.ecoboxmine.com/records.html";
+const REC_URL="records.json";
 const MEDIA_BASE="https://ecobox-media.frankataix.workers.dev";
 const REC_API="https://ops.ecoboxmine.com/sampling/api";
 const MEDIA_TOK="BNs1CoMILEsITqt3rUtD5mqh4c467Ihe";
@@ -3195,11 +3194,6 @@ async function loadRecs(){ // 网络优先，断网用上一次存下的
   REC={v:j.v||"",built:j.built_at||"",samples:j.samples.map(recNorm)};
   try{await store.set("records_cache",j)}catch(e){}
   try{const o=await store.get("rec_open");if(o!=null)REC_OPEN=!!o}catch(e){} // 用户收起了就一直收起
-}
-async function refreshRecs(btn){
-  if(btn){btn.disabled=true;btn.textContent="刷新中…"}
-  await loadRecs();await renderGeoPage();
-  toast(`记录表已更新 · 本机 ${REC_ROWS.filter(r=>r.src==="local").length} 条 + 记录表 ${REC.samples.length} 条`,3000);
 }
 function recSample(r){ //  // 交给现有「详情」弹层，字段对得上
   return{sample_id:r.id,sample_time:r.at,
@@ -3279,7 +3273,7 @@ function recBlock(){
     }
     h+="</div>";
   }
-  return h+`<a href="${REC_LINK}" target="_blank" rel="noopener" style="display:block;text-align:center;font-size:13px;padding:10px 0 2px;color:#1668dc;text-decoration:none">在记录表中打开 / 编辑 ↗</a>`;
+  return h;
 }
 /* 记录表读的是媒体库（ecobox-media），取样 App 传的是自己那份；两边各存一份才看得见 */
 function blobB64(b){
@@ -3505,13 +3499,9 @@ async function renderGeoPage(){
      </div>
      <div class="card">${hd("📋 取样记录","本机记录 + 记录表，按编号去重")}
        ${layOf("grp:samp")}
-       <div class="row" style="margin-top:10px">
-         <button class="btn secondary" data-recfresh="1" style="flex:none">🔄 刷新</button>
-         <a class="btn secondary" href="${REC_LINK}" target="_blank" rel="noopener" style="flex:none;text-decoration:none;display:inline-flex;align-items:center">打开记录表 ↗</a>
-       </div>
        <p class="hint" style="margin-top:8px">${REC_ROWS.length
          ?`共 ${REC_ROWS.length} 条 · 本机 ${nLocal} 条${nPend?`（待传 ${nPend}）`:""} · 记录表 ${REC.samples.length} 条${REC.built?" · 快照 "+xesc(REC.built.slice(0,16)):""}`
-         :"本机还没有记录，记录表也没拉到；联网后点刷新"}</p>
+         :"本机还没有记录，记录表也没拉到；联网后打开这一页会自动拉一次"}</p>
        ${recBlock()}
      </div>
      <div class="card">${hd("🗺 区域地质",REG.sel.length?`已选 ${REG.sel.length} 个区域`:"还没选区域")}
@@ -3583,7 +3573,6 @@ async function renderGeoPage(){
     else if(b.dataset.catedit)catEdit(b.dataset.catedit);
     else if(b.dataset.rectog){REC_OPEN=!REC_OPEN;store.set("rec_open",REC_OPEN?1:0);renderGeoPage()}
     else if(b.dataset.catall){CAT_ALL=!CAT_ALL;renderGeoPage()}
-    else if(b.dataset.recfresh)refreshRecs(b)
   };
   // 滚动时让顶部标签跟着亮
   const box=scrollBox(el),tgt=box===document.scrollingElement?window:box;
@@ -4316,7 +4305,7 @@ if(pwaBtn)pwaBtn.onclick=doInstall;
 renderInstall();
 
 /* ============ 版本检查：发布新版本后自动弹「更新」条 ============ */
-const APP_VER="20261205-1014";
+const APP_VER="20261205-1015";
 const APP_BUILD="SURV-8F3K"; /* 本 App 的唯一编号：矿区考察记录本 */
 const UPD_SNOOZE=30*60*1000; // 点「稍后」只压半小时；版本号一变立刻再提醒
 let updVer="",updSnoozedVer="",updSnoozedAt=0;
