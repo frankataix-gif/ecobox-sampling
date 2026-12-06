@@ -7,7 +7,7 @@ TESTS = ["t_version_sync", "t_update_bar", "t_update_prompt", "t_sync_api", "t_i
          "t_move_notice", "t_map_points", "t_nav", "t_navhit", "t_settings", "t_layers", "t_site_plan",
          "t_geo_cat", "t_records", "t_client_sync", "t_cloud_pull", "t_migrate", "t_nroad",
          "t_nroad_retry", "t_region_multi", "t_basemap", "t_s2",
-         "t_licence_build", "t_licences", "t_licence_ledger"]
+         "t_licence_build", "t_licences", "t_licence_ledger", "t_jump"]
 bad = 0
 for t in TESTS:
     r = subprocess.run([sys.executable, "devtools/%s.py" % t], capture_output=True,

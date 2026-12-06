@@ -473,7 +473,7 @@ progress{width:100%;height:10px;margin-top:8px}
 
     <div class="card">
       <h3>ℹ️ 关于</h3>
-      <p style="font-size:13px;margin:0 0 10px">版本 <b id="set_ver">20261206-1002</b> · 编号 <b id="set_build">SURV-8F3K</b></p>
+      <p style="font-size:13px;margin:0 0 10px">版本 <b id="set_ver">20261206-1003</b> · 编号 <b id="set_build">SURV-8F3K</b></p>
       <button class="btn primary block hidden" id="btn_now" style="margin-bottom:8px">⬆️ 立即更新到 <span id="now_ver"></span></button>
       <button class="btn secondary block" id="btn_update">🔄 检查更新</button>
       <div id="install_card" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border)">
@@ -1554,7 +1554,7 @@ function drawList(local,extra={}){
     const t=listRows.find(x=>x._type==="trip"&&x.id===+b.closest(".samcard").dataset.tid);if(!t)return;
     document.querySelector('nav button[data-pg="pg-map"]').click(); // 先切页（切页会清掉上一次回放）
     viewTrip=t.pts||[];
-    setTimeout(()=>{if(map&&viewTrip.length){map.cx=lon2x(viewTrip[0].lon,12);map.cy=lat2y(viewTrip[0].lat,12);map.draw()}toast("回放："+t.name)},150);
+    setTimeout(()=>{if(map&&viewTrip.length){map.pinned=true;map.cx=lon2x(viewTrip[0].lon,12);map.cy=lat2y(viewTrip[0].lat,12);map.draw()}toast("回放："+t.name)},150);
   });
   document.querySelectorAll("#samlist .act-tedit").forEach(b=>b.onclick=()=>{
     const t=listRows.find(x=>x._type==="trip"&&x.id===+b.closest(".samcard").dataset.tid);if(!t)return;
@@ -2366,6 +2366,17 @@ let BASEID="map"; // 当前底图，存在 kv.basemap
 const bm=()=>BASEMAPS[BASEID]||BASEMAPS.map;
 let map=null;
 const JUMP={}; // 缩放到某一类要素：initMap 里填，地质页「地图定位」调用
+/* 挂在顶层，不能放 initMap 里：冷启动停在地质页时地图还没建，
+   此时点「定位」若 goMapJump 未定义会直接 ReferenceError，按钮看着就是没反应 */
+window.goMapJump=k=>{
+  document.querySelector('nav button[data-pg="pg-map"]').click(); // 切页会同步建好地图并填 JUMP
+  let tries=0;
+  const run=()=>{
+    if(JUMP[k]){try{JUMP[k]()}catch(e){}return}
+    if(++tries<40)setTimeout(run,50); // 等 initMap 建完地图
+  };
+  setTimeout(run,0);
+};
 function lon2x(lon,z){return (lon+180)/360*Math.pow(2,z)}
 function lat2y(lat,z){const r=lat*Math.PI/180;return (1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*Math.pow(2,z)}
 function x2lon(x,z){return x/Math.pow(2,z)*360-180}
@@ -2670,9 +2681,10 @@ function nrDraw(ctx,w,h){
 
 function initMap(){if(map){map.draw();return}
   const cv=$("map"),ctx=cv.getContext("2d");
-  map={cv,ctx,z:12,cx:lon2x(28.2,12),cy:lat2y(-13.0,12),inited:false,marks:[],me:null};
+  map={cv,ctx,z:12,cx:lon2x(28.2,12),cy:lat2y(-13.0,12),inited:false,marks:[],me:null,pinned:false};
   // 初始中心：优先当前 GPS，失败则用最近一条样品，否则默认赞比亚一带
-  const setCenter=(lat,lon)=>{map.cx=lon2x(lon,12);map.cy=lat2y(lat,12);map.draw()};
+  // 用户已经自己定位/拖动过就别再抢视野：真机 GPS 常比点「定位」晚 1–3 秒才回调
+  const setCenter=(lat,lon)=>{if(map.pinned)return;map.cx=lon2x(lon,12);map.cy=lat2y(lat,12);map.draw()};
   const centerLastSample=()=>S.all().then(all=>{const g=all.filter(s=>s.latitude!=null);if(g.length){const s=g[g.length-1];setCenter(s.latitude,s.longitude);}else map.draw()});
   if("geolocation" in navigator){
     navigator.geolocation.getCurrentPosition(p=>{setCenter(p.coords.latitude,p.coords.longitude);autoRegion(p.coords.latitude,p.coords.longitude)},()=>centerLastSample(),{enableHighAccuracy:true,timeout:15000});
@@ -3011,7 +3023,7 @@ function initMap(){if(map){map.draw();return}
   cv.addEventListener("pointerdown",e=>{try{cv.setPointerCapture(e.pointerId)}catch(_){}drag={x:e.clientX,y:e.clientY};downPt={x:e.clientX,y:e.clientY}});
   cv.addEventListener("pointermove",e=>{
     if(pinch)return;
-    if(drag){const sc=Math.pow(2,map.z-12);
+    if(drag){const sc=Math.pow(2,map.z-12);map.pinned=true;
       map.cx-=(e.clientX-drag.x)/(TILE*sc);map.cy-=(e.clientY-drag.y)/(TILE*sc);
       drag={x:e.clientX,y:e.clientY};map.draw()}});
   cv.addEventListener("pointerup",e=>{
@@ -3038,6 +3050,7 @@ function initMap(){if(map){map.draw();return}
   const maxZoom=()=>{const B=bm();return B.local?Math.min(19,B.maxZ+2):19};
   function zoom(dz,px,py){
     const nz=Math.min(maxZoom(),Math.max(3,map.z+dz));
+    map.pinned=true;
     if(px!=null){const[lat,lon]=map.toLL(px,py); // 以鼠标点为中心缩放
       map.z=nz;const w=cv.width/devicePixelRatio,h=cv.height/devicePixelRatio,sc=Math.pow(2,map.z-12);
       map.cx=lon2x(lon,map.z)/sc-(px-w/2)/(TILE*sc);map.cy=lat2y(lat,map.z)/sc-(py-h/2)/(TILE*sc);}
@@ -3045,7 +3058,7 @@ function initMap(){if(map){map.draw();return}
     map.draw();
   }
   map.zoomBy=d=>zoom(d);
-  map.centerOn=(lat,lon)=>{map.cx=lon2x(lon,12);map.cy=lat2y(lat,12);map.draw()};
+  map.centerOn=(lat,lon)=>{map.pinned=true;map.cx=lon2x(lon,12);map.cy=lat2y(lat,12);map.draw()};
   // 点一下就看清这个点：几号样、几点、坐标、传没传
   const tapInspect=(px,py)=>{
     let best=null,rec=null,bd=26;
@@ -3082,7 +3095,7 @@ function initMap(){if(map){map.draw();return}
     return{a1,o1,a2,o2,span:Math.max(a2-a1,o2-o1)};
   };
   const zoomFor=(span,tiers)=>{for(const[s,z]of tiers)if(span>s)return z;return tiers[tiers.length-1][1]};
-  const land=(b,z)=>{map.z=z;map.cx=lon2x((b.o1+b.o2)/2,12);map.cy=lat2y((b.a1+b.a2)/2,12);map.draw()};
+  const land=(b,z)=>{map.pinned=true;map.z=z;map.cx=lon2x((b.o1+b.o2)/2,12);map.cy=lat2y((b.a1+b.a2)/2,12);map.draw()};
   JUMP.samp=()=>{ // 只定位平台共享的取样点
     if(!layerOn("grp:samp"))setLayer("grp:samp",true);
     const pts=PLAT.filter(r=>r.lat!=null&&r.lon!=null);
@@ -3109,11 +3122,6 @@ function initMap(){if(map){map.draw();return}
     const b=bboxOf(DESIGN,s=>s.b);
     land(b,b.span>.02?15:(b.span>.012?16:17));
     toast("已定位到厂区（北区 / 南区）");
-  };
-  /* 从地质页点过来：先切到地图页（此时 map 还没建），再定位 */
-  window.goMapJump=k=>{
-    document.querySelector('nav button[data-pg="pg-map"]').click();
-    setTimeout(()=>{try{JUMP[k]&&JUMP[k]()}catch(e){}},80);
   };
   setTimeout(resumeDl,1500); // 有未完成下载则自动续传
   initRegions(); // 区域包：恢复上次选区或按视野自动选
@@ -3898,7 +3906,7 @@ async function renderTrips(){
     const pts=t.pts||[];
     document.querySelector('nav button[data-pg="pg-map"]').click(); // 先切页（切页会清掉上一次回放）
     viewTrip=pts;
-    setTimeout(()=>{if(map&&viewTrip.length){map.cx=lon2x(viewTrip[0].lon,12);map.cy=lat2y(viewTrip[0].lat,12);map.draw()}toast("回放："+t.name)},150);
+    setTimeout(()=>{if(map&&viewTrip.length){map.pinned=true;map.cx=lon2x(viewTrip[0].lon,12);map.cy=lat2y(viewTrip[0].lat,12);map.draw()}toast("回放："+t.name)},150);
   });
   el.querySelectorAll(".act-edit").forEach(b=>b.onclick=()=>{
     const t=all.find(x=>x.id===+b.closest(".samcard").dataset.tid);if(!t)return;
@@ -3941,7 +3949,7 @@ async function setBasemap(id){
   // 最新影像只覆盖矿区一小片：缩得太远时直接拉到那片区域，免得看到一片空白
   if(B.local&&B.bb&&map&&map.z<B.zMin){
     const[lo1,la1,lo2,la2]=B.bb;
-    map.z=Math.min(B.maxZ+2,Math.max(B.zMin,13));
+    map.pinned=true;map.z=Math.min(B.maxZ+2,Math.max(B.zMin,13));
     map.cx=lon2x((lo1+lo2)/2,12);map.cy=lat2y((la1+la2)/2,12);
   }
   if(map)map.draw();
@@ -4052,7 +4060,7 @@ async function renderDlLog(){
     const e=log[+b.dataset.goto];if(!e||!e.bb)return;
     const[lo1,la1,lo2,la2]=e.bb;
     $("dlmodal").classList.add("hidden");
-    map.z=e.zHi;map.cx=lon2x((lo1+lo2)/2,12);map.cy=lat2y((la1+la2)/2,12);map.draw();
+    map.pinned=true;map.z=e.zHi;map.cx=lon2x((lo1+lo2)/2,12);map.cy=lat2y((la1+la2)/2,12);map.draw();
     toast(`已跳到「${e.label}」`);
   });
 }
@@ -4314,7 +4322,7 @@ if(pwaBtn)pwaBtn.onclick=doInstall;
 renderInstall();
 
 /* ============ 版本检查：发布新版本后自动弹「更新」条 ============ */
-const APP_VER="20261206-1002";
+const APP_VER="20261206-1003";
 const APP_BUILD="SURV-8F3K"; /* 本 App 的唯一编号：矿区考察记录本 */
 const UPD_SNOOZE=30*60*1000; // 点「稍后」只压半小时；版本号一变立刻再提醒
 let updVer="",updSnoozedVer="",updSnoozedAt=0;
