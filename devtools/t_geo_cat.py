@@ -60,10 +60,11 @@ with sync_playwright() as p:
 
     heads = pg.evaluate("() => [...document.querySelectorAll('#geo_page .card h3')]"
                         ".map(h => h.textContent.trim())")
-    # 现场从上往下看的顺序：先知道自己在哪，再挑图幅，最后才是要下载的底图
-    ok_order = (len(heads) >= 3 and "我在哪" in heads[0] and "区域资料包" in heads[1]
+    # 现场从上往下看的顺序：先挑图幅，再挑要下载的底图；「我在哪」已按用户要求删除
+    ok_order = (len(heads) >= 2 and "区域资料包" in heads[0]
                 and "离线底图" in heads[-1]
-                and any("野外目标" in h for h in heads[:-1]))
+                and any("野外目标" in h for h in heads[:-1])
+                and not any("我在哪" in h for h in heads))
     check("卡片顺序固定", ok_order, " / ".join(heads))
 
     # 3. 开关照常，刷新后还在

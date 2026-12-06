@@ -1,9 +1,9 @@
 # -*- coding: utf-8 -*-
-"""我在哪 / 野外目标 / bbox 顺序：三条一起回归。
+"""野外目标 / bbox 顺序：回归。
 
-  1. 我在哪：GPS 点 → 所在矿证、所在图幅、最近目标的距离与方位，不联网也算
-  2. 野外目标：只分取样/验证两类，按距离排序，每个能单独定位，推测画虚线
-  3. bbox 顺序：数据文件是 [lon,lat,lon,lat]，进 App 统一翻成 [lat,lon,lat,lon]
+  1. 野外目标：只分取样/验证两类，每个能单独定位，推测画虚线
+  2. bbox 顺序：数据文件是 [lon,lat,lon,lat]，进 App 统一翻成 [lat,lon,lat,lon]
+  3. 「我在哪」已删除：地质页不再有定位/距离卡，也不该残留坐标读数
 """
 import os
 import sys
@@ -57,33 +57,19 @@ with sync_playwright() as p:
     for c in conv:
         check("bbox 翻对 %s" % c["id"], c["ok"], "file=%s -> app=%s" % (c["file"], c["app"]))
 
-    # 证内点：L 形矿证实心的那一角
-    inside = pg.evaluate("""() => {
-      lastPos = {coords:{latitude:-13.1460, longitude:30.0800, accuracy:8}, timestamp:Date.now()};
-      return renderGeoPage().then(() => document.querySelector('#geo_page').innerText);
+    # ---- 3. 「我在哪」已删除：没有卡片、没有坐标读数、没有遗留按钮 ----
+    gone = pg.evaluate("""() => {
+      const box = document.querySelector('#geo_page');
+      return {txt: box.innerText,
+              cards: [...box.querySelectorAll('.card h3')].map(h => h.textContent.trim()),
+              btns: [...box.querySelectorAll('button')].map(b => b.textContent.trim()),
+              hasWhere: typeof whereCtx !== 'undefined',
+              hasAsk: typeof askPos !== 'undefined'};
     }""")
-    check("认得所在矿证", "在 42881-HQ-LEL 内" in inside)
-    check("认得所在图幅", "Serenje 1330NW" in inside)
-    check("显示定位精度", "精度 ±8 m" in inside)
-
-    # 证外点
-    outside = pg.evaluate("""() => {
-      lastPos = {coords:{latitude:-13.20, longitude:30.02, accuracy:12}, timestamp:Date.now()};
-      return renderGeoPage().then(() => document.querySelector('#geo_page').innerText);
-    }""")
-    check("证外说清楚", "不在任何矿证内" in outside)
-    check("证外给最近距离", "最近的 42881-HQ-LEL 在" in outside)
-
-    # ---- 1. 距离换算 ----
-    d = pg.evaluate("""() => {
-      lastPos = null;
-      const z = ZONES[0];
-      const lat = z.bb[0] - 0.01, lon = z.bb[1];          // 北侧约 1.1 km
-      const s = segDist(z.ring, lat, lon);
-      return [Math.round(s.d), bearingTxt(lat, lon, z.bb[0], z.bb[1])];
-    }""")
-    check("1 km 外距离准", 900 < d[0] < 1250, "%d m" % d[0])
-    check("方位算得出", d[1] in ("北", "东北", "东", "东南", "南", "西南", "西", "西北"), d[1])
+    check("没有「我在哪」卡片", not any("我在哪" in h for h in gone["cards"]), str(gone["cards"]))
+    check("没有坐标读数", "精度 ±" not in gone["txt"] and "°N" not in gone["txt"])
+    check("没有定位按钮", "定位我" not in " ".join(gone["btns"]))
+    check("函数已清掉", gone["hasWhere"] is False and gone["hasAsk"] is False)
 
     # ---- 2. 目标分组 ----
     tg = pg.evaluate("""() => {
@@ -100,14 +86,6 @@ with sync_playwright() as p:
     body = pg.evaluate("() => document.querySelector('#geo_page').innerText")
     check("分开两组显示", "取样目标 · 去这里取样" in body and "验证目标 · 去这里核实真假" in body)
     check("标出实测/推测", ("推测" in body) or ("实测" in body))
-
-    # 距离排序：越远的排越后
-    order = pg.evaluate("""() => {
-      lastPos = {coords:{latitude:-13.1460, longitude:30.0800, accuracy:5}, timestamp:Date.now()};
-      const w = whereCtx(lastPos.coords.latitude, lastPos.coords.longitude);
-      return w.list.map(t => Math.round(t.d));
-    }""")
-    check("最近的目标排第一", order == sorted(order), str(order[:4]))
 
     # 单独定位某一个目标
     pg.evaluate("() => renderGeoPage()")

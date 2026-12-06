@@ -473,7 +473,7 @@ progress{width:100%;height:10px;margin-top:8px}
 
     <div class="card">
       <h3>ℹ️ 关于</h3>
-      <p style="font-size:13px;margin:0 0 10px">版本 <b id="set_ver">20261206-1222</b> · 编号 <b id="set_build">SURV-8F3K</b></p>
+      <p style="font-size:13px;margin:0 0 10px">版本 <b id="set_ver">20261206-1240</b> · 编号 <b id="set_build">SURV-8F3K</b></p>
       <button class="btn primary block hidden" id="btn_now" style="margin-bottom:8px">⬆️ 立即更新到 <span id="now_ver"></span></button>
       <button class="btn secondary block" id="btn_update">🔄 检查更新</button>
       <div id="install_card" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border)">
@@ -708,6 +708,14 @@ async function setLayer(id,on){
   if(map)map.draw();
 }
 // 点在多边形内（射线法），先 bbox 粗筛
+function insideRing(ring,lat,lon){ // 射线法；环按 [lat,lon] 存
+  let inside=false;
+  for(let i=0,j=ring.length-1;i<ring.length;j=i++){
+    const yi=ring[i][0],xi=ring[i][1],yj=ring[j][0],xj=ring[j][1];
+    if(((yi>lat)!==(yj>lat))&&(lon<(xj-xi)*(lat-yi)/(yj-yi)+xi))inside=!inside;
+  }
+  return inside;
+}
 function licAt(lat,lon){
   for(const L of LIC_ROWS){
     const[la1,lo1,la2,lo2]=L.bb;
@@ -3151,11 +3159,6 @@ function initMap(){if(map){map.draw();return}
     const go=()=>{land(bboxOf([t],s=>s.bb));toast(`已定位到 ${t.name}`)};
     if(!layerOn(lid))setLayer(lid,true).then(go);else go();
   };
-  JUMP.me=()=>{
-    if(!lastPos){toast("还没定位，先点「📍 定位我」");return}
-    map.centerOn(lastPos.coords.latitude,lastPos.coords.longitude);
-    toast("已回到我的位置");
-  };
   setTimeout(resumeDl,1500); // 有未完成下载则自动续传
   initRegions(); // 区域包：恢复上次选区或按视野自动选
 }
@@ -3417,41 +3420,19 @@ async function renderGeoPage(){
   const licHolders=new Set(LIC_LIST.map(l=>l.holder||licMeta(l.no).holder).filter(Boolean)).size;
   const hd=(title,sub)=>`<h3>${title} <span style="font-weight:400;color:var(--muted);font-size:12px">${sub}</span></h3>`;
   const allL=allLayers(),layOf=id=>{const o=allL.find(x=>x.id===id);return o?layerRow(o):""};
-  /* 我在哪：一次定位 → 在哪个证 / 哪个图幅 / 离最近的取样目标多远 */
-  const wpos=lastPos&&lastPos.coords?lastPos.coords:null;
-  const w=whereCtx(wpos?wpos.latitude:null,wpos?wpos.longitude:null);
-  const degTxt=(v,p,n)=>`${Math.abs(v).toFixed(5)}°${v>=0?p:n}`;
-  const whereCard=`<div class="card"><h3>📍 我在哪</h3>${w?[
-      `<div style="font-size:13px;color:var(--muted)">${degTxt(w.lat,"N","S")} ${degTxt(w.lon,"E","W")}${
-        wpos.accuracy?` · 精度 ±${Math.round(wpos.accuracy)} m`:""}${
-        lastPos.timestamp?` · ${new Date(lastPos.timestamp).toLocaleTimeString()}`:""}</div>`,
-      w.lic?`<div style="margin-top:8px;font-size:14px"><b>在 ${w.lic.no} 内</b><div style="font-size:12px;color:var(--muted)">${w.lic.holder||""}</div></div>`
-          :`<div style="margin-top:8px;font-size:14px">不在任何矿证内${w.nearLic?`<div style="font-size:12px;color:var(--muted)">最近的 ${w.nearLic.no} 在 ${fmtDist(w.nearLic.d)} ${bearingTxt(w.lat,w.lon,w.nearLic.lat,w.nearLic.lon)}</div>`:""}</div>`,
-      `<div style="margin-top:6px;font-size:13px">${w.pack?`在 <b>${w.pack.name}</b> 图幅内`:"不在已发布的图幅内"}</div>`,
-      w.list.length?`<div style="margin-top:6px;font-size:13px">最近的${USE_TXT[w.list[0].use]||"目标"} <b>${w.list[0].name}</b> · ${fmtDist(w.list[0].d)} ${w.list[0].bear} · ${w.list[0].certainty==="measured"?"实测":"推测"}</div>`:"",
-    ].join(""):`<p class="hint">还没定位。拿一次 GPS 就知道自己在哪个证、哪个图幅、离哪个目标多远——只在本地算，不上传。</p>`
-  }<div class="row" style="margin-top:10px">
-    <button class="btn secondary" data-pos="1" style="flex:none">${w?"重新定位":"📍 定位我"}</button>
-    ${w?'<button class="btn secondary" data-jump="me" style="flex:none">在图上找我</button>':""}
-  </div></div>`;
-  /* 野外目标：按用途分组，离我近的排前面 */
+  /* 野外目标：按用途分组 */
   const tgs=targets().filter(t=>t.parts&&t.parts.length);
-  const wmap={};
-  if(w)for(const t of w.list)wmap[t.key]=t;
   const tRow=t=>{
-    const hit=wmap[t.key];
     const full=t.full&&t.full!==t.name?t.full:"";
     return `<div style="display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px dashed #eef0f3">
       <div style="flex:1;min-width:0">
         <div style="font-size:14px;line-height:1.35">${t.name}
           <span style="font-size:11px;padding:1px 6px;border-radius:9px;border:1px solid #d6dbe2;color:var(--muted);white-space:nowrap">${t.certainty==="measured"?"实测":"推测"}</span></div>
         ${full?`<div style="font-size:12px;color:var(--muted);margin-top:2px;line-height:1.35">${full}</div>`:""}
-        <div style="font-size:12px;color:var(--muted);margin-top:2px">${
-          hit?(hit.d<1?"你就在范围内":`${fmtDist(hit.d)} ${hit.bear}`):"定位后可算距离"}</div>
       </div>
       <button class="btn secondary" data-tg="${t.key}" style="padding:6px 11px;font-size:12px;flex:none">定位</button></div>`;
   };
-  const grpOf=u=>tgs.filter(t=>t.use===u).sort((a,b)=>((wmap[a.key]||{}).d??1e12)-((wmap[b.key]||{}).d??1e12));
+  const grpOf=u=>tgs.filter(t=>t.use===u);
   const sampleG=grpOf("sample"),verifyG=grpOf("verify");
   const tgCard=`<div class="card">${hd("🎯 野外目标",`${sampleG.length} 个取样 · ${verifyG.length} 个验证`)}
       ${layOf("grp:zone")}${layOf("grp:abc")}
@@ -3460,10 +3441,9 @@ async function renderGeoPage(){
       <div style="margin-top:12px;font-size:12px;color:var(--muted)">验证目标 · 去这里核实真假</div>
       ${verifyG.map(tRow).join("")||'<p class="hint">本区域还没有验证目标</p>'}
       <div class="row" style="margin-top:10px"><button class="btn secondary" data-jump="zone" style="flex:none">🎯 定位到全部目标</button></div>
-      <p class="hint" style="margin-top:8px">实线是走过、测过的；虚线是从图面或影像推出来的，<strong>必须现场核实</strong>。距离按当前位置算，没定位时不显示。</p>
+      <p class="hint" style="margin-top:8px">实线是走过、测过的；虚线是从图面或影像推出来的，<strong>必须现场核实</strong>。</p>
     </div>`;
   el.innerHTML=
-    whereCard+
     `<div class="card"><h3>📍 区域资料包</h3>${packs.join("")||'<p class="hint">区域清单还没加载</p>'}</div>
      <div class="card">${hd("🛣 道路","越详细越好 · 野外最常用")}
        ${layOf("grp:nroad")}${layOf("grp:roadbold")}
@@ -3510,7 +3490,6 @@ async function renderGeoPage(){
     else if(b.dataset.pack)toggleRegion(b.dataset.pack).then(()=>renderGeoPage());
     else if(b.dataset.jump)goMapJump(b.dataset.jump);
     else if(b.dataset.tg)goMapJump("tg",b.dataset.tg);
-    else if(b.dataset.pos)askPos().then(p=>{if(p)renderGeoPage()});
     else if(b.dataset.dl)openDl();
     else if(b.dataset.nrdl)nrFillBase((i,n)=>b.textContent=`${i}/${n}`).then(have=>{
       toast(`全国道路已存 ${have} 片，断网也能画`,4000);renderGeoPage()});
@@ -3565,45 +3544,7 @@ function hav(a,b,c,d){const R=6371e3,r=Math.PI/180;
   const h=Math.sin((c-a)*r/2)**2+Math.cos(a*r)*Math.cos(c*r)*Math.sin((d-b)*r/2)**2;
   return 2*R*Math.asin(Math.sqrt(h))}
 function fmtDur(ms){if(ms==null||isNaN(ms)||ms<0)return "--";const s=Math.max(0,Math.round(ms/1000));return `${Math.floor(s/3600)}:${String(Math.floor(s/60)%60).padStart(2,"0")}:${String(s%60).padStart(2,"0")}`}
-/* ============ 我在哪：把 GPS 点换算成「在哪个证 / 哪个图幅 / 离哪个目标多远」 ============ */
 /* 内部 bbox 一律 [la1,lo1,la2,lo2]；只有 geo_packs/index.json 的 b 是 [lo1,la1,lo2,la2]，别混。 */
-const fmtDist=m=>m<950?`${Math.round(m/10)*10} m`:`${(m/1000).toFixed(m<9500?1:0)} km`;
-function bearingTxt(a,b,c,d){
-  const r=Math.PI/180;
-  const y=Math.sin((d-b)*r)*Math.cos(c*r);
-  const x=Math.cos(a*r)*Math.sin(c*r)-Math.sin(a*r)*Math.cos(c*r)*Math.cos((d-b)*r);
-  return ["北","东北","东","东南","南","西南","西","西北"][Math.round((Math.atan2(y,x)/r+360)%360/45)%8];
-}
-function segDist(ring,lat,lon){ // 点到环边界的最近距离（米）：按顶点逐段投影，环再稀也准
-  const kx=Math.cos(lat*Math.PI/180)*111320,ky=110540;
-  let best=Infinity,bl=lat,bo=lon;
-  for(let i=0;i<ring.length;i++){
-    const a=ring[i],b=ring[(i+1)%ring.length];
-    const ax=(a[1]-lon)*kx,ay=(a[0]-lat)*ky,bx=(b[1]-lon)*kx,by=(b[0]-lat)*ky;
-    const dx=bx-ax,dy=by-ay,L2=dx*dx+dy*dy;
-    let t=L2?-(ax*dx+ay*dy)/L2:0;t=Math.max(0,Math.min(1,t));
-    const px=ax+t*dx,py=ay+t*dy,dd=Math.hypot(px,py);
-    if(dd<best){best=dd;bl=lat+py/ky;bo=lon+px/kx}
-  }
-  return{d:best,lat:bl,lon:bo};
-}
-function insideRing(ring,lat,lon){ // 射线法；环按 [lat,lon] 存
-  let inside=false;
-  for(let i=0,j=ring.length-1;i<ring.length;j=i++){
-    const yi=ring[i][0],xi=ring[i][1],yj=ring[j][0],xj=ring[j][1];
-    if(((yi>lat)!==(yj>lat))&&(lon<(xj-xi)*(lat-yi)/(yj-yi)+xi))inside=!inside;
-  }
-  return inside;
-}
-function distToParts(parts,lat,lon){ // 多面片取最近：合并后的 A/B/C 各片之间没有连线，不能拼成一个环算
-  let best=Infinity,bl=lat,bo=lon;
-  for(const r of parts){
-    if(insideRing(r,lat,lon))return{d:0,lat,lon};
-    const s=segDist(r,lat,lon);
-    if(s.d<best){best=s.d;bl=s.lat;bo=s.lon}
-  }
-  return{d:best,lat:bl,lon:bo};
-}
 /* 区域包 bbox：JSON 里归档的是 [lonMin,latMin,lonMax,latMax]（和 licences.json 一样），
    进 App 一律翻成内部 [latMin,lonMin,latMax,lonMax]，只在 regBB 这一处翻，别处不再自己挑顺序。 */
 const regBB=p=>{
@@ -3640,34 +3581,6 @@ function targets(){ // 野外目标：靶区（手画，逐个）+ A/B/C 潜力�
       certainty:"inferred",src:"abc",sub:`${g.n} 个面片`});
   }
   return out;
-}
-const USE_TXT={sample:"取样目标",verify:"验证目标"};
-function whereCtx(lat,lon){
-  if(lat==null||lon==null)return null;
-  const lic=licAt(lat,lon);
-  let nearLic=null;
-  if(!lic){
-    let best=null;
-    for(const L of LIC_ROWS){
-      if(!hasRing(L))continue;
-      const s=segDist(L.ring,lat,lon);
-      if(!best||s.d<best.d)best={...s,no:L.no,holder:L.holder};
-    }
-    nearLic=best;
-  }
-  const pack=packAt(lat,lon);
-  const list=targets().filter(t=>t.parts&&t.parts.length).map(t=>{
-    const s=distToParts(t.parts,lat,lon);
-    return{...t,d:s.d,bear:s.d<1?"":bearingTxt(lat,lon,s.lat,s.lon)};
-  }).sort((a,b)=>a.d-b.d);
-  return{lat,lon,lic,nearLic,pack,list};
-}
-async function askPos(){ // 地质页用：拿一次定位就够，不常驻监听
-  toast("定位中…");
-  return new Promise(res=>navigator.geolocation.getCurrentPosition(
-    p=>{lastPos=p;res(p)},
-    e=>{gpsErr(e);res(null)},
-    {enableHighAccuracy:true,timeout:45000,maximumAge:20000}));
 }
 
 function trkDist(pts){let d=0;const p=(pts||[]).slice().sort((a,b)=>a.t-b.t);for(let i=1;i<p.length;i++)d+=hav(p[i-1].lat,p[i-1].lon,p[i].lat,p[i].lon);return d}
@@ -4330,7 +4243,7 @@ if(pwaBtn)pwaBtn.onclick=doInstall;
 renderInstall();
 
 /* ============ 版本检查：发布新版本后自动弹「更新」条 ============ */
-const APP_VER="20261206-1222";
+const APP_VER="20261206-1240";
 const APP_BUILD="SURV-8F3K"; /* 本 App 的唯一编号：矿区考察记录本 */
 const UPD_SNOOZE=30*60*1000; // 点「稍后」只压半小时；版本号一变立刻再提醒
 let updVer="",updSnoozedVer="",updSnoozedAt=0;
