@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """地质页「定位到取样点 / 定位到矿证范围」：冷启动（地图还没建）也必须能用，
-且真机 GPS 迟到几秒也不能把视野拽回去。"""
+定位后要素要真的落在屏幕里，且真机 GPS 迟到几秒不能把视野拽回去。"""
 import os
 import sys
 
@@ -17,6 +17,24 @@ navigator.geolocation.getCurrentPosition = (ok) => setTimeout(() => ok({
   coords: {latitude: -15.4167, longitude: 28.2833, accuracy: 10, altitude: null,
            altitudeAccuracy: null, heading: null, speed: null},
   timestamp: Date.now()}), 3000);
+"""
+# 屏幕上能看到几个要素：用要素自己的坐标算，不信 JUMP 内部挑的缩放档位
+ONSCREEN = """
+(kind) => {
+  const cv = document.getElementById('map');
+  const w = cv.width / devicePixelRatio, h = cv.height / devicePixelRatio;
+  const bbs = kind === 'lic' ? LIC_ROWS.map(s => s.bb)
+    : PLAT.filter(r => r.lat != null && r.lon != null)
+        .map(r => [r.lat, r.lon, r.lat, r.lon]);
+  let seen = 0;
+  for (const b of bbs) {
+    const [x1, y1] = map.toPx(b[0], b[1]);
+    const [x2, y2] = map.toPx(b[2], b[3]);
+    if (Math.min(x1, x2) < w && Math.max(x1, x2) > 0 &&
+        Math.min(y1, y2) < h && Math.max(y1, y2) > 0) seen++;
+  }
+  return [seen, bbs.length];
+}
 """
 bad = 0
 
@@ -57,7 +75,10 @@ with sync_playwright() as p:
               pg.evaluate("() => !document.getElementById('pg-map').classList.contains('hidden')"))
         check("%s 建好地图" % label, pg.evaluate("() => !!(map && map.cx)"))
         moved = pg.evaluate("() => [map.z, map.cx, map.cy]")
-        check("%s 缩放到要素" % label, moved[0] <= 12, "z=%s" % moved[0])
+        seen, total = pg.evaluate(ONSCREEN, jump)
+        check("%s 屏幕内能看见" % label, seen > 0, "%d/%d 个" % (seen, total))
+        if jump == "samp":   # 40 个点散布全国，必须全部进画面
+            check("%s 全部在屏幕内" % label, seen == total, "%d/%d" % (seen, total))
         check("%s 图层已打开" % label, pg.evaluate("(k) => layerOn(k)", key))
         pg.wait_for_timeout(3000)   # 慢 GPS 这时才回来
         still = pg.evaluate("() => [map.z, map.cx, map.cy]")

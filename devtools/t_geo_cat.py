@@ -61,7 +61,21 @@ with sync_playwright() as p:
     pg.wait_for_timeout(900)
     n_sel = pg.evaluate("() => document.querySelectorAll('#geo_page select[data-move]').length")
     n_lay = pg.evaluate("() => document.querySelectorAll('#geo_page input[data-lay]').length")
-    check("每层都能归类", n_sel == n_lay and n_sel >= 9, "%d 层 / %d 下拉" % (n_lay, n_sel))
+    check("每层都能归类", n_sel >= 9 and n_lay >= 5, "%d 层 / %d 下拉" % (n_lay, n_sel))
+    # 图层开关只该有一处：卡片里。资料分类里再列一遍就是重复
+    dup = pg.evaluate("""() => {
+      const seen = {};
+      for (const el of document.querySelectorAll('#geo_page input[data-lay]'))
+        seen[el.dataset.lay] = (seen[el.dataset.lay] || 0) + 1;
+      return Object.keys(seen).filter(k => seen[k] > 1);
+    }""")
+    check("每层只有一个开关", not dup, str(dup))
+    cat_box = pg.evaluate("""() => {
+      const card = [...document.querySelectorAll('#geo_page .card')]
+        .find(c => c.querySelector('h3') && c.querySelector('h3').textContent.includes('资料分类'));
+      return card ? card.querySelectorAll('input[data-lay]').length : -1;
+    }""")
+    check("资料分类里没有开关", cat_box == 0, "%d 个" % cat_box)
     wide = pg.evaluate("() => [document.documentElement.scrollWidth, window.innerWidth]")
     check("编辑模式不横向溢出", wide[0] <= wide[1] + 1, "%d / %d" % (wide[0], wide[1]))
 
@@ -104,7 +118,10 @@ with sync_playwright() as p:
     pg.click('#geo_page input[data-lay="grp:contours"]')
     pg.wait_for_timeout(600)
 
-    # 8. 顶部标签：点哪个跳哪个
+    # 8. 顶部标签：编辑分类时才出现（明细只在编辑时展开），点哪个跳哪个
+    check("非编辑模式不显示标签", pg.evaluate("() => !document.getElementById('cat_tabs')"))
+    pg.click('#geo_page button[data-editmode]')
+    pg.wait_for_timeout(900)
     n_tab = pg.evaluate("() => document.querySelectorAll('#cat_tabs button').length")
     n_grp = pg.evaluate("() => CAT.groups.length")
     names = pg.evaluate("() => [...document.querySelectorAll('#cat_tabs button')].map(b => b.textContent)")
@@ -123,9 +140,7 @@ with sync_playwright() as p:
     bar = pg.evaluate("() => document.getElementById('cat_tabs').getBoundingClientRect().top")
     check("标签条吸顶", -10 <= bar <= 90, "top=%.0f" % bar)
 
-    # 9. 删分类 → 回到默认分类
-    pg.click('#geo_page button[data-editmode]')
-    pg.wait_for_timeout(800)
+    # 9. 删分类 → 回到默认分类（此时还在编辑模式）
     pg.once("dialog", lambda d: d.accept())
     pg.click('#geo_page button[data-catedit="del:%s"]' % new_id)
     pg.wait_for_timeout(1200)

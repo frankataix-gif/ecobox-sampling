@@ -473,7 +473,7 @@ progress{width:100%;height:10px;margin-top:8px}
 
     <div class="card">
       <h3>ℹ️ 关于</h3>
-      <p style="font-size:13px;margin:0 0 10px">版本 <b id="set_ver">20261206-1003</b> · 编号 <b id="set_build">SURV-8F3K</b></p>
+      <p style="font-size:13px;margin:0 0 10px">版本 <b id="set_ver">20261206-1005</b> · 编号 <b id="set_build">SURV-8F3K</b></p>
       <button class="btn primary block hidden" id="btn_now" style="margin-bottom:8px">⬆️ 立即更新到 <span id="now_ver"></span></button>
       <button class="btn secondary block" id="btn_update">🔄 检查更新</button>
       <div id="install_card" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border)">
@@ -3094,33 +3094,42 @@ function initMap(){if(map){map.draw();return}
       a1=Math.min(a1,b[0]);o1=Math.min(o1,b[1]);a2=Math.max(a2,b[2]);o2=Math.max(o2,b[3])}
     return{a1,o1,a2,o2,span:Math.max(a2-a1,o2-o1)};
   };
-  const zoomFor=(span,tiers)=>{for(const[s,z]of tiers)if(span>s)return z;return tiers[tiers.length-1][1]};
-  const land=(b,z)=>{map.pinned=true;map.z=z;map.cx=lon2x((b.o1+b.o2)/2,12);map.cy=lat2y((b.a1+b.a2)/2,12);map.draw()};
+  /* 按包围盒算缩放：平台上取样点散布在 4° 多的范围里，写死档位会缩在小圈上、
+     屏幕里一个点都没有。这里按画布能装下多大的框来定级别 */
+  const fitZoom=b=>{
+    // 刚建图时画布还是默认的 300x150（resize 在 50ms 后才跑），要用容器实际尺寸算
+    const r=cv.parentElement?cv.parentElement.getBoundingClientRect():null;
+    const w=Math.max(120,(r&&r.width?r.width:cv.width/devicePixelRatio||390)-16);
+    const h=Math.max(120,(r&&r.height?r.height:cv.height/devicePixelRatio||844)-24);
+    const dx=(lon2x(b.o2,12)-lon2x(b.o1,12))*TILE;
+    const dy=Math.abs(lat2y(b.a2,12)-lat2y(b.a1,12))*TILE;
+    const fit=Math.min(dx>0?w/dx:99,dy>0?h/dy:99);
+    const z=fit>=99?maxZoom():12+Math.log2(fit);
+    return Math.max(3,Math.min(maxZoom(),Math.floor(z)));
+  };
+  const land=b=>{map.pinned=true;map.z=fitZoom(b);map.cx=lon2x((b.o1+b.o2)/2,12);map.cy=lat2y((b.a1+b.a2)/2,12);map.draw()};
   JUMP.samp=()=>{ // 只定位平台共享的取样点
     if(!layerOn("grp:samp"))setLayer("grp:samp",true);
     const pts=PLAT.filter(r=>r.lat!=null&&r.lon!=null);
     if(!pts.length){toast("平台上还没有取样点");return}
     const b=bboxOf(pts,r=>[r.lat,r.lon,r.lat,r.lon]);
-    land(b,zoomFor(b.span,[[2,11],[1,12],[.2,13],[.05,14],[0,15]]));
+    land(b);
     toast(`已定位到 ${pts.length} 个平台取样点`);
   };
   JUMP.lic=()=>{
     if(!LIC_ROWS.length){toast("未嵌入矿证数据");return}
     if(!layerOn("grp:lic"))setLayer("grp:lic",true);
-    const b=bboxOf(LIC_ROWS,s=>s.bb);
-    land(b,zoomFor(b.span,[[4,7],[2,8],[1,9],[.5,10],[.2,11],[0,12]]));
+    land(bboxOf(LIC_ROWS,s=>s.bb));
     toast(`已定位到 ${LIC_ROWS.length} 个矿证范围`);
   };
   JUMP.zone=()=>{
     if(!ZONES.length){toast("未嵌入靶区数据");return}
-    const b=bboxOf(ZONES,s=>s.bb);
-    land(b,zoomFor(b.span,[[4,7],[2,8],[1,9],[.5,10],[.2,11],[0,12]]));
+    land(bboxOf(ZONES,s=>s.bb));
     toast(`已定位到 ${ZONES.length} 个潜在验证区`);
   };
   JUMP.plant=()=>{
     if(!DESIGN.length){toast("未嵌入厂区设计数据");return}
-    const b=bboxOf(DESIGN,s=>s.b);
-    land(b,b.span>.02?15:(b.span>.012?16:17));
+    land(bboxOf(DESIGN,s=>s.b));
     toast("已定位到厂区（北区 / 南区）");
   };
   setTimeout(resumeDl,1500); // 有未完成下载则自动续传
@@ -3455,15 +3464,16 @@ async function renderGeoPage(){
   for(const L of layers){if(L.id==="grp:lic")continue;const g=layerGroup(L.id);(byG[g]=byG[g]||[]).push(L)}
   const opts=id=>CAT.groups.map(g=>`<option value="${g.id}"${g.id===id?" selected":""}>${g.n}</option>`).join("")
     +`<option value="misc"${id==="misc"?" selected":""}>📦 未分类</option><option value="__new">＋ 新建分类…</option>`;
-  const layerRow=L=>{
+  const layerRow=(L,opt)=>{ // opt.noBox：只列名称和归类，不给开关（资料分类里用）
     const idle=!REG.sel.length,none=!L.free&&!idle&&!L.count;
     const sub=L.sub||(idle?"选定区域后显示要素数":none?"本区域没有这一层":L.kind==="img"?"配准图幅 · 可勾选叠加":`${L.count} 个要素`);
+    const box=(opt&&opt.noBox)?"":`<input type="checkbox" data-lay="${L.id}"${(!idle&&none)?" disabled":""}${layerOn(L.id)?" checked":""} style="width:22px;height:22px;flex:none">`;
     return `<div style="display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px dashed #eef0f3">
       <div style="flex:1;min-width:0"><div style="font-size:14px${none?";opacity:.45":""}">${L.name}</div>
         <div style="font-size:12px;color:var(--muted);margin-top:2px">${sub}</div>
         ${CAT_EDIT?`<select data-move="${L.id}" style="margin-top:6px;width:100%;padding:7px;border:1px solid var(--border);border-radius:8px;font-size:13px;background:#fff;color:inherit">${opts(layerGroup(L.id))}</select>`:""}
       </div>
-      <input type="checkbox" data-lay="${L.id}"${(!idle&&none)?" disabled":""}${layerOn(L.id)?" checked":""} style="width:22px;height:22px;flex:none">
+      ${box}
     </div>`;
   };
   const order=CAT.groups.slice();
@@ -3484,8 +3494,8 @@ async function renderGeoPage(){
       <span style="font-size:12px;color:var(--muted)">${bits.join(" · ")||"—"}</span>${tools}</div>`;
     if(!list.length){
       blk+=`<div style="font-size:12px;color:var(--muted);padding:4px 0 8px">${g.id==="map"?"本区域没有配准图幅":g.misc?"没有未归类的资料":"这一类还没有资料"}</div>`;
-    }else{
-      blk+=list.map(layerRow).join("");
+    }else if(CAT_EDIT){ // 非编辑模式只给汇总，明细卡片里已经有了，不重复列
+      blk+=list.map(L=>layerRow(L,{noBox:1})).join("");
     }
     secs+=`<div id="catv_${g.id}" style="scroll-margin-top:60px${gi?";border-top:1px solid var(--border)":""}">${blk}</div>`;
   });
@@ -3531,11 +3541,11 @@ async function renderGeoPage(){
      </div>
      <div class="card">${hd("🗺 区域地质",REG.sel.length?`已选 ${REG.sel.length} 个区域`:"还没选区域")}
        ${GEOIMG.map(g=>layOf("img:"+g.src)).join("")}
-       ${layOf("grp:litho")}${layOf("grp:faults")}${layOf("grp:veins")}${layOf("grp:occs")}<div style="display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px dashed #eef0f3"><div style="flex:1;min-width:0"><div style="font-size:14px">🔤 图上文字标注</div><div style="font-size:12px;color:var(--muted);margin-top:2px">关掉只留图形和颜色，图上不出字</div></div><input type="checkbox" data-lab="1"${labOn()?" checked":""} style="width:22px;height:22px;flex:none"></div>
+       ${layOf("grp:litho")}${layOf("grp:faults")}${layOf("grp:veins")}${layOf("grp:occs")}${layOf("grp:parcels")}${layOf("grp:design")}${layOf("grp:contours")}<div style="display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px dashed #eef0f3"><div style="flex:1;min-width:0"><div style="font-size:14px">🔤 图上文字标注</div><div style="font-size:12px;color:var(--muted);margin-top:2px">关掉只留图形和颜色，图上不出字</div></div><input type="checkbox" data-lab="1"${labOn()?" checked":""} style="width:22px;height:22px;flex:none"></div>
        <div class="row" style="margin-top:10px">
          <button class="btn secondary" data-jump="plant" style="flex:none">🏭 厂区</button>
        </div>
-       <p class="hint" style="margin-top:8px">图幅影像、岩性、断层、矿脉、矿点都来自选中的区域资料包；文字标注关掉后图形和颜色仍然保留。</p>
+       <p class="hint" style="margin-top:8px">图幅影像、岩性、断层、矿脉、矿点都来自选中的区域资料包；文字标注关掉后图形和颜色仍然保留。土地证地块、厂区设计、厂区等高线默认关着，需要时再勾。</p>
      </div>
      <div class="card">${hd("🎯 潜在区域","人工圈定的靶区")}
        ${layOf("grp:zone")}${layOf("grp:abc")}
@@ -3548,11 +3558,11 @@ async function renderGeoPage(){
        <p class="hint" style="margin-top:8px">三套底图分开存，换底图不会影响已下载的其他套。卫星图是 1 m 影像（Esri/Maxar），看地物、河道、露头比地理图清楚；同样范围体积约大一倍，进山前按需下载。</p>
        <p class="hint">${stF?`最新影像是 Sentinel-2 的 10 m 影像（${s2.date} 拍摄，覆盖两个矿权及周边 z${BASEMAPS.fresh.zMin}–z${BASEMAPS.fresh.maxZ}），专门用来看变化：季度之间开挖面扩了多少、新便道通到哪。10 m 一个像素就是 10 米，看不了单个钻孔平台和车辆，要细节请用卫星图。`:"最新影像包未部署（这台设备的部署里没有 s2tiles/），先只用地理图和卫星图。"}</p>
      </div>
-     <div class="card">${hd("🗂 资料分类","全部图层 · 整理与归组")}
-       <div class="row"><button class="btn secondary" data-catall="1" style="flex:1">${CAT_ALL?"收起":"展开全部图层"}</button></div>
-       <p class="hint" style="margin:6px 0 0">上面五张卡里的开关和这里是同一批图层：在这里改分组、改名、排序，不会丢设置。</p>
+     <div class="card">${hd("🗂 资料分类","分组 · 改名 · 排序")}
+       <div class="row"><button class="btn secondary" data-catall="1" style="flex:1">${CAT_ALL?"收起":"整理分类"}</button></div>
+       <p class="hint" style="margin:6px 0 0">图层的开关都在上面五张卡里，这里只负责把资料归组：点「✏️ 编辑分类」后每层出现归类下拉，可改名、排序、新建分类。</p>
        <div id="cat_all_box"${CAT_ALL?"":' style="display:none"'}>
-         <div id="cat_tabs" style="position:sticky;top:0;z-index:6;background:var(--card);margin:0 -6px;padding:6px;display:flex;gap:6px;overflow-x:auto;-webkit-overflow-scrolling:touch;border-bottom:1px solid var(--border)">${tabs}</div>
+         ${CAT_EDIT?`<div id="cat_tabs" style="position:sticky;top:0;z-index:6;background:var(--card);margin:0 -6px;padding:6px;display:flex;gap:6px;overflow-x:auto;-webkit-overflow-scrolling:touch;border-bottom:1px solid var(--border)">${tabs}</div>`:""}
          ${secs}
          <div class="row" style="margin-top:10px">
            <button class="btn secondary" data-all="on">全部显示</button>
@@ -3560,8 +3570,8 @@ async function renderGeoPage(){
            <button class="btn secondary" data-editmode="1">${CAT_EDIT?"✅ 完成":"✏️ 编辑分类"}</button>
          </div>
          ${CAT_EDIT?'<button class="btn secondary block" data-newcat="1" style="margin-top:8px">＋ 新建分类</button>':""}
-         <!-- 留滚动余量：不然后面几个分类滚不到吸顶标签条下面 -->
-         <div style="height:calc(100vh - 240px)"></div>
+         <!-- 留滚动余量：不然后面几个分类滚不到吸顶标签条下面（只在编辑时有明细可滚） -->
+         ${CAT_EDIT?'<div style="height:calc(100vh - 240px)"></div>':""}
        </div>
      </div>`;
   el.onchange=e=>{const t=e.target;
@@ -4322,7 +4332,7 @@ if(pwaBtn)pwaBtn.onclick=doInstall;
 renderInstall();
 
 /* ============ 版本检查：发布新版本后自动弹「更新」条 ============ */
-const APP_VER="20261206-1003";
+const APP_VER="20261206-1005";
 const APP_BUILD="SURV-8F3K"; /* 本 App 的唯一编号：矿区考察记录本 */
 const UPD_SNOOZE=30*60*1000; // 点「稍后」只压半小时；版本号一变立刻再提醒
 let updVer="",updSnoozedVer="",updSnoozedAt=0;
