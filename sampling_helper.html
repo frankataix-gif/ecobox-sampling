@@ -482,7 +482,7 @@ progress{width:100%;height:10px;margin-top:8px}
 
     <div class="card">
       <h3>ℹ️ 关于</h3>
-      <p style="font-size:13px;margin:0 0 10px">版本 <b id="set_ver">20261205-1013</b> · 编号 <b id="set_build">SURV-8F3K</b></p>
+      <p style="font-size:13px;margin:0 0 10px">版本 <b id="set_ver">20261205-1014</b> · 编号 <b id="set_build">SURV-8F3K</b></p>
       <button class="btn primary block hidden" id="btn_now" style="margin-bottom:8px">⬆️ 立即更新到 <span id="now_ver"></span></button>
       <button class="btn secondary block" id="btn_update">🔄 检查更新</button>
       <div id="install_card" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border)">
@@ -3177,7 +3177,7 @@ const REC_URL="records.json",REC_LINK="https://ops.ecoboxmine.com/records.html";
 const MEDIA_BASE="https://ecobox-media.frankataix.workers.dev";
 const REC_API="https://ops.ecoboxmine.com/sampling/api";
 const MEDIA_TOK="BNs1CoMILEsITqt3rUtD5mqh4c467Ihe";
-let REC={v:"",built:"",samples:[]},REC_OPEN=false;
+let REC={v:"",built:"",samples:[]},REC_OPEN=true,REC_ROWS=[],REC_LOCAL=[];
 function recNorm(r){ // 认 records.json 的短字段，也认 ops 快照的原始字段
   return{id:r.id||r.sample_id||"",at:String(r.at||r.datetime||r.sample_time||"").replace("T"," ").slice(0,16),
     lat:r.lat!=null?+r.lat:(r.latitude!=null?+r.latitude:null),
@@ -3194,11 +3194,12 @@ async function loadRecs(){ // 网络优先，断网用上一次存下的
   if(!j||!Array.isArray(j.samples))return;
   REC={v:j.v||"",built:j.built_at||"",samples:j.samples.map(recNorm)};
   try{await store.set("records_cache",j)}catch(e){}
+  try{const o=await store.get("rec_open");if(o!=null)REC_OPEN=!!o}catch(e){} // 用户收起了就一直收起
 }
 async function refreshRecs(btn){
   if(btn){btn.disabled=true;btn.textContent="刷新中…"}
-  await loadRecs();renderGeoPage();
-  toast(`记录表已更新 · ${REC.samples.length} 条`,2500);
+  await loadRecs();await renderGeoPage();
+  toast(`记录表已更新 · 本机 ${REC_ROWS.filter(r=>r.src==="local").length} 条 + 记录表 ${REC.samples.length} 条`,3000);
 }
 function recSample(r){ //  // 交给现有「详情」弹层，字段对得上
   return{sample_id:r.id,sample_time:r.at,
@@ -3231,10 +3232,29 @@ async function openRec(r){
   }
   viewDetail(s);
 }
+/* 列表 = 本机记录（上传前就存在本机）+ 记录表快照；同一编号只留本机那条，
+   因为本机那条带同步状态和最新照片，记录表那条只是上次部署时的副本 */
+function localRec(s){
+  const at=areaAt(s.latitude,s.longitude);
+  // 老记录可能有包名（serenje）而不是图幅（serenje_1330nw）：按坐标归到图幅，才能和记录表分到一组
+  const area=(s.area_id&&areaName(s.area_id))?s.area_id:((at&&at.id)||s.area_id||"");
+  return{id:s.sample_id||"",at:String(s.sample_time||s.created_at||"").replace("T"," ").slice(0,16),
+    lat:s.latitude!=null?+s.latitude:null,lon:s.longitude!=null?+s.longitude:null,
+    area:area,cat:s.sample_type||"",sub:"",mineral:"",desc:s.description||"",
+    assays:s.assays||[],lic:s.license_no||"",by:s.recorder||"",st:s.status||"",
+    kind:s.kind||"sample",src:"local",
+    photos:(s.photos||[]).map(p=>typeof p==="string"?p:(p&&p.url)||"").filter(Boolean)};
+}
+function mergeRecs(local,cloud){
+  const seen=new Set(),out=[];
+  for(const s of local){const r=localRec(s);if(!r.id)continue;seen.add(r.id);out.push(r)}
+  for(const c of cloud)if(c&&c.id&&!seen.has(c.id))out.push({...c,src:"cloud"});
+  return out.sort((a,b)=>String(b.at).localeCompare(String(a.at)));
+}
 function recBlock(){
-  if(!REC.samples.length)return "";
+  if(!REC_ROWS.length)return "";
   const by={};
-  for(const r of REC.samples)(by[r.area]=by[r.area]||[]).push(r);
+  for(const r of REC_ROWS)(by[r.area]=by[r.area]||[]).push(r);
   const keys=Object.keys(by).sort((a,b)=>by[b].length-by[a].length);
   let h=`<div style="display:flex;align-items:center;gap:8px;padding:11px 0 2px;border-top:1px dashed #eef0f3">
     <div style="flex:1;min-width:0;font-size:13px;color:var(--muted)">按区域分组，点行看详情</div>
@@ -3244,13 +3264,18 @@ function recBlock(){
     const list=by[k].slice().sort((a,b)=>String(b.at).localeCompare(String(a.at)));
     h+=`<div style="padding:4px 0 2px"><div style="font-size:12px;color:var(--muted);padding:6px 0 2px">${xesc(recArea(k))} · ${list.length} 条</div>`;
     for(const r of list){
-      h+=`<div data-rec="${xesc(r.id)}" style="display:flex;align-items:center;gap:9px;padding:7px 0;border-bottom:1px solid #f3f4f6;cursor:pointer">
+      const badge=r.src==="local"
+        ?(r.st==="synced"?'<span class="badge b-ok" style="flex:none">已同步</span>'
+          :r.st==="failed"?'<span class="badge b-fail" style="flex:none">失败</span>'
+          :'<span class="badge b-pend" style="flex:none">待传</span>')
+        :'<span class="badge" style="background:#e0f2fe;color:#075985;flex:none">记录表</span>';
+      h+=`<div data-rec="${xesc(r.id)}" data-src="${r.src}" style="display:flex;align-items:center;gap:9px;padding:7px 0;border-bottom:1px solid #f3f4f6;cursor:pointer">
         ${r.photos[0]?`<img src="${xesc(r.photos[0])}" loading="lazy" style="width:44px;height:44px;object-fit:cover;border-radius:8px;flex:none">`
           :'<div style="width:44px;height:44px;border-radius:8px;background:#f1f5f9;flex:none"></div>'}
         <div style="flex:1;min-width:0">
           <div style="font-size:13px">${xesc(r.id)}${r.mineral?" · "+xesc(r.mineral):""}</div>
           <div style="font-size:12px;color:var(--muted);margin-top:1px">${xesc(r.at)}${r.cat?" · "+xesc(r.cat):""}${r.photos.length?" · 📷 "+r.photos.length:""}</div>
-        </div><span style="color:var(--muted);flex:none">›</span></div>`;
+        </div>${badge}<span style="color:var(--muted);flex:none">›</span></div>`;
     }
     h+="</div>";
   }
@@ -3321,7 +3346,7 @@ function allLayers(){
   out.push({id:"grp:nroad",name:"🛣 全国道路（OSM 全境）",count:NROAD.segs||1,kind:"vec",free:1,
     sub:`${NROAD.segs.toLocaleString()} 段已加载 · ${nrTot&&NROAD.have>=nrTot?"全国已存本机":"细节按视野加载"}`});
   for(const[k,n]of GEO_GROUPS)out.push({id:"grp:"+k,name:n,count:layerCount(k),kind:"vec"});
-  out.push({id:"grp:samp",name:"📍 取样点",count:REC.samples.length,kind:"vec"});
+  out.push({id:"grp:samp",name:"📍 取样点",count:REC_ROWS.length||REC.samples.length,kind:"vec"});
   out.push({id:"grp:lic",name:"🔴 边界红线",count:LICENSES.length,kind:"vec",free:1,
     sub:`${LICENSES.length} 个证 · 红线标范围`});
   out.push({id:"grp:zone",name:"🟡 靶区轮廓",count:ZONES.length,kind:"vec",
@@ -3455,9 +3480,13 @@ async function renderGeoPage(){
          <button class="btn secondary" data-dlbase="${id}" style="padding:7px 12px;font-size:13px">${s.n?"管理":"下载"}</button>
        </div>`);
   };
+  // 本机记录永远算数（上传前就在本机），记录表只补本机没有的那部分
+  REC_LOCAL=await S.all();
+  REC_ROWS=mergeRecs(REC_LOCAL,REC.samples);
+  const nLocal=REC_ROWS.filter(r=>r.src==="local").length;
+  const nPend=REC_ROWS.filter(r=>r.src==="local"&&r.st!=="synced").length;
   const allL=allLayers(),layOf=id=>{const o=allL.find(x=>x.id===id);return o?layerRow(o):""};
   const licHolders=new Set(LICENSES.map(l=>l.holder)).size;
-  const recAreas=new Set(REC.samples.map(r=>r.area)).size;
   const hd=(title,sub)=>`<h3>${title} <span style="font-weight:400;color:var(--muted);font-size:12px">${sub}</span></h3>`;
   el.innerHTML=
     `<div class="card"><h3>📍 区域资料包</h3>${packs.join("")||'<p class="hint">区域清单还没加载</p>'}</div>
@@ -3474,13 +3503,15 @@ async function renderGeoPage(){
        <div class="row" style="margin-top:10px"><button class="btn secondary" data-jump="lic" style="flex:none">📍 定位到矿证范围</button></div>
        <p class="hint" style="margin-top:8px">红色实线是矿证边界，编号标在范围中心。到点先核对编号，再决定能不能取样。</p>
      </div>
-     <div class="card">${hd("📋 取样记录","和记录表同一份数据")}
+     <div class="card">${hd("📋 取样记录","本机记录 + 记录表，按编号去重")}
        ${layOf("grp:samp")}
        <div class="row" style="margin-top:10px">
          <button class="btn secondary" data-recfresh="1" style="flex:none">🔄 刷新</button>
          <a class="btn secondary" href="${REC_LINK}" target="_blank" rel="noopener" style="flex:none;text-decoration:none;display:inline-flex;align-items:center">打开记录表 ↗</a>
        </div>
-       <p class="hint" style="margin-top:8px">${REC.samples.length?`${REC.samples.length} 条 · ${recAreas} 个区域${REC.built?" · "+xesc(REC.built.slice(0,10))+" 更新":""}`:"记录表还没拉到，联网后点刷新"}</p>
+       <p class="hint" style="margin-top:8px">${REC_ROWS.length
+         ?`共 ${REC_ROWS.length} 条 · 本机 ${nLocal} 条${nPend?`（待传 ${nPend}）`:""} · 记录表 ${REC.samples.length} 条${REC.built?" · 快照 "+xesc(REC.built.slice(0,16)):""}`
+         :"本机还没有记录，记录表也没拉到；联网后点刷新"}</p>
        ${recBlock()}
      </div>
      <div class="card">${hd("🗺 区域地质",REG.sel.length?`已选 ${REG.sel.length} 个区域`:"还没选区域")}
@@ -3530,7 +3561,11 @@ async function renderGeoPage(){
     const b=e.target.closest("button");
     if(!b){ // 记录行不是按钮，点整行开详情
       const r=e.target.closest("[data-rec]");
-      if(r){const rec=REC.samples.find(x=>x.id===r.dataset.rec);if(rec)openRec(rec)}
+      if(r){
+        const id=r.dataset.rec;
+        if(r.dataset.src==="local"){const s=REC_LOCAL.find(x=>x.sample_id===id);if(s)viewDetail(s)}
+        else{const rec=REC.samples.find(x=>x.id===id);if(rec)openRec(rec)}
+      }
       return;
     }
     if(b.dataset.base)setBasemap(b.dataset.base).then(()=>renderGeoPage());
@@ -3546,7 +3581,7 @@ async function renderGeoPage(){
     else if(b.dataset.newcat)newCat();
     else if(b.dataset.editmode){CAT_EDIT=!CAT_EDIT;renderGeoPage()}
     else if(b.dataset.catedit)catEdit(b.dataset.catedit);
-    else if(b.dataset.rectog){REC_OPEN=!REC_OPEN;renderGeoPage()}
+    else if(b.dataset.rectog){REC_OPEN=!REC_OPEN;store.set("rec_open",REC_OPEN?1:0);renderGeoPage()}
     else if(b.dataset.catall){CAT_ALL=!CAT_ALL;renderGeoPage()}
     else if(b.dataset.recfresh)refreshRecs(b)
   };
@@ -4281,7 +4316,7 @@ if(pwaBtn)pwaBtn.onclick=doInstall;
 renderInstall();
 
 /* ============ 版本检查：发布新版本后自动弹「更新」条 ============ */
-const APP_VER="20261205-1013";
+const APP_VER="20261205-1014";
 const APP_BUILD="SURV-8F3K"; /* 本 App 的唯一编号：矿区考察记录本 */
 const UPD_SNOOZE=30*60*1000; // 点「稍后」只压半小时；版本号一变立刻再提醒
 let updVer="",updSnoozedVer="",updSnoozedAt=0;

@@ -569,9 +569,14 @@
   生成：`py -3.12 devtools/build_records.py <ops 的 samples.json>` → 只留页面要用的短字段
   （`id/at/lat/lon/area/cat/sub/mineral/desc/assays/lic/by/st/photos`），按时间倒序。
   **记录表的快照变了就重跑一次再 push**，App 不会自己去 ops 拉（两站不同源，ops 还要登录）。
-- 界面：`renderGeoPage()` 里「⛏ 矿点」组末尾拼 `recBlock()`；默认收起，点「展开」按矿区分组列出全部记录
-  （时间 · 类别 · 照片数），点整行复用现成的 `viewDetail()` 弹层看详情和照片，底部「在记录表中打开 ↗」，
-  落到 `https://ops.ecoboxmine.com/records.html`。
+- 界面：`renderGeoPage()` 里「📋 取样记录」卡片拼 `recBlock()`；**默认展开**（`REC_OPEN` 默认 true，
+  用户点「收起」后写 `rec_open`，下次照样收起），按图幅分组列出全部记录（时间 · 类别 · 照片数），
+  点整行看详情，底部「在记录表中打开 ↗」，落到 `https://ops.ecoboxmine.com/records.html`。
+- **列表 = 本机记录 + 记录表快照**（2026-12-05）：野外录完就进本机 IndexedDB，上传前也必须在列表里，
+  所以 `mergeRecs()` 先把 `S.all()` 的每条都摊成记录表结构（`localRec()`），再拿 `records.json` 补本机没有的编号。
+  同一编号只留本机那条——它带同步状态（待传/已同步/失败）和最新照片，记录表那条只是上次部署时的副本，
+  行尾标「记录表」以便区分。本机老记录的 `area_id` 可能是包名（`serenje`），`localRec()` 按坐标用 `areaAt()`
+  归到图幅（`serenje_1330nw`），否则会和记录表分成两组。地图「📍 取样点」的计数同样用合并后的条数。
 - 字段两套都认：`recNorm()` 先读 `records.json` 的短字段，再退回 ops 快照的 `sample_id/datetime/area_id/...`。
 - **地图上也有一层**：「⛏ 矿点」组里的「📍 取样点」画这 40 个蓝点（标记点偏青），默认打开，
   点一下开详情；本机取样点离得近时优先弹本机的气泡，气泡里多一个「📋 记录表详情」入口。
@@ -585,7 +590,8 @@
 - **快照刷新**：`ops/push_sampling.py` 部署前会跑 `devtools/build_records.py`（源：`--records-from <file>` >
   `$env:SAMPLES_SNAPSHOT` > 仓库里的 `samples.json`），生成到临时文件后**条数不减少才覆盖**——
   `samples.json` 里现在就是那 40 条定点记录（61 张照片），但哪天被换成 App 自己的 12 条，也只是跳过刷新、不会把记录表清空。
-- 回归：`devtools/t_records.py`（40 条、挂在矿点组、展开 40 行、缩略图能加载、详情有照片且只读、入口地址、
+- 回归：`devtools/t_records.py`（40 条、挂在矿点组、默认展开 40 行、点「收起」能合起来、本机未上传记录也一起列出并标「待传」、
+  缩略图能加载、详情有照片且只读、入口地址、
   开详情时补最新照片、线上照片清单接口、矿区分组与命名、地图「取样点」图层能画出来（读画布像素）、
   点地图上的点开详情、重合点气泡入口、开关不受影响、`mirrorPhoto` 的 key/凭证/回写地址）——
   媒体库/照片清单那两步用 `page.route` 拦下来，不写真线上。

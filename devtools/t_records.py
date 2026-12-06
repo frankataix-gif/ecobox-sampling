@@ -44,12 +44,15 @@ with sync_playwright() as p:
     }""")
     check("记录在自己的卡里", in_card)
 
-    # 3. 默认收起，点开展开全部 40 条
+    # 3. 默认展开：一进来就把之前所有记录列出来；点「收起」能合起来
     rows0 = pg.evaluate("() => document.querySelectorAll('#geo_page [data-rec]').length")
+    check("默认展开列出全部记录", rows0 == 40, "%d 条" % rows0)
     pg.click('#geo_page button[data-rectog]')
     pg.wait_for_timeout(900)
-    rows = pg.evaluate("() => document.querySelectorAll('#geo_page [data-rec]').length")
-    check("展开列出全部记录", rows0 == 0 and rows == 40, "%d → %d" % (rows0, rows))
+    rows1 = pg.evaluate("() => document.querySelectorAll('#geo_page [data-rec]').length")
+    check("点收起能合起来", rows1 == 0, "%d → %d" % (rows0, rows1))
+    pg.click('#geo_page button[data-rectog]')  # 再展开，后面步骤要用
+    pg.wait_for_timeout(900)
 
     # 4. 缩略图真的能显示（媒体库是公开可读的）
     pg.wait_for_timeout(2500)
@@ -203,6 +206,30 @@ with sync_playwright() as p:
     pg.evaluate("""() => { document.querySelectorAll('.modal').forEach(m => m.remove());
                          document.getElementById('mappop').classList.add('hidden'); }""")
     pg.wait_for_timeout(300)
+
+    # 7e. 本机还没上传的记录也一起列出来（上传前就以本机为准）
+    pg.evaluate("""async () => {
+      await S.put({sample_id:'LOCAL-9001',kind:'sample',status:'pend',
+        sample_time:'2026-12-05 11:00',latitude:-13.02,longitude:30.42,
+        area_id:'serenje',sample_type:'岩屑',photos:[]});
+      await refreshSampleCache(); await renderGeoPage();
+    }""")
+    pg.wait_for_timeout(1500)
+    loc = pg.evaluate("""() => {
+      const row = document.querySelector('#geo_page [data-rec="LOCAL-9001"]');
+      return {rows: document.querySelectorAll('#geo_page [data-rec]').length,
+              src: row ? row.dataset.src : '',
+              txt: row ? row.textContent.replace(/\\s+/g,' ').trim() : ''};
+    }""")
+    check("本机记录一起列出", loc["rows"] == 41 and loc["src"] == "local",
+          "rows=%s src=%s" % (loc["rows"], loc["src"]))
+    check("本机记录标待传", "待传" in loc["txt"], loc["txt"][:50])
+    pg.evaluate("""async () => {
+      const s = (await S.all()).find(x => x.sample_id === 'LOCAL-9001');
+      if (s) await S.del(s.id);
+      await refreshSampleCache(); await renderGeoPage();
+    }""")
+    pg.wait_for_timeout(800)
 
     # 8. 照片镜到记录表的媒体库（拦下来看请求，不真的写线上）
     hits = []
