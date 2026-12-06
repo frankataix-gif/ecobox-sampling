@@ -52,7 +52,7 @@ with sync_playwright() as p:
                  pts: sampleCache.filter(s => s.latitude != null).length };
     }""")
     print("    mapstats =", seeded["stats"])
-    check("点位计数", seeded["pts"] >= 2 and "🔴" in seeded["stats"], seeded["stats"])
+    check("点位计数", seeded["pts"] >= 2 and "🟠" in seeded["stats"], seeded["stats"])
 
     box = pg.eval_on_selector("#map", "e => { const r = e.getBoundingClientRect();"
                                        " return {x: r.left, y: r.top}; }")
@@ -63,7 +63,7 @@ with sync_playwright() as p:
     popup = pg.eval_on_selector("#mappop", "e => e.classList.contains('hidden') ? '' : e.innerText")
     check("点中标记点弹卡片", "MAP-B2" in popup, popup.replace("\n", " | ")[:80])
     check("卡片有坐标", "30.25400" in popup)
-    check("卡片标出待同步", "待同步" in popup)
+    check("卡片标出未上传", "未上传" in popup)
 
     pg.click("#pop_close")
     pg.wait_for_timeout(300)

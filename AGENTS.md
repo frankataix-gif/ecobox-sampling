@@ -88,6 +88,16 @@
 
 ## 5. 数据模型不变式（不许动摇）
 
+- **两个数据源互不重叠**（2026-12 模型）：
+  - 「平台取样点」= 已上传到 ops 平台的公共数据，`platformPool()` 合成 = `records.json` 快照 + 本机
+    `status==="synced"` 的那几条（刚传上去、快照还没更新）。地质页卡片、`grp:samp` 图层、地图蓝点
+    都只读这个池子（`PLAT`）。
+  - 「本机未上传」= `status` 为 `pending` / `failed` 的记录，只出现在「数据」页和地图上的橙点。
+    「数据」页不列已上传的历史（`drawList()` 直接跳过 `synced`），也没有状态筛选了。
+  - 已上传记录在本机留一份副本但界面不可见，需要时 `await restoreUploaded()` 把它们退回待上传。
+- **地图两层分开画**：先画本机未上传（橙 `#f97316`、失败深红 `#dc2626`），再画平台蓝点
+  （`#1d4ed8`），`#mapstats` 也是 `🟠 n · 🔵 m` 两段计数。
+- **地质页没有「取样记录」卡**：区域汇总 / 本机 vs 记录表分组都已删除，不要再加回来。
 - **`sample_id` 是唯一键**：本机 IndexedDB、云端 D1、记录表快照三处都按它对齐，改格式等于三边全断。
 - **本机记录优先**：`pullCloud()` 只补不改——`sample_id` 已存在且本机 `status!=="synced"` 的一律跳过，
   服务端 `rev` 不更高的跳过，`deleted` 的本地删掉。野外录的东西绝不能被云端旧版本盖掉。
@@ -96,8 +106,8 @@
   分析端做点在多边形内，不写回取样表；详情 / 列表 / CSV 都没有矿证列。
 - **照片两处都有**：原图 Blob 留本机 IndexedDB（离线可看），R2 存副本；`mirrorPhoto()` 再放一份到媒体库
   `ecobox-media`（记录表读那里）。断网或失败不影响取样同步，`mirrorBackfill()` 启动 8 秒后每轮补最多 8 张。
-- **列表 / 地图 / 导出统一走合并后的数据**（`sampAll()`、`REC_ROWS`、`S.all()`），不要直接读 `samples.json` 或
-  只读快照——否则本机未上传的记录就"消失"了。
+- **列表 / 地图 / 导出各走各的源**：数据页和地图橙点走 `S.all()` 里未上传的那部分，地质页和地图蓝点走
+  `platformPool()`（`PLAT`）。不要反过来把两边合并成一份——合并过一次，界面上就分不清哪些传上去了。
 - **删除是软删**：云端标 `deleted` 行不物理删，本机留墓碑（`samp_deleted_v1`）防止重新导入时复活。
 - **kv 键名不要随手改**：老设备升级上来读不到旧数据就等于丢记录。
 - **数据文件两套**：`licences.json` / `areas.json` 是公开的（随站发布）；`licences.local.json` / `areas.local.json`
@@ -209,33 +219,34 @@
   已缓存 M 张，还要下 K 张（约 X MB）」；K=0 时按钮置灰写「✅ 无需重复下载」。`runDl()` 成功后写 `kv.dl_log`（留 10 条），
   面板底部「📚 已下载的区域」可跳回。
 
-## 10. 取样记录（地质页的「📋 取样记录」卡片）
+## 10. 取样点：平台共享池 vs 本机未上传
 
-- **列表 = 本机记录 + 记录表快照**。野外录完就进本机 IndexedDB，**上传前也必须看得见**：
-  `mergeRecs()` 先把 `S.all()` 每条摊成记录表结构（`localRec()`），再拿 `records.json` 补本机没有的编号。
-  同一编号只留本机那条（带同步状态和最新照片），记录表那条只是上次部署时的副本，行尾标「记录表」区分。
-- 本机老记录的 `area_id` 可能是包名（`serenje`）而不是图幅（`serenje_1330nw`），`localRec()` 按坐标用 `areaAt()`
-  归到图幅，否则同一片区域会被拆成两组。
-- **卡片只列区域汇总，不铺明细**（2026-12-05 改）：每行是一个图幅（`data-recgrp`），写「N 条 · 本机 M」，
-  有待传就挂徽标。点这一行 → `goMapRec(area)`：打开 `📍 取样点` 图层、切到地图页，视野收到这一组的包围盒
-  （`map.z = clamp(floor(log2(548/span)-0.4), 11, 16)`，按手机屏宽估的），组里只有一条时直接开详情。
-  明细一律在地图上点标记才出，不要在卡片里再铺 `<img>` / 记录行 —— 用户明确要求「隐藏内容，点击后在地图上展开」。
-- **这张卡只做展示，不放动作**：刷新、打开记录表、在记录表中编辑、展开 / 收起这些入口都已删除。
-  记录表快照由 `loadRecs()` 在打开页面时自动拉一次；要编辑去 ops 的 `records.html`，别在这里加回按钮。
+- **两个池子不合并**（2026-12 模型，用户确认）：
+  - **平台取样点**（`PLAT`，`platformPool()`）= `records.json` 快照 + 本机 `status==="synced"` 的那几条
+    （刚传上去、快照还没更新）。地质页「📍 取样点」卡、`grp:samp` 图层、地图蓝点都只读这一份。
+  - **本机未上传** = `status` 为 `pending` / `failed`。只在「数据」页和地图橙点出现。
+- **地质页卡片**：只有一张「📍 取样点 · 平台共享 · N 条」+ 一个「定位到取样点」按钮 + 一句口径说明。
+  「📋 取样记录」卡（区域汇总、本机 vs 记录表分组、`goMapRec`）已整块删除，别加回来。
+- **数据页**（`drawList()`）= 本机还没上传的取样 / 标记 / 行程。`synced` 的直接跳过，不列历史；
+  状态筛选（待同步 / 已同步 / 仅云端）连同 `cloudCache`、`hydrateCloud`、`listFilter` 一起删了。
+  统计行口径：`待上传 N 条 · 野外取样 · 标记点 · 行程 · 其中失败 · 平台已有 M 条`。
+- **地图两层**：先画本机未上传（橙 `#f97316`，失败深红 `#dc2626`），再画平台蓝点（`#1d4ed8`）。
+  点橙点只弹本机气泡（标「未上传」，没有记录表入口）；点蓝点走 `openRec()` → ops 只读详情。
+  `#mapstats` 写 `🟠 n · ▲ n · 🔵 m`，两段计数分开。
+- **已上传的本机副本**：界面里看不到，数据仍在 IndexedDB。需要找回时控制台 `await restoreUploaded()`。
 - 字段两套都认：`recNorm()` 先读 `records.json` 的短字段（`id/at/lat/lon/area/cat/sub/mineral/desc/assays/lic/by/st/photos`），
   再退回 ops 快照的 `sample_id/datetime/area_id/...`。
 - **快照刷新**：`ops/push_sampling.py` 部署前跑 `devtools/build_records.py`（源：`--records-from <file>` >
   `$env:SAMPLES_SNAPSHOT` > 仓库 `samples.json`），生成到临时文件后**条数不减少才覆盖**；记录表变了就重跑一次再 push，
   App 不会自己去 ops 拉（两站不同源，ops 还要登录）。`--no-records` 可跳过。
-- **地图上也有一层**：`📍 取样点` 画合并后的点（本机点离得近时优先弹本机气泡，气泡里多一个「📋 记录表详情」入口）；
-  计数同样用合并后的条数，不要只数快照。区域名没配中文按 id 念（`kalomo_south` → Kalomo South）。
-- **照片发现**：`openRec()` 开详情前先问 `GET /sampling/api/photos/<sid>`（App 里的 `REC_API` 常量指向
-  `https://ops.ecoboxmine.com/sampling/api`，因为记录表在 ops 域上），快照里没有的新照片直接补上。
-- 回归：`devtools/t_records.py`（条数、卡片只有 4 个区域行且没有明细 / 图片、点区域跳地图且 80% 以上的点进视野、
-  地图取样点（读画布像素）、点图开详情、详情只读 + 照片、重合点气泡、本机未上传记录算进汇总且标「待传」、
-  卡片里没有按钮 / 链接、图层开关不受影响、`mirrorPhoto` 的 key/凭证/回写地址）。媒体库 / 照片清单那两步用
-  `page.route` 拦下，不写线上。地图点按要在**同一个 `page.evaluate` 里**算坐标并派发 `pointerdown/up`：
-  地图会被定位挪动，分开算会点空。
+- **照片发现**：`openRec()` 开详情前先问 `GET /sampling/api/photos/<sid>`（`REC_API` 指向
+  `https://ops.ecoboxmine.com/sampling/api`），快照里没有的新照片直接补上。
+- 回归：`devtools/t_records.py`（取样记录卡已删、平台池条数 = 快照 + 本机已上传、数据页只列未上传、
+  `synced` 不进清单、画布像素验橙 / 蓝两层、橙点气泡标「未上传」且无记录表入口、蓝点开只读详情、
+  `uploadSample()` 后从数据页消失并进平台池、`restoreUploaded()` 可找回、`mirrorPhoto` 的 key / 凭证）。
+  媒体库那步用 `page.route` 拦下，不写线上。地图点按要在**同一个 `page.evaluate` 里**算坐标并派发
+  `pointerdown/up`：地图会被定位挪动，分开算会点空。本地跑：先 `py -3.12 -m http.server 8787`，
+  `SAMPLING_URL=http://127.0.0.1:8787/`（结尾斜杠不能少）。
 
 ## 11. 云上资源与 AI
 

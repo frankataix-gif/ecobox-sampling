@@ -353,13 +353,11 @@ progress{width:100%;height:10px;margin-top:8px}
     </div>
   </section>
 
-  <!-- ===== 历史数据页 ===== -->
+  <!-- ===== 数据页：只列还没上传的记录 ===== -->
   <section id="pg-list" class="hidden">
     <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px">
       <input id="list_q" placeholder="搜索编号 / 描述 / 矿种 / 矿区…" autocomplete="off"
         style="flex:1;min-width:0;padding:9px 12px;border:1px solid var(--border);border-radius:10px;font-size:15px;background:#fff">
-      <button class="btn secondary" id="list_menu" style="flex:0 0 auto;padding:0 12px;min-height:38px"
-        title="筛选">筛选<span id="list_fdot" class="hidden" style="color:#dc2626">•</span></button>
     </div>
     <div class="chips" id="chips_rectype">
       <button type="button" data-t="all" class="on">全部 <small id="n_all"></small></button>
@@ -367,20 +365,13 @@ progress{width:100%;height:10px;margin-top:8px}
       <button type="button" data-t="marker">标记 <small id="n_marker"></small></button>
       <button type="button" data-t="trip">行程 <small id="n_trip"></small></button>
     </div>
-    <div class="chips" id="chips_filter" style="display:none">
-      <button type="button" data-f="all" class="on">全部状态</button>
-      <button type="button" data-f="pend">待同步</button>
-      <button type="button" data-f="ok">已同步</button>
-      <button type="button" data-f="cloud">☁️ 仅云端</button>
-    </div>
     <div class="hint" id="list_stat" style="margin:0 2px 10px"></div>
     <div class="card" id="cloudbar" style="display:none;gap:8px;align-items:center">
       <span id="cloudbar_txt" style="flex:1;font-size:13px;color:var(--muted)"></span>
       <button class="btn secondary" id="btn_pull_all" style="padding:6px 10px;min-height:34px">存到本机</button>
     </div>
     <div id="samlist"></div>
-    <div class="card" id="empty_tip" style="text-align:center;color:var(--muted)">暂无记录，在「野外取样」录入并保存后会出现在这里</div>
-    <a class="btn secondary block" href="sampling_history.html" style="margin-top:12px;display:block;text-align:center;text-decoration:none">🗂 打开完整历史（补化验 / AI 解读）</a>
+    <div class="card" id="empty_tip" style="text-align:center;color:var(--muted)">没有待上传的记录。上传成功的都进平台了，在「地质 → 取样点」里看。</div>
   </section>
 
   <!-- ===== 地图页 ===== -->
@@ -482,7 +473,7 @@ progress{width:100%;height:10px;margin-top:8px}
 
     <div class="card">
       <h3>ℹ️ 关于</h3>
-      <p style="font-size:13px;margin:0 0 10px">版本 <b id="set_ver">20261205-1017</b> · 编号 <b id="set_build">SURV-8F3K</b></p>
+      <p style="font-size:13px;margin:0 0 10px">版本 <b id="set_ver">20261206-1000</b> · 编号 <b id="set_build">SURV-8F3K</b></p>
       <button class="btn primary block hidden" id="btn_now" style="margin-bottom:8px">⬆️ 立即更新到 <span id="now_ver"></span></button>
       <button class="btn secondary block" id="btn_update">🔄 检查更新</button>
       <div id="install_card" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border)">
@@ -889,7 +880,7 @@ async function dedupeSamples(){ // 旧版本联网保存会插出重复记录：
 }
 /* 内存缓存：地图每帧绘制用同步数据，避免每帧查 IndexedDB 造成覆盖层闪烁 */
 let sampleCache=[],trackCache=[],viewTrip=null;
-async function refreshSampleCache(){sampleCache=await S.all();if(map)map.draw();queueMirror()}
+async function refreshSampleCache(){sampleCache=await S.all();refreshPlatform();queueMirror()}
 /* ============ 数据安全：镜像副本 / 持久化 ============ */
 let _mirrorT=null;
 function queueMirror(){clearTimeout(_mirrorT);_mirrorT=setTimeout(writeMirror,1200)}
@@ -1362,38 +1353,8 @@ B("sid_rename").onclick =()=>{
 };
 B("sid_input").onkeydown =e=>{if(e.key==="Enter"){$("sid_rename").click()}};
 
-/* ============ 列表 ============ */
-let listQ="",listFilter="all",listType="all",listRows=[];
-/* ---------- 云端全量历史（D1，本地 36 条之外还包含其它手机/旧记录）---------- */
-const CLOUD_KEY="cloud_samples_v1";
-let cloudCache={ts:0,items:null,err:"",loading:false};
-async function fetchCloud(){
-  const w=((await store.get("worker_url"))||DEF_WORKER||"").replace(/\/$/,"");
-  const tok=(await store.get("app_token"))||"";
-  if(!w)throw new Error("还没有配置 Worker 地址");
-  if(!tok)return []; // 旧云端没有令牌时不去打它：避免每次启动一条 401 噪音
-  const r=await fetch(w+"/samples",{headers:tok?{"X-App-Token":tok}:{}});
-  if(r.status===401)throw new Error("访问令牌不对");
-  const j=await r.json().catch(()=>({}));
-  if(!r.ok||!j.ok)throw new Error(j.error||("HTTP "+r.status));
-  const items=Array.isArray(j.samples)?j.samples:[];
-  cloudCache={ts:Date.now(),items,err:"",loading:false};
-  try{await store.set(CLOUD_KEY,{ts:cloudCache.ts,samples:items})}catch(e){}
-  return items;
-}
-async function hydrateCloud(){
-  if(cloudCache.items==null){
-    const c=await store.get(CLOUD_KEY);
-    if(c&&Array.isArray(c.samples))cloudCache={ts:c.ts||0,items:c.samples,err:"",loading:false};
-  }
-  const stale=!cloudCache.ts||Date.now()-cloudCache.ts>60000;
-  if(!stale||!navigator.onLine||cloudCache.loading)return false;
-  cloudCache.loading=true;
-  try{await fetchCloud()}
-  catch(e){cloudCache.err=e.message||String(e)}
-  finally{cloudCache.loading=false}
-  return true;
-}
+/* ============ 列表（数据页 = 还没上传的） ============ */
+let listQ="",listType="all",listRows=[];
 async function ensureLocal(s){
   if(s.id!=null)return s;
   const rec={...s,status:"synced"};delete rec.id;delete rec._src;
@@ -1409,8 +1370,7 @@ async function renderList(){
     draft:await store.get("draft"),
     draftPhotos:((await store.get("draft_photos"))||[]).length,
   };
-  drawList(local,cloudCache.items||[],extra);
-  if(await hydrateCloud()&&!$("pg-list").classList.contains("hidden"))drawList(await S.all(),cloudCache.items||[],extra);
+  drawList(local,extra);
 }
 /* 排序时间戳：样品用 created_at/sample_time，行程用 t0（都是本机时区） */
 const rowTs=s=>{
@@ -1431,21 +1391,21 @@ function draftSummary(d){
   return bits.join(" · ").slice(0,70)||"未填内容";
 }
 let lastLocal=[],lastExtra={};
-function drawList(local,cloud,extra={}){
+/* 数据页 = 这台手机还没上传的记录（待上传 / 上传失败）+ 还没上传的行程。
+   上传成功的已经进平台了，不在这个清单里；地质页的「取样点」看的就是平台那份。 */
+function drawList(local,extra={}){
   lastLocal=local;lastExtra=extra||{};
-  if(!cloud&&cloudCache.items)cloud=cloudCache.items;
-  const bySid=new Map();local.forEach(s=>{if(s.sample_id)bySid.set(s.sample_id,s)});
   const rows=[];
-  local.forEach(s=>rows.push({...s,_src:"local",_type:s.kind==="marker"?"marker":"sample"}));
-  cloud.forEach(c=>{if(c&&c.sample_id&&!bySid.has(c.sample_id))rows.push({...c,status:"synced",id:null,_src:"cloud",_type:c.kind==="marker"?"marker":"sample"})});
-  (extra.trips||[]).forEach(t=>rows.push({_type:"trip",_src:"trip",id:t.id,name:t.name||"未命名行程",t0:t.t0||0,t1:t.t1||0,pts:t.pts||[]}));
+  local.forEach(s=>{if(s.status==="synced")return;
+    rows.push({...s,_src:"local",_type:s.kind==="marker"?"marker":"sample"})});
+  (extra.trips||[]).forEach(t=>{if(t.synced_at)return;
+    rows.push({_type:"trip",_src:"trip",id:t.id,name:t.name||"未命名行程",t0:t.t0||0,t1:t.t1||0,pts:t.pts||[]})});
   rows.sort((a,b)=>rowTs(b)-rowTs(a));
   listRows=rows;
   const nS=rows.filter(r=>r._type==="sample").length;
   const nM=rows.filter(r=>r._type==="marker").length;
   const nT=rows.filter(r=>r._type==="trip").length;
-  const pend=local.filter(s=>s.status!=="synced").length;
-  const cloudOnly=rows.filter(r=>r._src==="cloud").length;
+  const nFail=rows.filter(r=>r._type!=="trip"&&r.status==="failed").length;
   const q=listQ.trim().toLowerCase();
   function renderOne(s){
     if(s._type==="trip"){
@@ -1463,10 +1423,8 @@ function drawList(local,cloud,extra={}){
         </div>
       </div>`;
     }
-    const b=s._src==="cloud"?'<span class="badge" style="background:#e0f2fe;color:#075985">☁️ 云端</span>'
-      :s.status==="synced"?'<span class="badge b-ok">已同步</span>'
-      :s.status==="failed"?'<span class="badge b-fail">失败</span>'
-      :'<span class="badge b-pend">待传</span>';
+    const b=s.status==="failed"?'<span class="badge b-fail">上传失败</span>'
+      :'<span class="badge b-pend">待上传</span>';
     const gps=(s.latitude!=null&&s.longitude!=null)?`${(+s.latitude).toFixed(5)}, ${(+s.longitude).toFixed(5)}`:"无坐标";
     const nph=(s.photos||[]).length;
     const sub=[s.sample_type,s.loc_status].filter(Boolean).join(" · ");
@@ -1480,29 +1438,16 @@ function drawList(local,cloud,extra={}){
   }
   const rows2=rows.filter(s=>{
     if(listType!=="all"&&s._type!==listType)return false;
-    if(s._type==="trip"){ // 行程没有同步状态，状态筛选下不显示
-      if(listFilter!=="all")return false;
-      return !q||String(s.name).toLowerCase().includes(q)||new Date(s.t0).toLocaleDateString().includes(q);
-    }
-    if(listFilter==="pend"&&(s._src==="cloud"||s.status==="synced"))return false;
-    if(listFilter==="ok"&&(s._src==="cloud"||s.status!=="synced"))return false;
-    if(listFilter==="cloud"&&s._src!=="cloud")return false;
+    if(s._type==="trip")return !q||String(s.name).toLowerCase().includes(q)||new Date(s.t0).toLocaleDateString().includes(q);
     if(!q)return true;
     const hay=[s.sample_id,s.remark,s.area_name,s.loc_status,s.recorder,s.sample_time,s.description,
       (s.assays||[]).map(a=>a.element+" "+a.value).join(" ")].filter(Boolean).join(" ").toLowerCase();
     return hay.includes(q);
   });
-  $("list_stat").textContent=`共 ${rows.length} 条 · 野外取样 ${nS} · 标记点 ${nM} · 行程 ${nT}`
-    +(cloudOnly?` · 云端 ${cloudOnly}`:"")+` · 待同步 ${pend} 条`
-    +(cloudCache.err?` · 云端暂不可用`:"")+(q?` · 匹配 ${rows2.length} 条`:"");
+  $("list_stat").textContent=`待上传 ${rows.length} 条 · 野外取样 ${nS} · 标记点 ${nM} · 行程 ${nT}`
+    +(nFail?` · 其中失败 ${nFail}`:"")+` · 平台已有 ${PLAT.length} 条`
+    +(q?` · 匹配 ${rows2.length} 条`:"");
   $("chips_rectype").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.t===listType));
-  $("chips_filter").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.f===listFilter));
-  $("chips_filter").style.display=listType==="trip"?"none":"";
-  const cb=$("cloudbar");
-  if(cb){
-    cb.style.display=cloudOnly?"flex":"none";
-    if(cloudOnly)$("cloudbar_txt").textContent=`云端另有 ${cloudOnly} 条不在本机（只读，可先存下来再改）`;
-  }
   const draftCard=(extra.draft&&listType!=="trip")?`<div class="card draftcard" id="draftcard" style="border-color:#fcd34d;background:#fffbeb">
       <div class="info"><div><span class="sid">📝 有未保存的草稿</span><span class="badge b-pend">点这里继续</span></div>
       <div class="meta">${xesc(draftSummary(extra.draft))}${extra.draftPhotos?` · 📷 ${extra.draftPhotos} 张`:""}</div></div></div>`:"";
@@ -1579,19 +1524,8 @@ $("chips_rectype").querySelectorAll("button").forEach(b=>b.onclick=()=>{listType
 (function(){
   const q=$("list_q");if(!q)return;
   let t=0;
-  q.oninput=()=>{clearTimeout(t);t=setTimeout(()=>{listQ=q.value||"";drawList(lastLocal,cloudCache.items||[],lastExtra)},180)};
+  q.oninput=()=>{clearTimeout(t);t=setTimeout(()=>{listQ=q.value||"";drawList(lastLocal,lastExtra)},180)};
 })();
-/* 筛选菜单：把状态筛选收起来，默认「全部」 */
-B("list_menu").onclick =()=>{
-  const box=$("chips_filter");if(!box)return;
-  box.style.display=box.style.display==="none"?"flex":"none";
-};
-$("chips_filter").querySelectorAll("button").forEach(b=>b.onclick=()=>{
-  listFilter=b.dataset.f;
-  $("chips_filter").style.display="none";   // 选完自动收起
-  renderList();
-});
-$("chips_filter").querySelectorAll("button").forEach(b=>b.onclick=()=>{listFilter=b.dataset.f;renderList()});
 B("btn_pull_all").onclick =pullSamples;
 /* ---- 记录编辑/删除 ---- */
 let editingSample=null;
@@ -1685,9 +1619,10 @@ function viewDetail(s){
     sb.disabled=true;sb.textContent="上传中…";
     try{
       await uploadSample(s);
-      toast(s.status==="synced"?`✅ 已同步 ${s.sample_id}`:`同步失败：${(s.sync_err||"未知错误").slice(0,120)}`,5000);
-    }catch(e){toast("同步失败："+(e.message||e),6000)}
-    close();await renderList();refreshPend();
+      toast(s.status==="synced"?`✅ 已上传到平台：${s.sample_id}（已从数据页移出，地图上变蓝点）`
+        :`上传失败：${(s.sync_err||"未知错误").slice(0,120)}`,6000);
+    }catch(e){toast("上传失败："+(e.message||e),6000)}
+    close();await refreshSampleCache();refreshPend();await renderList();
   };
   m.querySelectorAll("img").forEach(im=>im.onclick=()=>{ // 点照片全屏查看
     $("vimg").src=im.src;$("viewer").classList.remove("hidden");
@@ -1889,8 +1824,8 @@ async function syncAll(quiet){
   await refreshSampleCache(); refreshPend(); renderList && renderList();
   if(!quiet){
     const firstErr = (await S.all()).find(s => s.status === "failed" && s.sync_err);
-    toast(`同步完成：记录 ${ok}/${pend.length}` + (trips.ok?` · 行程 ${trips.ok}`:"") +
-      (firstErr?`，错误：${firstErr.sync_err.slice(0,120)}`:""), 8000);
+    toast(`已上传 ${ok} 条到平台` + (trips.ok?` · 行程 ${trips.ok}`:"") +
+      (fail?` · ${fail} 条没上去`:"") + (firstErr?`，错误：${firstErr.sync_err.slice(0,120)}`:""), 8000);
   }
   return {ok, fail, trips};
 }
@@ -2386,29 +2321,25 @@ function tileInBB(z,x,y,bb,cols){
   return e>lo1&&w<lo2&&s>la1&&n<la2;
 }
 // 地图点位气泡：只读展示，修改仍走「历史数据」页
-function showMapPop(s,rec){
+function showMapPop(s){
   const el=$("mappop");if(!el)return;
   const kind=s.kind==="marker"?(s.marker_type||"标记点"):(s.sample_type||"野外取样");
   const when=(s.sample_time||"").replace("T"," ").slice(0,16);
-  const st=s.status==="synced"?"<span style='color:#166534'>已同步</span>":
-    s.status==="failed"?"<span style='color:#b91c1c'>同步失败</span>":"<span style='color:#b45309'>待同步</span>";
+  const st=s.status==="failed"?"<span style='color:#b91c1c'>上传失败</span>":"<span style='color:#c2410c'>未上传</span>";
   const acc=s.gps_accuracy?` ±${Math.round(s.gps_accuracy)}m`:"";
   el.innerHTML=
     `<div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline">
        <b>${s.kind==="marker"?"▲":"🪨"} ${s.sample_id||"(无编号)"}</b>
        <span style="font-size:12px;color:var(--muted)">${st}</span>
      </div>
-     <div style="color:var(--muted);font-size:12px;margin-top:2px">${kind}${when?" · "+when:""}</div>
+     <div style="color:var(--muted);font-size:12px;margin-top:2px">${kind}${when?" · "+when:""} · 本机</div>
      <div style="font-family:ui-monospace,monospace;font-size:12px;margin-top:4px">${(+s.latitude).toFixed(5)}, ${(+s.longitude).toFixed(5)}${acc}</div>
-     ${rec?`<button class="btn secondary" id="pop_rec" style="width:100%;padding:6px 10px;font-size:13px;margin-top:8px">📋 记录表详情 · ${xesc(rec.id)}</button>`:""}
      <div style="display:flex;gap:8px;margin-top:8px">
        <button class="btn secondary" id="pop_center" style="flex:1;padding:6px 10px;font-size:13px">居中</button>
        <button class="btn secondary" id="pop_close" style="flex:1;padding:6px 10px;font-size:13px">关闭</button>
      </div>`;
   el.classList.remove("hidden");
   $("pop_center").onclick=()=>{if(map)map.centerOn(s.latitude,s.longitude)};
-  const rb=$("pop_rec");
-  if(rb)rb.onclick=()=>{el.classList.add("hidden");openRec(rec)};
   $("pop_close").onclick=()=>el.classList.add("hidden");
 }
 /* ============ 全国道路（OSM 全境）：按 1:10 万图幅分片，随视野加载 ============ */
@@ -2862,18 +2793,21 @@ function initMap(){if(map){map.draw();return}
     }
     // 全国道路（OSM 全境）画在地质填色之上、取样点之下：先看清路，再看点
     nrDraw(ctx,w,h);
-    // 野外取样点（内存缓存，同步画）；标记点画蓝色三角
-    for(const s of sampleCache){if(s.latitude==null)continue;const[px,py]=map.toPx(s.latitude,s.longitude);
+    // 本机还没上传的记录：橙色（失败深红），和平台上的蓝点分开；已上传的不在这里（进平台池了）
+    for(const s of sampleCache){if(s.latitude==null||s.status==="synced")continue;
+      const[px,py]=map.toPx(s.latitude,s.longitude);
       if(px<-20||py<-20||px>w+20||py>h+20)continue;
+      const col=s.status==="failed"?"#dc2626":"#f97316";
       if(s.kind==="marker"){
-        ctx.beginPath();ctx.moveTo(px,py-8);ctx.lineTo(px+7,py+5);ctx.lineTo(px-7,py+5);ctx.closePath();
-        ctx.fillStyle="#0ea5e9";ctx.fill();ctx.lineWidth=2;ctx.strokeStyle="#fff";ctx.stroke();
+        ctx.beginPath();ctx.moveTo(px,py-9);ctx.lineTo(px+7.5,py+5);ctx.lineTo(px-7.5,py+5);ctx.closePath();
+        ctx.fillStyle=col;ctx.fill();ctx.lineWidth=2;ctx.strokeStyle="#fff";ctx.stroke();
       }else{
-        ctx.beginPath();ctx.arc(px,py,7,0,7);ctx.fillStyle=s.status==="synced"?"#22c55e":"#ef4444";ctx.fill();ctx.lineWidth=2;ctx.strokeStyle="#fff";ctx.stroke();
+        ctx.beginPath();ctx.arc(px,py,7.5,0,7);ctx.fillStyle=col;ctx.fill();
+        ctx.lineWidth=2.5;ctx.strokeStyle="#fff";ctx.stroke();
       }
-      if(labOn()){ctx.fillStyle="#0f172a";ctx.font="11px sans-serif";ctx.fillText(s.sample_id,px+9,py+4)}}
-    // 记录表里的取样点（矿点组里单独一层，缺省打开）
-    if(layerOn("grp:samp"))for(const r of REC.samples){
+      if(labOn()){ctx.fillStyle="#7c2d12";ctx.font="11px sans-serif";ctx.fillText(s.sample_id,px+10,py+4)}}
+    // 平台共享的取样点（快照 + 本机刚上传的），蓝色实心
+    if(layerOn("grp:samp"))for(const r of PLAT){
       if(r.lat==null||r.lon==null)continue;
       const[px,py]=map.toPx(r.lat,r.lon);
       if(px<-20||py<-20||px>w+20||py>h+20)continue;
@@ -2926,10 +2860,12 @@ function initMap(){if(map){map.draw();return}
     $("mapinfo").textContent=`z${z} · ${y2lat(cy,z).toFixed(3)}, ${x2lon(cx,z).toFixed(3)}`;
     $("tilebadge").textContent=tn>0?`🗄 ${bm().name} ${tn}张`:`🗄 无${bm().name}缓存`;
     $("tilebadge").style.color=tn>0?"#166534":"#991b1b";
-    const pts=sampleCache.filter(s=>s.latitude!=null&&s.longitude!=null);
-    const nMark=pts.filter(s=>s.kind==="marker").length,nPend=pts.filter(s=>s.status!=="synced").length;
+    // 计数：橙色是本机还没上传的，蓝色是平台共享的
+    const pts=sampleCache.filter(s=>s.latitude!=null&&s.longitude!=null&&s.status!=="synced");
+    const nMark=pts.filter(s=>s.kind==="marker").length;
+    const nPlat=layerOn("grp:samp")?PLAT.filter(r=>r.lat!=null&&r.lon!=null).length:0;
     const offTag=tn>0?`· 🗄 ${tn}`:`· <span style="color:#b91c1b">🗄 无离线底图</span>`;
-    $("mapstats").innerHTML=(pts.length?`🪨 ${pts.length-nMark} · ▲ ${nMark}`+(nPend?` · 🔴 ${nPend}`:""):"🪨 无点")
+    $("mapstats").innerHTML=((pts.length||nPlat)?`🟠 ${pts.length-nMark} · ▲ ${nMark}`+(nPlat?` · 🔵 ${nPlat}`:""):"🪨 无点")
       +` <span style="color:var(--muted)">${offTag}</span>`;
   }catch(err){ // iOS 等环境出错时显示原因而不是白屏
     $("mapinfo").textContent="地图绘制出错："+String(err&&err.message||err).slice(0,80);
@@ -3025,26 +2961,20 @@ function initMap(){if(map){map.draw();return}
   // 点一下就看清这个点：几号样、几点、坐标、传没传
   const tapInspect=(px,py)=>{
     let best=null,rec=null,bd=26;
-    for(const s of sampleCache){
-      if(s.latitude==null||s.longitude==null)continue;
+    for(const s of sampleCache){ // 本机还没上传的点
+      if(s.latitude==null||s.longitude==null||s.status==="synced")continue;
       const[qx,qy]=map.toPx(s.latitude,s.longitude);
       const d=Math.hypot(qx-px,qy-py);
       if(d<bd){bd=d;best=s}
     }
-    if(!best&&layerOn("grp:samp"))for(const r of REC.samples){
+    if(!best&&layerOn("grp:samp"))for(const r of PLAT){
       if(r.lat==null||r.lon==null)continue;
       const[qx,qy]=map.toPx(r.lat,r.lon);
       const d=Math.hypot(qx-px,qy-py);
       if(d<bd){bd=d;rec=r}
     }
-    let nearRec=null;
-    if(layerOn("grp:samp"))for(const r of REC.samples){
-      if(r.lat==null||r.lon==null)continue;
-      const[qx,qy]=map.toPx(r.lat,r.lon);
-      if(Math.hypot(qx-px,qy-py)<26){nearRec=r;break}
-    }
-    if(best)showMapPop(best,nearRec); // 本机的点优先，气泡里给记录表留个入口
-    else if(nearRec)openRec(nearRec);
+    if(best)showMapPop(best); // 本机还没上传的点：气泡里写「未上传」
+    else if(rec)rec._local?viewDetail(rec._local):openRec(rec);
     else $("mappop").classList.add("hidden");
   };
   B("mzin").onclick =()=>map.zoomBy(1);
@@ -3060,12 +2990,13 @@ function initMap(){if(map){map.draw();return}
   };
   const zoomFor=(span,tiers)=>{for(const[s,z]of tiers)if(span>s)return z;return tiers[tiers.length-1][1]};
   const land=(b,z)=>{map.z=z;map.cx=lon2x((b.o1+b.o2)/2,12);map.cy=lat2y((b.a1+b.a2)/2,12);map.draw()};
-  JUMP.samp=()=>{
-    const pts=sampleCache.filter(s=>s.latitude!=null&&s.longitude!=null);
-    if(!pts.length){toast("暂无野外取样点");return}
-    const b=bboxOf(pts,s=>[s.latitude,s.longitude,s.latitude,s.longitude]);
+  JUMP.samp=()=>{ // 只定位平台共享的取样点
+    if(!layerOn("grp:samp"))setLayer("grp:samp",true);
+    const pts=PLAT.filter(r=>r.lat!=null&&r.lon!=null);
+    if(!pts.length){toast("平台上还没有取样点");return}
+    const b=bboxOf(pts,r=>[r.lat,r.lon,r.lat,r.lon]);
     land(b,zoomFor(b.span,[[2,11],[1,12],[.2,13],[.05,14],[0,15]]));
-    toast(`已定位到 ${pts.length} 个野外取样点`);
+    toast(`已定位到 ${pts.length} 个平台取样点`);
   };
   JUMP.lic=()=>{
     if(!LICENSES.length){toast("未嵌入矿证数据");return}
@@ -3176,7 +3107,7 @@ const REC_URL="records.json";
 const MEDIA_BASE="https://ecobox-media.frankataix.workers.dev";
 const REC_API="https://ops.ecoboxmine.com/sampling/api";
 const MEDIA_TOK="BNs1CoMILEsITqt3rUtD5mqh4c467Ihe";
-let REC={v:"",built:"",samples:[]},REC_ROWS=[],REC_LOCAL=[];
+let REC={v:"",built:"",samples:[]};
 function recNorm(r){ // 认 records.json 的短字段，也认 ops 快照的原始字段
   return{id:r.id||r.sample_id||"",at:String(r.at||r.datetime||r.sample_time||"").replace("T"," ").slice(0,16),
     lat:r.lat!=null?+r.lat:(r.latitude!=null?+r.latitude:null),
@@ -3210,7 +3141,7 @@ function recArea(k){ // 没配中文名的矿区：kalomo_south → Kalomo South
     return m?m[1]+m[2].toUpperCase():w[0].toUpperCase()+w.slice(1);
   }).join(" ").trim()||"未归属";
 }
-/* 记录表里的记录：快照可能还没带上刚传的照片，开详情前顺手问一次采样接口 */
+/* 平台上的取样点：快照可能还没带上刚传的照片，开详情前顺手问一次采样接口 */
 async function openRec(r){
   const s=recSample(r);
   if(navigator.onLine){
@@ -3225,8 +3156,7 @@ async function openRec(r){
   }
   viewDetail(s);
 }
-/* 列表 = 本机记录（上传前就存在本机）+ 记录表快照；同一编号只留本机那条，
-   因为本机那条带同步状态和最新照片，记录表那条只是上次部署时的副本 */
+/* 本机记录只有一条来源：还没上传的那些（status pending/failed） */
 function localRec(s){
   const at=areaAt(s.latitude,s.longitude);
   // 老记录可能有包名（serenje）而不是图幅（serenje_1330nw）：按坐标归到图幅，才能和记录表分到一组
@@ -3238,52 +3168,36 @@ function localRec(s){
     kind:s.kind||"sample",src:"local",
     photos:(s.photos||[]).map(p=>typeof p==="string"?p:(p&&p.url)||"").filter(Boolean)};
 }
-function mergeRecs(local,cloud){
+/* 平台共享池 = 平台上已上传的取样点：
+   1) records.json 快照（部署时从平台导出，所有人共用）
+   2) 本机刚传上去、还没进快照的那几条（status==="synced" 就是已经到平台了）
+   本机未上传的记录不进这里，它们只在「数据」页和地图上的橙色点。 */
+let PLAT=[];
+function platformPool(){
   const seen=new Set(),out=[];
-  for(const s of local){const r=localRec(s);if(!r.id)continue;seen.add(r.id);out.push(r)}
-  for(const c of cloud)if(c&&c.id&&!seen.has(c.id))out.push({...c,src:"cloud"});
+  for(const r of REC.samples){
+    if(!r||!r.id||seen.has(r.id))continue;
+    seen.add(r.id);out.push({...r,src:"cloud"});
+  }
+  for(const s of sampleCache){
+    if(s.status!=="synced"||!s.sample_id||seen.has(s.sample_id))continue;
+    seen.add(s.sample_id);
+    const r=localRec(s);r.src="cloud";r._local=s;out.push(r);
+  }
   return out.sort((a,b)=>String(b.at).localeCompare(String(a.at)));
 }
-function recBlock(){
-  if(!REC_ROWS.length)return "";
-  const by={};
-  for(const r of REC_ROWS)(by[r.area]=by[r.area]||[]).push(r);
-  const keys=Object.keys(by).sort((a,b)=>by[b].length-by[a].length);
-  let h=`<div style="padding:11px 0 2px;border-top:1px dashed #eef0f3;font-size:13px;color:var(--muted)">点区域名，在地图上看这一组的点</div>`;
-  for(const k of keys){
-    const list=by[k];
-    const nPend=list.filter(r=>r.src==="local"&&r.st!=="synced").length;
-    const nLoc=list.filter(r=>r.src==="local").length;
-    h+=`<div data-recgrp="${xesc(k)}" style="display:flex;align-items:center;gap:9px;padding:10px 0;border-bottom:1px solid #f3f4f6;cursor:pointer">
-      <div style="flex:1;min-width:0">
-        <div style="font-size:13px">${xesc(recArea(k))}</div>
-        <div style="font-size:12px;color:var(--muted);margin-top:1px">${list.length} 条${nLoc?` · 本机 ${nLoc}`:""}</div>
-      </div>
-      ${nPend?`<span class="badge b-pend" style="flex:none">待传 ${nPend}</span>`:""}
-      <span style="color:var(--muted);flex:none">›</span></div>`;
-  }
-  return h;
+function refreshPlatform(){
+  PLAT=platformPool();
+  if(map)map.draw();
 }
-/* 取样记录按区域点过来：打开取样点图层，视野收到这一组；只有一个点时直接开详情 */
-function goMapRec(area){
-  if(!layerOn("grp:samp"))setLayer("grp:samp",true);
-  document.querySelector('nav button[data-pg="pg-map"]').click();
-  let tries=0;
-  const run=()=>{
-    if(!window.map&&tries++<25){setTimeout(run,80);return}
-    const rows=REC_ROWS.filter(r=>r.area===area&&r.lat!=null&&r.lon!=null);
-    if(!rows.length){toast("这一组没有带坐标的记录");return}
-    let a1=90,o1=180,a2=-90,o2=-180;
-    for(const r of rows){a1=Math.min(a1,r.lat);o1=Math.min(o1,r.lon);a2=Math.max(a2,r.lat);o2=Math.max(o2,r.lon)}
-    const span=Math.max(a2-a1,o2-o1);
-    // 手机屏宽约 390px：视野跨度 ≈ 548/2^z 度，留点余量再取整
-    map.z=Math.max(11,Math.min(16,Math.floor(Math.log2(548/Math.max(span,1e-4))-0.4)));
-    map.cx=lon2x((o1+o2)/2,12);map.cy=lat2y((a1+a2)/2,12);map.draw();
-    if(rows.length===1){openRec(rows[0]);toast("只此一条，已打开详情")}
-    else toast(`已定位到 ${recArea(area)} 的 ${rows.length} 个点，点标记看详情`);
-  };
-  setTimeout(run,150);
-}
+/* 恢复已上传记录：正常界面里看不到（已进平台，不算待上传），
+   数据仍在 IndexedDB 里。只有排查/重做时才需要，控制台执行 await restoreUploaded()。 */
+window.restoreUploaded=async()=>{
+  const all=(await S.all()).filter(s=>s.status==="synced");
+  for(const s of all){s.status="pending";await S.put(s)}
+  await refreshSampleCache();refreshPend();await renderList();
+  return all.length;
+};
 /* 记录表读的是媒体库（ecobox-media），取样 App 传的是自己那份；两边各存一份才看得见 */
 function blobB64(b){
   return new Promise((res,rej)=>{const f=new FileReader();
@@ -3314,9 +3228,10 @@ async function mirrorBackfill(){ // 之前同步过、记录表里还没有的�
 }
 
 /* ============ 资料分类：地质图 / 矿点固定在前，其余自建 ============ */
-const CAT_FIXED=[{id:"map",n:"🗺 地质图",lock:1},{id:"occ",n:"⛏ 矿点",lock:1}];
+const CAT_FIXED=[{id:"map",n:"🗺 地质图",lock:1},{id:"occ",n:"⛏ 矿点",lock:1},
+  {id:"samp",n:"📍 取样点",lock:1}];
 const CAT_DEF={litho:"geo",faults:"geo",veins:"geo",abc:"pred",parcels:"right",
-  nroad:"road",design:"site",contours:"site",occs:"occ",samp:"occ",
+  nroad:"road",design:"site",contours:"site",occs:"occ",samp:"samp",
   lic:"right",zone:"pred",roadbold:"road"};
 let CAT={groups:[{id:"map",n:"🗺 地质图",lock:1},{id:"occ",n:"⛏ 矿点",lock:1},
   {id:"geo",n:"🪨 地质"},{id:"pred",n:"🎯 找矿预测"},{id:"site",n:"🏭 工程/厂区"},
@@ -3337,6 +3252,7 @@ async function loadCat(){
 }
 async function saveCat(){normCat();await store.set("geo_cat",CAT)}
 function layerGroup(id){ // 资料 → 分类：用户指定优先，其次按类型默认
+  if(id==="grp:samp")return "samp"; // 取样点永远是独立一组，不跟矿点混
   if(CAT.map[id])return CAT.map[id];
   const k=id.slice(id.indexOf(":")+1);
   return id.startsWith("img:")?"map":(CAT_DEF[k]||"misc");
@@ -3349,7 +3265,8 @@ function allLayers(){
   out.push({id:"grp:nroad",name:"🛣 全国道路（OSM 全境）",count:NROAD.segs||1,kind:"vec",free:1,
     sub:`${NROAD.segs.toLocaleString()} 段已加载 · ${nrTot&&NROAD.have>=nrTot?"全国已存本机":"细节按视野加载"}`});
   for(const[k,n]of GEO_GROUPS)out.push({id:"grp:"+k,name:n,count:layerCount(k),kind:"vec"});
-  out.push({id:"grp:samp",name:"📍 取样点",count:REC_ROWS.length||REC.samples.length,kind:"vec"});
+  out.push({id:"grp:samp",name:"📍 取样点（平台共享）",count:PLAT.length,kind:"vec",
+    sub:PLAT.length?`${PLAT.length} 个已上传的取样点`:"平台上还没有取样点"});
   out.push({id:"grp:lic",name:"🔴 边界红线",count:LICENSES.length,kind:"vec",free:1,
     sub:`${LICENSES.length} 个证 · 红线标范围`});
   out.push({id:"grp:zone",name:"🟡 靶区轮廓",count:ZONES.length,kind:"vec",
@@ -3413,6 +3330,8 @@ function gotoCat(id){ // 滚到分类顶部，落在吸顶标签条下面
 async function renderGeoPage(){
   if(!CAT_READY){await loadCat();CAT_READY=true}
   const el=$("geo_page");if(!el)return;
+  // 平台共享池：快照 + 本机刚上传的；下面所有条数/图层都按这一份算
+  await refreshPlatform();
   await nrBoot(); // 全国道路清单/骨架：地质页要显示已存片数
   NROAD.have=(await nrCached()).size;
   if(!REG.list.length){ // 没进过地图页也能列出资料包
@@ -3483,14 +3402,10 @@ async function renderGeoPage(){
          <button class="btn secondary" data-dlbase="${id}" style="padding:7px 12px;font-size:13px">${s.n?"管理":"下载"}</button>
        </div>`);
   };
-  // 本机记录永远算数（上传前就在本机），记录表只补本机没有的那部分
-  REC_LOCAL=await S.all();
-  REC_ROWS=mergeRecs(REC_LOCAL,REC.samples);
-  const nLocal=REC_ROWS.filter(r=>r.src==="local").length;
-  const nPend=REC_ROWS.filter(r=>r.src==="local"&&r.st!=="synced").length;
-  const allL=allLayers(),layOf=id=>{const o=allL.find(x=>x.id===id);return o?layerRow(o):""};
+  // 平台共享池已在函数开头算好，这里不再重复
   const licHolders=new Set(LICENSES.map(l=>l.holder)).size;
   const hd=(title,sub)=>`<h3>${title} <span style="font-weight:400;color:var(--muted);font-size:12px">${sub}</span></h3>`;
+  const allL=allLayers(),layOf=id=>{const o=allL.find(x=>x.id===id);return o?layerRow(o):""};
   el.innerHTML=
     `<div class="card"><h3>📍 区域资料包</h3>${packs.join("")||'<p class="hint">区域清单还没加载</p>'}</div>
      <div class="card">${hd("🛣 道路","越详细越好 · 野外最常用")}
@@ -3506,18 +3421,15 @@ async function renderGeoPage(){
        <div class="row" style="margin-top:10px"><button class="btn secondary" data-jump="lic" style="flex:none">📍 定位到矿证范围</button></div>
        <p class="hint" style="margin-top:8px">红色实线是矿证边界，编号标在范围中心。到点先核对编号，再决定能不能取样。</p>
      </div>
-     <div class="card">${hd("📋 取样记录","本机记录 + 记录表，按编号去重")}
+     <div class="card">${hd("📍 取样点",`平台共享 · ${PLAT.length} 条`)}
        ${layOf("grp:samp")}
-       <p class="hint" style="margin-top:8px">${REC_ROWS.length
-         ?`共 ${REC_ROWS.length} 条 · 本机 ${nLocal} 条${nPend?`（待传 ${nPend}）`:""} · 记录表 ${REC.samples.length} 条${REC.built?" · 快照 "+xesc(REC.built.slice(0,16)):""}`
-         :"本机还没有记录，记录表也没拉到；联网后打开这一页会自动拉一次"}</p>
-       ${recBlock()}
+       <div class="row" style="margin-top:10px"><button class="btn secondary" data-jump="samp" style="flex:none">📍 定位到取样点</button></div>
+       <p class="hint" style="margin-top:8px">这里只有<strong>已经上传到平台</strong>的取样点，所有员工共享同一份。野外刚采、还没上传的在「数据」页，地图上显示为橙色点（平台的是蓝点）。</p>
      </div>
      <div class="card">${hd("🗺 区域地质",REG.sel.length?`已选 ${REG.sel.length} 个区域`:"还没选区域")}
        ${GEOIMG.map(g=>layOf("img:"+g.src)).join("")}
        ${layOf("grp:litho")}${layOf("grp:faults")}${layOf("grp:veins")}${layOf("grp:occs")}<div style="display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px dashed #eef0f3"><div style="flex:1;min-width:0"><div style="font-size:14px">🔤 图上文字标注</div><div style="font-size:12px;color:var(--muted);margin-top:2px">关掉只留图形和颜色，图上不出字</div></div><input type="checkbox" data-lab="1"${labOn()?" checked":""} style="width:22px;height:22px;flex:none"></div>
        <div class="row" style="margin-top:10px">
-         <button class="btn secondary" data-jump="samp" style="flex:none">📍 取样点</button>
          <button class="btn secondary" data-jump="plant" style="flex:none">🏭 厂区</button>
        </div>
        <p class="hint" style="margin-top:8px">图幅影像、岩性、断层、矿脉、矿点都来自选中的区域资料包；文字标注关掉后图形和颜色仍然保留。</p>
@@ -3558,11 +3470,7 @@ async function renderGeoPage(){
   };
   el.onclick=e=>{
     const b=e.target.closest("button");
-    if(!b){ // 记录卡里只有区域汇总行，点它跳到地图上看这一组
-      const g=e.target.closest("[data-recgrp]");
-      if(g)goMapRec(g.dataset.recgrp);
-      return;
-    }
+    if(!b)return;
     if(b.dataset.base)setBasemap(b.dataset.base).then(()=>renderGeoPage());
     else if(b.dataset.dlbase)setBasemap(b.dataset.dlbase).then(()=>{renderGeoPage();openDl()});
     else if(b.dataset.pack)toggleRegion(b.dataset.pack).then(()=>renderGeoPage());
@@ -3576,7 +3484,6 @@ async function renderGeoPage(){
     else if(b.dataset.newcat)newCat();
     else if(b.dataset.editmode){CAT_EDIT=!CAT_EDIT;renderGeoPage()}
     else if(b.dataset.catedit)catEdit(b.dataset.catedit);
-    else if(b.dataset.recgrp)goMapRec(b.dataset.recgrp);
     else if(b.dataset.catall){CAT_ALL=!CAT_ALL;renderGeoPage()}
   };
   // 滚动时让顶部标签跟着亮
@@ -4310,7 +4217,7 @@ if(pwaBtn)pwaBtn.onclick=doInstall;
 renderInstall();
 
 /* ============ 版本检查：发布新版本后自动弹「更新」条 ============ */
-const APP_VER="20261205-1017";
+const APP_VER="20261206-1000";
 const APP_BUILD="SURV-8F3K"; /* 本 App 的唯一编号：矿区考察记录本 */
 const UPD_SNOOZE=30*60*1000; // 点「稍后」只压半小时；版本号一变立刻再提醒
 let updVer="",updSnoozedVer="",updSnoozedAt=0;
