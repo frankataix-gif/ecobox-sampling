@@ -68,7 +68,7 @@ with sync_playwright() as p:
     pg.goto(BASE, wait_until="load", timeout=60000)
     pg.wait_for_timeout(2500)
     as_user(pg)
-    pg.evaluate("async () => { await store.del('lic_sel'); await store.del('lic_doc') }")
+    pg.evaluate("async () => { await store.del('lic_doc') }")
     pg.reload(wait_until="load")
     pg.wait_for_timeout(3000)
     pg.evaluate("() => document.getElementById('loginmodal').classList.add('hidden')")
@@ -86,29 +86,24 @@ with sync_playwright() as p:
     first = pg.evaluate("(no) => LIC_ROWS.find(l => l.no === no).ring[0]", NEW)
     check("ring 翻成 [lat,lon]", -12.65 < first[0] < -12.59 and 30.87 < first[1] < 30.93, first)
 
-    box = pg.eval_on_selector_all("#lic_list .licrow", """els => els.map(e => ({
-        t: e.textContent,
-        ck: !!e.querySelector('input[data-lic]'),
-        no: e.querySelector('input[data-lic]') ? e.querySelector('input[data-lic]').dataset.lic : ''}))""")
-    hit = [b for b in box if NEW in b["t"]]
-    watch = [b for b in box if WATCH in b["t"]]
-    check("卡里能搜到新证", len(hit) == 1 and hit[0]["ck"], hit[0]["no"] if hit else "")
-    check("没有边界的没勾选框", len(watch) == 1 and not watch[0]["ck"] and "暂无边界" in watch[0]["t"], "")
+    box = pg.eval_on_selector_all("#lic_list .licrow, input[data-lic]", "els => els.length")
+    check("卡里不再逐条列证", box == 0, box)
+    check("总开关在", pg.eval_on_selector_all('input[data-lay="grp:lic"]', "els => els.length") == 1)
 
-    check("默认算勾上", pg.evaluate("(no) => licOn(no)", NEW) is True)
-
-    pg.evaluate("async (no) => { await setLicSel(no, false) }", NEW)
-    pg.evaluate("() => setLayer('grp:lic', true)")
+    pg.evaluate("async () => { await setLayer('grp:lic', true) }")
     pg.evaluate("""() => new Promise(r => {
         map.z = 12; map.cx = lon2x(30.90, 12); map.cy = lat2y(-12.62, 12);
         map.draw(); setTimeout(r, 2500);
     })""")
-    off = pg.evaluate(RED)
-    pg.evaluate("async (no) => { await setLicSel(no, true) }", NEW)
-    pg.evaluate("""() => new Promise(r => { map.draw(); setTimeout(r, 2000) })""")
     on = pg.evaluate(RED)
-    check("取消勾选就不画", off < 500, off)   # 视窗里还有别的红（相邻证/标注），只看有没有多出这一块
-    check("勾上就画出来", on > 500 and on > off + 500, "%d -> %d" % (off, on))
+    pg.evaluate("async () => { await setLayer('grp:lic', false) }")
+    pg.evaluate("""() => new Promise(r => { map.draw(); setTimeout(r, 2000) })""")
+    off = pg.evaluate(RED)
+    check("关掉总开关就不画", off < 500, off)   # 视窗里还有别的红（相邻证/标注），只看有没有多出这一块
+    check("打开总开关就画出来", on > 500 and on > off + 500, "%d -> %d" % (off, on))
+
+    pg.evaluate("async () => { await setLayer('grp:lic', true) }")
+    pg.evaluate("""() => new Promise(r => { map.draw(); setTimeout(r, 1200) })""")
 
     pg.evaluate("""() => new Promise(r => {
         const cv = document.getElementById('map'), b = cv.getBoundingClientRect();

@@ -1,5 +1,5 @@
-﻿# -*- coding: utf-8 -*-
-"""矿证：地质页逐张勾选，勾上的才画到地图上，点边界看登记信息。"""
+# -*- coding: utf-8 -*-
+"""矿证：地质页只有一个总开关，勾上就把全部矿证边界画到地图上，点红线看登记信息。"""
 import os
 import sys
 
@@ -32,7 +32,7 @@ RED = """() => {
   return n;
 }"""
 
-# 把视野摆到某个证上（不经过 JUMP，免得它顺手把证勾上）
+# 把视野摆到某个证上（不经过 JUMP，免得它顺手打开图层）
 VIEW = """(no) => new Promise(r => {
   const L = LIC_ROWS.find(x => x.no === no);
   const [la1, lo1, la2, lo2] = L.bb;
@@ -45,70 +45,55 @@ VIEW = """(no) => new Promise(r => {
 with sync_playwright() as p:
     br = p.chromium.launch()
     ctx = br.new_context(viewport={"width": 390, "height": 844}, user_agent=UA,
-                         is_mobile=True, has_touch=True)
+                         is_mobile=True, has_touch=True, service_workers="block")
     pg = ctx.new_page()
     errs = []
     pg.on("pageerror", lambda e: errs.append(str(e)))
     pg.goto(BASE, wait_until="load", timeout=60000)
     pg.wait_for_timeout(3000)
     as_user(pg)
-    pg.evaluate("async () => { await store.del('lic_sel') }")   # 回到默认：全选
+    pg.evaluate("async () => { await store.set('layer_sel', {img: {}, grp: {}}) }")  # 图层回默认（矿证开）
     pg.reload(wait_until="load")
-    pg.wait_for_timeout(3000)
+    pg.wait_for_timeout(3500)
     pg.evaluate("() => document.getElementById('loginmodal').classList.add('hidden')")
 
     pg.click('nav button[data-pg="pg-geo"]')
     pg.wait_for_timeout(3000)
     check("页面无脚本错误", not errs, errs[:1])
 
-    total = pg.evaluate("() => LIC_ROWS.length")       # 能画的（有边界）：勾选只认这一份
-    listed = pg.evaluate("() => LIC_LIST.length")      # 卡里列出的全部台账（含暂无边界的）
-    rows = pg.eval_on_selector_all("#lic_list .licrow", "els => els.length")
-    boxes = pg.eval_on_selector_all("#lic_list input[data-lic]", "els => els.length")
-    checked = pg.eval_on_selector_all("#lic_list input[data-lic]:checked", "els => els.length")
-    check("矿证卡列出全部台账", rows == listed, "%s / %s" % (rows, listed))
-    check("有边界的都能勾", boxes == total, "%s / %s" % (boxes, total))
-    check("默认全选", checked == total, checked)
-    check("卡头写已勾选数", pg.eval_on_selector("#lic_cnt", "e => e.textContent") == str(total))
-    check("有按公司分组", pg.eval_on_selector_all("#lic_list .licgrp", "e => e.length") >= 2)
-    check("行里写了证型", "LEL" in pg.inner_text("#lic_list"))
+    total = pg.evaluate("() => LIC_ROWS.length")
+    check("不再逐条列证", pg.eval_on_selector_all("#lic_list, .licrow, input[data-lic]",
+                                                "els => els.length") == 0)
+    check("只剩一个总开关", pg.eval_on_selector_all('input[data-lay="grp:lic"]',
+                                                 "els => els.length") == 1)
+    check("默认勾上", pg.is_checked('input[data-lay="grp:lic"]') and
+          pg.evaluate("() => layerOn('grp:lic')") is True)
+    head = pg.inner_text(".card:has(h3:has-text('矿证')) h3")
+    check("卡头写证数", ("%s 个证" % total) in head, head.replace("\n", " "))
+    check("卡头写公司数", "家公司" in head)
+    check("有定位按钮", pg.eval_on_selector_all('[data-jump="lic"]', "els => els.length") == 1)
 
-    # 搜索
-    pg.fill("#lic_q", "MAMANGA")
-    pg.wait_for_timeout(400)
-    vis = pg.eval_on_selector_all("#lic_list .licrow",
-                                  "els => els.filter(e => e.style.display !== 'none').length")
-    check("搜索只留匹配的证", 0 < vis < total, vis)
-    pg.fill("#lic_q", "")
-    pg.wait_for_timeout(400)
-    check("清空搜索恢复全部", pg.eval_on_selector_all(
-        "#lic_list .licrow", "els => els.filter(e => e.style.display !== 'none').length") == listed)
-
-    # 取消勾选 -> 落库
-    pg.uncheck('#lic_list input[data-lic="%s"]' % NO)
-    pg.wait_for_timeout(600)
-    sel = pg.evaluate("async () => await store.get('lic_sel')")
-    check("取消勾选写进本机", isinstance(sel, list) and NO not in sel and len(sel) == total - 1,
-          len(sel) if isinstance(sel, list) else sel)
-    check("卡头计数跟着变", pg.eval_on_selector("#lic_cnt", "e => e.textContent") == str(total - 1))
-
-    # 地图：没勾的证不画
+    # 关掉总开关 -> 一张都不画
+    pg.uncheck('input[data-lay="grp:lic"]')
+    pg.wait_for_timeout(800)
+    check("关掉写入本机", pg.evaluate("async () => (await store.get('layer_sel')).grp.lic") == 0)
     pg.click('nav button[data-pg="pg-map"]')
     pg.wait_for_timeout(3500)
     pg.evaluate(VIEW, NO)
     off = pg.evaluate(RED)
-    check("没勾的证不画", off < 40, off)
+    check("关掉就不画", off < 40, off)
 
-    # 勾回来 -> 边界出现
+    # 打开 -> 边界出现
     pg.click('nav button[data-pg="pg-geo"]')
     pg.wait_for_timeout(1500)
-    pg.check('#lic_list input[data-lic="%s"]' % NO)
-    pg.wait_for_timeout(500)
+    pg.check('input[data-lay="grp:lic"]')
+    pg.wait_for_timeout(800)
+    check("打开后图层生效", pg.evaluate("() => layerOn('grp:lic')") is True)
     pg.click('nav button[data-pg="pg-map"]')
     pg.wait_for_timeout(2500)
     pg.evaluate(VIEW, NO)
     on = pg.evaluate(RED)
-    check("勾上就画出边界", on > off + 50, "%s -> %s" % (off, on))
+    check("打开就画出全部边界", on > off + 50, "%s -> %s" % (off, on))
 
     # 点边界 -> 登记信息
     pg.evaluate("async () => { if (layerOn('grp:samp')) await setLayer('grp:samp', false); map.draw() }")
@@ -122,7 +107,7 @@ with sync_playwright() as p:
       let hit = null;
       for (let i = 1; i < 10 && !hit; i++) for (let j = 1; j < 10 && !hit; j++) {
         const la = la1 + (la2 - la1) * i / 10, lo = lo1 + (lo2 - lo1) * j / 10;
-        if (licAt(la, lo, true)) hit = [la, lo];
+        if (licAt(la, lo)) hit = [la, lo];
       }
       if (!hit) return 'NO-INSIDE-POINT';
       const [px, py] = map.toPx(hit[0], hit[1]);
@@ -139,20 +124,16 @@ with sync_playwright() as p:
     pg.click("#pop_close")
     pg.wait_for_timeout(300)
 
-    # 全不选 / 全选
+    # 定位按钮：切到地图并缩到矿证范围
     pg.click('nav button[data-pg="pg-geo"]')
     pg.wait_for_timeout(1500)
-    pg.click('[data-licall="off"]')
-    pg.wait_for_timeout(1500)
-    check("全不选清空", pg.eval_on_selector("#lic_cnt", "e => e.textContent") == "0")
-    check("全不选后一张都不画", pg.evaluate("() => LIC_ROWS.some(L => licOn(L.no))") is False)
-    pg.click('[data-licall="on"]')
-    pg.wait_for_timeout(1500)
-    check("全选恢复", pg.eval_on_selector("#lic_cnt", "e => e.textContent") == str(total))
+    pg.click('[data-jump="lic"]')
+    pg.wait_for_timeout(3000)
+    check("定位会切到地图", pg.evaluate("() => !document.getElementById('pg-map').classList.contains('hidden')"))
+    check("定位缩放到全部矿证", pg.evaluate("() => map.z <= 9"), pg.evaluate("() => map.z"))
 
     check("全程无脚本错误", not errs, errs[:1])
     br.close()
 
 print("PASS" if not bad else "FAIL %d" % bad)
 sys.exit(1 if bad else 0)
-
