@@ -100,7 +100,9 @@ with sync_playwright() as p:
     pg.evaluate("() => { const m = $('loginmodal'); if (m) m.classList.add('hidden') }")
     pg.evaluate(HOOK)
 
-    # 1. 地质页出现第三套底图，且名字/日期来自 manifest
+    # 1. 地质页出现第三套底图，且名字/日期来自 manifest（底图归在「全国数据」档）
+    pg.wait_for_timeout(1500)
+    pg.evaluate("() => geoTab('national')")
     pg.wait_for_timeout(1500)
     rows = pg.evaluate("() => [...document.querySelectorAll('#geo_page [data-base]')].map(b => b.dataset.base)")
     check("地质页列出三套底图", rows == ["map", "sat", "fresh"], str(rows))
@@ -149,6 +151,8 @@ with sync_playwright() as p:
     # 5. 下载面板：全国底图那一块对它隐藏，矿区范围按包自带的 z11–z14
     pg.click('nav button[data-pg="pg-geo"]')
     pg.wait_for_timeout(1200)
+    pg.evaluate("() => geoTab('national')")
+    pg.wait_for_timeout(1300)
     pg.click('#geo_page [data-dlbase="fresh"]')
     pg.wait_for_timeout(1500)
     disp = pg.evaluate("() => getComputedStyle($('dlzambia_blk')).display")
@@ -163,6 +167,8 @@ with sync_playwright() as p:
     pg.wait_for_timeout(300)
 
     # 6. 换回地理图，确认没有把别的底图带坏
+    pg.evaluate("() => geoTab('national')")
+    pg.wait_for_timeout(1300)
     pg.click('#geo_page [data-base="map"]')
     pg.wait_for_timeout(1000)
     clear_tiles(pg)
@@ -189,6 +195,8 @@ with sync_playwright() as p:
     pg2.reload(wait_until="load")
     pg2.wait_for_timeout(3500)
     pg2.evaluate("() => { const m = $('loginmodal'); if (m) m.classList.add('hidden') }")
+    pg2.evaluate("() => geoTab('national')")
+    pg2.wait_for_timeout(1600)
     rows2 = pg2.evaluate("() => [...document.querySelectorAll('#geo_page [data-base]')].map(b => b.dataset.base)")
     check("无瓦片包时只列两套", rows2 == ["map", "sat"], str(rows2))
     check("无瓦片包时回落到地理图", pg2.evaluate("() => BASEID") == "map", pg2.evaluate("() => BASEID"))

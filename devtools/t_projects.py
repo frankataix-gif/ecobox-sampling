@@ -1,0 +1,152 @@
+# -*- coding: utf-8 -*-
+"""地质页分栏：区域资料 / 全国数据 / 项目数据，以及自建项目的建、存、定位、删。
+
+  1. 三档都在，默认停在区域资料，切走再回来还记得（geo_tab）
+  2. 图层开关按档归位：道路和底图在全国数据，厂区那三层在项目数据，其余在区域资料
+  3. 自建项目：起名 + 勾图层 → 存本机（带范围）→ 刷新还在 → 定位进地图并打开图层 → 能删
+"""
+import os
+import sys
+
+from playwright.sync_api import sync_playwright
+
+sys.stdout.reconfigure(encoding="utf-8")
+BASE = os.environ.get("SAMPLING_URL", "https://sampling.ecoboxmine.com").rstrip("/")
+UA = ("Mozilla/5.0 (Linux; Android 12; SM-G991B) AppleWebKit/537.36 "
+      "(KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36")
+bad = 0
+
+
+def check(name, ok, extra=""):
+    global bad
+    print("  %-30s %s %s" % (name, "OK" if ok else "FAIL", extra))
+    if not ok:
+        bad += 1
+
+
+def ok_bb(v):
+    return isinstance(v, list) and len(v) == 4 and all(isinstance(x, (int, float)) for x in v) \
+        and v[0] < v[2] and v[1] < v[3]
+
+
+with sync_playwright() as p:
+    b = p.chromium.launch()
+    ctx = b.new_context(viewport={"width": 390, "height": 844}, user_agent=UA,
+                        is_mobile=True, has_touch=True)
+    pg = ctx.new_page()
+    errs = []
+    pg.on("pageerror", lambda e: errs.append(str(e)))
+    pg.goto(BASE + "/", wait_until="load", timeout=60000)
+    pg.wait_for_timeout(2000)
+    pg.evaluate("""async () => {
+      await store.set('user','elizabeth'); await store.set('user_login','elizabeth');
+      await store.set('recorder','elizabeth'); await store.set('first_setup_ok',1);
+      await store.del('geo_projects'); await store.set('geo_tab','region');
+    }""")
+    pg.reload(wait_until="load")
+    pg.wait_for_timeout(3200)
+    pg.evaluate("async () => await selectRegion('serenje', true)")
+    pg.click('nav button[data-pg="pg-geo"]')
+    pg.wait_for_timeout(2200)
+
+    # ---- 1. 三档 ----
+    tabs = pg.evaluate("() => [...document.querySelectorAll('#geo_page button[data-gtab]')]"
+                       ".map(b => b.textContent.trim())")
+    check("三档都在", tabs == ["区域资料", "全国数据", "项目数据"], str(tabs))
+    check("默认停在区域资料",
+          pg.evaluate("() => document.getElementById('geo_tabs').dataset.gtabon") == "region")
+
+    # ---- 2. 图层按档归位 ----
+    def tab_layers(k):
+        pg.evaluate("(k) => geoTab(k)", k)
+        pg.wait_for_timeout(1200)
+        return pg.evaluate("() => [...document.querySelectorAll('#geo_page input[data-lay]')]"
+                           ".map(e => e.dataset.lay)")
+
+    reg = tab_layers("region")
+    nat = tab_layers("national")
+    prj = tab_layers("project")
+    check("道路/bold 在全国数据", {"grp:nroad", "grp:roadbold"} <= set(nat), str(nat))
+    check("厂区三层在项目数据", set(prj) == {"grp:design", "grp:contours", "grp:parcels"}, str(prj))
+    check("区域档不重复列厂区层", not {"grp:design", "grp:contours"} & set(reg), str(reg[:6]))
+    check("岩性/断层/矿脉/矿点在区域档", {"grp:litho", "grp:faults", "grp:veins", "grp:occs"} <= set(reg))
+
+    allids = set(pg.evaluate("() => allLayers().map(L => L.id)"))
+    shown = set(reg) | set(nat) | set(prj)
+    check("每层都还有开关", allids == shown,
+          "缺 %s / 多 %s" % (sorted(allids - shown), sorted(shown - allids)))
+
+    # ---- 3. 自建项目 ----
+    pg.evaluate("() => geoTab('project')")
+    pg.wait_for_timeout(1200)
+    check("内置厂区有定位", pg.evaluate(
+        "() => [...document.querySelectorAll('#geo_page button[data-pjump]')].map(b=>b.dataset.pjump)")
+        == ["plant"])
+    check("内置厂区不能删", pg.evaluate(
+        "() => !document.querySelector('#geo_page button[data-pdel]')"))
+
+    pg.click('#geo_page button[data-pjopen]')
+    pg.wait_for_timeout(900)
+    check("打开新建表单", pg.is_visible("#pj_name"))
+    pg.fill("#pj_name", "新工厂")
+    pg.fill("#pj_note", "北区往东 3 km")
+    pick = pg.evaluate("() => [...document.querySelectorAll('#geo_page input[data-pjlay]')]"
+                       ".map(e => e.dataset.pjlay)")
+    check("道路不能归到项目", "grp:nroad" not in pick and "grp:roadbold" not in pick, str(pick[:4]))
+    pg.click('#geo_page input[data-pjlay="grp:litho"]')
+    pg.wait_for_timeout(400)
+    pg.click('#geo_page button[data-pjadd]')
+    pg.wait_for_timeout(1500)
+
+    saved = pg.evaluate("async () => await store.get('geo_projects')") or []
+    check("项目存进本机", len(saved) == 1 and saved[0]["name"] == "新工厂", str(saved)[:70])
+    check("图层跟着项目存", saved and saved[0]["layers"] == ["grp:litho"])
+    check("范围跟着项目存", bool(saved) and ok_bb(saved[0]["bb"]), str(saved and saved[0].get("bb")))
+    heads = pg.evaluate("() => [...document.querySelectorAll('#geo_page .card h3')].map(h=>h.textContent.trim())")
+    check("列表里出现新项目", any("新工厂" in h for h in heads), " / ".join(heads))
+
+    # 名字空的建不出来
+    pg.click('#geo_page button[data-pjopen]')
+    pg.wait_for_timeout(700)
+    pg.click('#geo_page button[data-pjadd]')
+    pg.wait_for_timeout(700)
+    check("没名字不建项目",
+          len(pg.evaluate("async () => await store.get('geo_projects')") or []) == 1)
+    pg.click('#geo_page button[data-pjopen]')  # 收起表单
+    pg.wait_for_timeout(700)
+
+    # 刷新后：分栏位置和项目都还在
+    pg.reload(wait_until="load")
+    pg.wait_for_timeout(3200)
+    pg.click('nav button[data-pg="pg-geo"]')
+    pg.wait_for_timeout(2000)
+    check("刷新后还停在项目档",
+          pg.evaluate("() => document.getElementById('geo_tabs').dataset.gtabon") == "project")
+    check("刷新后项目还在", pg.evaluate(
+        "() => [...document.querySelectorAll('#geo_page .card h3')].some(h=>h.textContent.includes('新工厂'))"))
+
+    # 定位：切到地图，并把项目里的图层打开
+    pid = saved[0]["id"]
+    pg.click('#geo_page button[data-pjump="%s"]' % pid)
+    pg.wait_for_timeout(3000)
+    check("定位跳到地图页",
+          pg.evaluate("() => !document.getElementById('pg-map').classList.contains('hidden')"))
+    check("定位时图层一起打开", pg.evaluate("() => layerOn('grp:litho')") is True)
+    check("视野落在项目范围", pg.evaluate("() => map.z") >= 6, "z=%s" % pg.evaluate("() => map.z"))
+
+    # 删除
+    pg.click('nav button[data-pg="pg-geo"]')
+    pg.wait_for_timeout(1800)
+    pg.on("dialog", lambda d: d.accept())
+    pg.click('#geo_page button[data-pdel="%s"]' % pid)
+    pg.wait_for_timeout(1200)
+    check("删掉后就没了", pg.evaluate("async () => await store.get('geo_projects')") == [])
+    check("删项目不动图层开关", pg.evaluate("() => layerOn('grp:litho')") is True)
+
+    wide = pg.evaluate("() => [document.documentElement.scrollWidth, window.innerWidth]")
+    check("不横向溢出", wide[0] <= wide[1] + 1, "%d / %d" % (wide[0], wide[1]))
+    check("没有脚本报错", not errs, "; ".join(errs[:2]))
+    b.close()
+
+print("PASS" if bad == 0 else "FAIL (%d)" % bad)
+sys.exit(0 if bad == 0 else 1)

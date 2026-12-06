@@ -473,7 +473,7 @@ progress{width:100%;height:10px;margin-top:8px}
 
     <div class="card">
       <h3>ℹ️ 关于</h3>
-      <p style="font-size:13px;margin:0 0 10px">版本 <b id="set_ver">20261206-1240</b> · 编号 <b id="set_build">SURV-8F3K</b></p>
+      <p style="font-size:13px;margin:0 0 10px">版本 <b id="set_ver">20261206-1241</b> · 编号 <b id="set_build">SURV-8F3K</b></p>
       <button class="btn primary block hidden" id="btn_now" style="margin-bottom:8px">⬆️ 立即更新到 <span id="now_ver"></span></button>
       <button class="btn secondary block" id="btn_update">🔄 检查更新</button>
       <div id="install_card" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border)">
@@ -3152,6 +3152,12 @@ function initMap(){if(map){map.draw();return}
     land(bboxOf(DESIGN,s=>s.b));
     toast("已定位到厂区（北区 / 南区）");
   };
+  JUMP.bb=b=>{ // 自建项目只存了范围：直接按 bbox 落地
+    if(!Array.isArray(b)||b.length<4){toast("这个项目还没有范围");return}
+    const[a1,o1,a2,o2]=b.map(Number);
+    land({a1,o1,a2,o2,span:Math.max(a2-a1,o2-o1)});
+    toast("已定位到项目范围");
+  };
   JUMP.tg=key=>{ // 单个野外目标：先确保那一层的开关是开的，再缩过去
     const t=targets().find(x=>x.key===key);
     if(!t||!Array.isArray(t.bb)){toast("这个目标没有可用的范围");return}
@@ -3371,12 +3377,55 @@ function allLayers(){
     sub:"显示选项，不是数据"}); // 记录表里的取样点
   return out;
 }
+/* ============ 项目：一块地 + 一组图层存成一条，工地上点「定位」就回去 ============ */
+const PROJ_BUILTIN={id:"plant",name:"厂区（北区/南区）",note:"厂区设计 · 2 m 等高线 · 土地证地块",
+  layers:["grp:design","grp:contours","grp:parcels"],builtin:1,jump:"plant"};
+let GTAB="region", GTAB_READY=false;   // 地质页分栏：region 区域资料 / national 全国数据 / project 项目数据
+let PROJ=[];                                  // 自建：{id,name,note,layers:[id],bb:[la1,lo1,la2,lo2]}
+let PJ_OPEN=false, PJ_DRAFT={name:"",note:"",layers:[]};
+async function loadProj(){
+  try{const v=await store.get("geo_projects");PROJ=Array.isArray(v)?v:[]}catch(e){PROJ=[]}
+  return PROJ;
+}
+const saveProj=()=>store.set("geo_projects",PROJ);
+const projAll=()=>[PROJ_BUILTIN].concat(PROJ);
+/* 建项目时的范围：优先当前地图视野，没进过地图就用已选区域的并集 */
+function viewBB(){
+  if(map&&map.cv){
+    const w=map.cv.width/devicePixelRatio,h=map.cv.height/devicePixelRatio;
+    const[a,b]=map.toLL(0,0),[c,d]=map.toLL(w,h);
+    return[Math.min(a,c),Math.min(b,d),Math.max(a,c),Math.max(b,d)];
+  }
+  let bb=null;
+  for(const id of REG.sel){
+    const p=REG.list.find(x=>x.id===id),b=p&&regBB(p);
+    if(!b)continue;
+    bb=bb?[Math.min(bb[0],b[0]),Math.min(bb[1],b[1]),Math.max(bb[2],b[2]),Math.max(bb[3],b[3])]:b.slice();
+  }
+  return bb;
+}
+/* 能归到项目的图层：全国性的（道路）除外，已经被别的项目占用的也不重复列 */
+function projPickable(){
+  const taken=new Set();
+  for(const p of projAll())for(const id of p.layers||[])taken.add(id);
+  return allLayers().filter(L=>L.id!=="grp:nroad"&&L.id!=="grp:roadbold"&&!taken.has(L.id));
+}
+const htx=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+/* 分栏切换：页面按钮和自动化都用这一处 */
+window.geoTab=async k=>{
+  if(!["region","national","project"].includes(k))return;
+  GTAB=k;GTAB_READY=true;await store.set("geo_tab",k);await renderGeoPage();
+};
+
 async function renderGeoPage(){
   const el=$("geo_page");if(!el)return;
   // 平台共享池：快照 + 本机刚上传的；下面所有条数/图层都按这一份算
   await refreshPlatform();
   await nrBoot(); // 全国道路清单/骨架：地质页要显示已存片数
   NROAD.have=(await nrCached()).size;
+  if(!GTAB_READY){GTAB=(await store.get("geo_tab"))||"region";GTAB_READY=true}
+  await loadProj();
   if(!REG.list.length){ // 没进过地图页也能列出资料包
     try{const r=await fetch("geo_packs/index.json");if(r.ok){REG.list=(await r.json()).packs||[]}}catch(e){}
   }
@@ -3443,48 +3492,120 @@ async function renderGeoPage(){
       <div class="row" style="margin-top:10px"><button class="btn secondary" data-jump="zone" style="flex:none">🎯 定位到全部目标</button></div>
       <p class="hint" style="margin-top:8px">实线是走过、测过的；虚线是从图面或影像推出来的，<strong>必须现场核实</strong>。</p>
     </div>`;
-  el.innerHTML=
-    `<div class="card"><h3>📍 区域资料包</h3>${packs.join("")||'<p class="hint">区域清单还没加载</p>'}</div>
-     <div class="card">${hd("🛣 道路","越详细越好 · 野外最常用")}
-       ${layOf("grp:nroad")}${layOf("grp:roadbold")}
-       ${(()=>{const p=nrPlan();
-         if(!NROAD.major)return`<div class="row" style="margin-top:10px"><button class="btn primary" data-nrretry="1" style="flex:none">重试加载</button></div>`;
-         if(p.full)return`<p class="hint" style="margin-top:8px">${nrStatus()}，野外不用再下载。</p>`;
-         return`<div class="row" style="margin-top:10px"><button class="btn secondary" data-nrdl="1" style="flex:none">${NROAD.dl.run?"补齐中…":"补齐全国路网"}</button></div>
-       <p class="hint" style="margin-top:8px">${nrStatus()}。全国 ${p.tot} 片约 ${p.mb} MB，随 App 装在后台自动补齐，野外不用再下载。</p>`;})()}
-     </div>
-     <div class="card">${hd("📜 矿证",`${LIC_ROWS.length} 个证 · ${licHolders} 家公司`)}
-       ${layOf("grp:lic")}
-       <div class="row" style="margin-top:10px"><button class="btn secondary" data-jump="lic" style="flex:none">📍 定位到矿证范围</button></div>
-       <p class="hint" style="margin-top:8px">勾上「矿证边界」，${LIC_ROWS.length} 个证的范围一起画在地图上；点红线看这块地的登记信息。台账在 ops 工作台「资产 → 矿证」维护，导出 <code>licences.json</code> 随站点发布${LIC_LIST.length>LIC_ROWS.length?`；另有 ${LIC_LIST.length-LIC_ROWS.length} 条还没画边界，图上不出现`:""}。</p>
-     </div>
-     <div class="card">${hd("📍 取样点",`平台共享 · ${PLAT.length} 条`)}
-       ${layOf("grp:samp")}
-       <div class="row" style="margin-top:10px"><button class="btn secondary" data-jump="samp" style="flex:none">📍 定位到取样点</button></div>
-       <p class="hint" style="margin-top:8px">这里只有<strong>已经上传到平台</strong>的取样点，所有员工共享同一份。野外刚采、还没上传的在「数据」页，地图上显示为橙色点（平台的是蓝点）。</p>
-     </div>
-     <div class="card">${hd("🗺 区域地质",REG.sel.length?`已选 ${REG.sel.length} 个区域`:"还没选区域")}
-       ${GEOIMG.map(g=>layOf("img:"+g.src)).join("")}
-       ${layOf("grp:litho")}${layOf("grp:faults")}${layOf("grp:veins")}${layOf("grp:occs")}${layOf("grp:parcels")}${layOf("grp:design")}${layOf("grp:contours")}<div style="display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px dashed #eef0f3"><div style="flex:1;min-width:0"><div style="font-size:14px">🔤 图上文字标注</div><div style="font-size:12px;color:var(--muted);margin-top:2px">关掉只留图形和颜色，图上不出字</div></div><input type="checkbox" data-lab="1"${labOn()?" checked":""} style="width:22px;height:22px;flex:none"></div>
-       <div class="row" style="margin-top:10px">
-         <button class="btn secondary" data-jump="plant" style="flex:none">🏭 厂区</button>
-       </div>
-       <p class="hint" style="margin-top:8px">图幅影像、岩性、断层、矿脉、矿点都来自选中的区域资料包；文字标注关掉后图形和颜色仍然保留。土地证地块、厂区设计、厂区等高线默认关着，需要时再勾。</p>
-     </div>
-     ${tgCard}
-     <div class="card"><h3>📥 离线底图</h3>
-       ${baseRow("map",stM)}${baseRow("sat",stS)}
-       ${stF?baseRow("fresh",stF):""}
-       <p class="hint" style="margin-top:8px">三套底图分开存，换底图不会影响已下载的其他套。卫星图是 1 m 影像（Esri/Maxar），看地物、河道、露头比地理图清楚；同样范围体积约大一倍，进山前按需下载。</p>
-       <p class="hint">${stF?`最新影像是 Sentinel-2 的 10 m 影像（${s2.date} 拍摄，覆盖两个矿权及周边 z${BASEMAPS.fresh.zMin}–z${BASEMAPS.fresh.maxZ}），专门用来看变化：季度之间开挖面扩了多少、新便道通到哪。10 m 一个像素就是 10 米，看不了单个钻孔平台和车辆，要细节请用卫星图。`:"最新影像包未部署（这台设备的部署里没有 s2tiles/），先只用地理图和卫星图。"}</p>
-     </div>`;
+  /* ---- 区域资料 ---- */
+  const cardPacks=`<div class="card"><h3>📍 区域资料包</h3>${packs.join("")||'<p class="hint">区域清单还没加载</p>'}</div>`;
+  const cardGeo=`<div class="card">${hd("🗺 区域地质",REG.sel.length?`已选 ${REG.sel.length} 个区域`:"还没选区域")}
+      ${GEOIMG.map(g=>layOf("img:"+g.src)).join("")}
+      ${layOf("grp:litho")}${layOf("grp:faults")}${layOf("grp:veins")}${layOf("grp:occs")}<div style="display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px dashed #eef0f3"><div style="flex:1;min-width:0"><div style="font-size:14px">🔤 图上文字标注</div><div style="font-size:12px;color:var(--muted);margin-top:2px">关掉只留图形和颜色，图上不出字</div></div><input type="checkbox" data-lab="1"${labOn()?" checked":""} style="width:22px;height:22px;flex:none"></div>
+      <p class="hint" style="margin-top:8px">图幅影像、岩性、断层、矿脉、矿点都来自选中的区域资料包；文字标注关掉后图形和颜色仍然保留。厂区设计、厂区等高线、土地证地块归在「项目数据」里。</p>
+    </div>`;
+  const cardLic=`<div class="card">${hd("📜 矿证",`${LIC_ROWS.length} 个证 · ${licHolders} 家公司`)}
+      ${layOf("grp:lic")}
+      <div class="row" style="margin-top:10px"><button class="btn secondary" data-jump="lic" style="flex:none">📍 定位到矿证范围</button></div>
+      <p class="hint" style="margin-top:8px">勾上「矿证边界」，${LIC_ROWS.length} 个证的范围一起画在地图上；点红线看这块地的登记信息。台账在 ops 工作台「资产 → 矿证」维护，导出 <code>licences.json</code> 随站点发布${LIC_LIST.length>LIC_ROWS.length?`；另有 ${LIC_LIST.length-LIC_ROWS.length} 条还没画边界，图上不出现`:""}。</p>
+    </div>`;
+  const cardSamp=`<div class="card">${hd("📍 取样点",`平台共享 · ${PLAT.length} 条`)}
+      ${layOf("grp:samp")}
+      <div class="row" style="margin-top:10px"><button class="btn secondary" data-jump="samp" style="flex:none">📍 定位到取样点</button></div>
+      <p class="hint" style="margin-top:8px">这里只有<strong>已经上传到平台</strong>的取样点，所有员工共享同一份。野外刚采、还没上传的在「数据」页，地图上显示为橙色点（平台的是蓝点）。</p>
+    </div>`;
+  /* ---- 全国数据 ---- */
+  const cardRoad=`<div class="card">${hd("🛣 道路","越详细越好 · 野外最常用")}
+      ${layOf("grp:nroad")}${layOf("grp:roadbold")}
+      ${(()=>{const p=nrPlan();
+        if(!NROAD.major)return`<div class="row" style="margin-top:10px"><button class="btn primary" data-nrretry="1" style="flex:none">重试加载</button></div>`;
+        if(p.full)return`<p class="hint" style="margin-top:8px">${nrStatus()}，野外不用再下载。</p>`;
+        return`<div class="row" style="margin-top:10px"><button class="btn secondary" data-nrdl="1" style="flex:none">${NROAD.dl.run?"补齐中…":"补齐全国路网"}</button></div>
+      <p class="hint" style="margin-top:8px">${nrStatus()}。全国 ${p.tot} 片约 ${p.mb} MB，随 App 装在后台自动补齐，野外不用再下载。</p>`;})()}
+    </div>`;
+  const cardBase=`<div class="card"><h3>📥 离线底图</h3>
+      ${baseRow("map",stM)}${baseRow("sat",stS)}
+      ${stF?baseRow("fresh",stF):""}
+      <p class="hint" style="margin-top:8px">三套底图分开存，换底图不会影响已下载的其他套。卫星图是 1 m 影像（Esri/Maxar），看地物、河道、露头比地理图清楚；同样范围体积约大一倍，进山前按需下载。</p>
+      <p class="hint">${stF?`最新影像是 Sentinel-2 的 10 m 影像（${s2.date} 拍摄，覆盖两个矿权及周边 z${BASEMAPS.fresh.zMin}–z${BASEMAPS.fresh.maxZ}），专门用来看变化：季度之间开挖面扩了多少、新便道通到哪。10 m 一个像素就是 10 米，看不了单个钻孔平台和车辆，要细节请用卫星图。`:"最新影像包未部署（这台设备的部署里没有 s2tiles/），先只用地理图和卫星图。"}</p>
+    </div>`;
+  /* ---- 项目数据：内置厂区 + 自建项目，各自带图层和范围 ---- */
+  const projCards=projAll().map(p=>{
+    const ids=p.layers||[];
+    const rows=ids.map(id=>{const o=allL.find(x=>x.id===id);return o?layerRow(o):""}).join("");
+    const sub=[p.note,p.bb?"已存范围":"",`${ids.length} 个图层`].filter(Boolean).join(" · ");
+    return `<div class="card">${hd((p.builtin?"🏭 ":"📌 ")+htx(p.name),sub)}
+      ${rows||'<p class="hint">这个项目还没有图层</p>'}
+      <div class="row" style="margin-top:10px">
+        <button class="btn secondary" data-pjump="${p.id}" style="flex:none">📍 定位</button>
+        ${p.builtin?"":`<button class="btn secondary" data-pdel="${p.id}" style="flex:none">删除</button>`}
+      </div></div>`;
+  }).join("");
+  const free=projPickable();
+  const pjForm=`<div class="card">${hd("➕ 新建项目","名称 + 图层 + 当前范围")}
+    <input id="pj_name" value="${htx(PJ_DRAFT.name)}" placeholder="项目名称，例如 工厂" maxlength="20"
+      style="width:100%;padding:10px;border:1px solid var(--border);border-radius:9px;font-size:14px">
+    <input id="pj_note" value="${htx(PJ_DRAFT.note)}" placeholder="说明（可不填）" maxlength="40"
+      style="width:100%;padding:10px;margin-top:8px;border:1px solid var(--border);border-radius:9px;font-size:14px">
+    <div style="margin-top:12px;font-size:12px;color:var(--muted)">归到这个项目的图层</div>
+    ${free.map(L=>`<label style="display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px dashed #eef0f3">
+      <span style="flex:1;font-size:14px">${L.name}</span>
+      <input type="checkbox" data-pjlay="${L.id}"${PJ_DRAFT.layers.includes(L.id)?" checked":""} style="width:22px;height:22px;flex:none">
+    </label>`).join("")||'<p class="hint">所有图层都已经归到项目里了</p>'}
+    <p class="hint" style="margin-top:8px">范围取当前地图视野；没进过地图就取已选区域。</p>
+    <div class="row" style="margin-top:10px">
+      <button class="btn primary" data-pjadd="1" style="flex:none">创建项目</button>
+      <button class="btn secondary" data-pjopen="1" style="flex:none">取消</button>
+    </div></div>`;
+  const cardProj=`${projCards}${PJ_OPEN?pjForm:`<div class="card"><div class="row">
+      <button class="btn primary block" data-pjopen="1">➕ 新建项目</button></div>
+      <p class="hint" style="margin-top:8px">把常用的一带（工厂、选厂……）连同要看的图层存成项目，下次点「定位」直接回去。</p></div>`}`;
+  /* ---- 分栏栏 ---- */
+  const TAB=[["region","区域资料"],["national","全国数据"],["project","项目数据"]];
+  const tabs=`<div id="geo_tabs" data-gtabon="${GTAB}" style="display:flex;gap:6px;margin:0 0 10px">${TAB.map(([k,n])=>
+    `<button data-gtab="${k}" style="flex:1;padding:9px 4px;border-radius:10px;font-size:13px;
+      border:1px solid ${GTAB===k?"var(--primary)":"var(--border)"};
+      background:${GTAB===k?"var(--primary)":"#fff"};color:${GTAB===k?"#fff":"var(--muted)"};
+      font-weight:${GTAB===k?"600":"400"}">${n}</button>`).join("")}</div>`;
+  el.innerHTML=tabs+(GTAB==="national"?cardRoad+cardBase
+    :GTAB==="project"?cardProj
+    :cardPacks+cardGeo+tgCard+cardLic+cardSamp);
+  const nm=$("pj_name"),nt=$("pj_note");
+  if(nm)nm.oninput=()=>{PJ_DRAFT.name=nm.value};
+  if(nt)nt.oninput=()=>{PJ_DRAFT.note=nt.value};
   el.onchange=e=>{const t=e.target;
+    if(t.dataset.pjlay){
+      const id=t.dataset.pjlay;
+      PJ_DRAFT.layers=t.checked?[...new Set([...PJ_DRAFT.layers,id])]:PJ_DRAFT.layers.filter(x=>x!==id);
+      return;
+    }
     if(t.dataset.lab)return setLayer("grp:lab",t.checked).then(()=>renderGeoPage());
     if(t.dataset.lay)return setLayer(t.dataset.lay,t.checked).then(()=>renderGeoPage());
   };
-  el.onclick=e=>{
+  el.onclick=async e=>{
     const b=e.target.closest("button");
     if(!b)return;
+    if(b.dataset.gtab){
+      if(b.dataset.gtab===GTAB)return;
+      GTAB=b.dataset.gtab;store.set("geo_tab",GTAB);
+      return renderGeoPage();
+    }
+    if(b.dataset.pjopen){PJ_OPEN=!PJ_OPEN;PJ_DRAFT={name:"",note:"",layers:[]};return renderGeoPage()}
+    if(b.dataset.pjadd){
+      const name=(PJ_DRAFT.name||"").trim();
+      if(!name){toast("先给项目起个名字");return}
+      PROJ.push({id:"p"+Date.now().toString(36),name,note:(PJ_DRAFT.note||"").trim(),
+        layers:PJ_DRAFT.layers.slice(),bb:viewBB()});
+      await saveProj();
+      PJ_OPEN=false;PJ_DRAFT={name:"",note:"",layers:[]};
+      toast(`已建项目「${name}」`);return renderGeoPage();
+    }
+    if(b.dataset.pdel){
+      const p=PROJ.find(x=>x.id===b.dataset.pdel);if(!p)return;
+      if(!confirm(`删除项目「${p.name}」？图层开关不受影响。`))return;
+      PROJ=PROJ.filter(x=>x.id!==p.id);await saveProj();
+      return renderGeoPage();
+    }
+    if(b.dataset.pjump){
+      const p=projAll().find(x=>x.id===b.dataset.pjump);if(!p)return;
+      for(const id of p.layers||[])setLayer(id,true); // 定位时把它那几层一起打开
+      return p.jump?goMapJump(p.jump):goMapJump("bb",p.bb);
+    }
     if(b.dataset.base)setBasemap(b.dataset.base).then(()=>renderGeoPage());
     else if(b.dataset.dlbase)setBasemap(b.dataset.dlbase).then(()=>{renderGeoPage();openDl()});
     else if(b.dataset.pack)toggleRegion(b.dataset.pack).then(()=>renderGeoPage());
@@ -4243,7 +4364,7 @@ if(pwaBtn)pwaBtn.onclick=doInstall;
 renderInstall();
 
 /* ============ 版本检查：发布新版本后自动弹「更新」条 ============ */
-const APP_VER="20261206-1240";
+const APP_VER="20261206-1241";
 const APP_BUILD="SURV-8F3K"; /* 本 App 的唯一编号：矿区考察记录本 */
 const UPD_SNOOZE=30*60*1000; // 点「稍后」只压半小时；版本号一变立刻再提醒
 let updVer="",updSnoozedVer="",updSnoozedAt=0;

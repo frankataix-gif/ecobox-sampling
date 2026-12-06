@@ -49,25 +49,47 @@ with sync_playwright() as p:
         check(name, pg.evaluate("(s) => !document.querySelector('#geo_page ' + s)", sel))
     check("没有分类运行时", pg.evaluate("() => typeof CAT === 'undefined'"))
 
-    # 2. 每张卡都写死自己那一层：开关不重不漏
+    # 2. 三档分栏，每档只列自己那几层：三档的开关加起来不重不漏
+    check("三档都在", pg.evaluate(
+        "() => [...document.querySelectorAll('#geo_page button[data-gtab]')].map(b => b.dataset.gtab)")
+        == ["region", "national", "project"])
     ids = pg.evaluate("() => allLayers().map(L => L.id)")
-    shown = pg.evaluate("() => [...document.querySelectorAll('#geo_page input[data-lay]')]"
-                        ".map(e => e.dataset.lay)")
+    shown = []
+    for k in ("region", "national", "project"):
+        pg.evaluate("(k) => geoTab(k)", k)
+        pg.wait_for_timeout(1100)
+        shown += pg.evaluate("() => [...document.querySelectorAll('#geo_page input[data-lay]')]"
+                             ".map(e => e.dataset.lay)")
     dup = sorted({i for i in shown if shown.count(i) > 1})
     check("每层只有一个开关", not dup, str(dup))
     check("每层都有开关", sorted(ids) == sorted(shown),
           "缺 %s / 多 %s" % (sorted(set(ids) - set(shown)), sorted(set(shown) - set(ids))))
 
+    pg.evaluate("() => geoTab('region')")
+    pg.wait_for_timeout(1200)
     heads = pg.evaluate("() => [...document.querySelectorAll('#geo_page .card h3')]"
                         ".map(h => h.textContent.trim())")
-    # 现场从上往下看的顺序：先挑图幅，再挑要下载的底图；「我在哪」已按用户要求删除
-    ok_order = (len(heads) >= 2 and "区域资料包" in heads[0]
-                and "离线底图" in heads[-1]
-                and any("野外目标" in h for h in heads[:-1])
+    # 区域资料从上往下：先挑图幅，再看地质；道路/底图在全国数据，厂区在项目数据
+    ok_order = (len(heads) >= 4 and "区域资料包" in heads[0]
+                and any("区域地质" in h for h in heads)
+                and any("野外目标" in h for h in heads)
+                and not any("离线底图" in h or "道路" in h for h in heads)
                 and not any("我在哪" in h for h in heads))
-    check("卡片顺序固定", ok_order, " / ".join(heads))
+    check("区域资料档的卡片顺序", ok_order, " / ".join(heads))
 
-    # 3. 开关照常，刷新后还在
+    pg.evaluate("() => geoTab('national')")
+    pg.wait_for_timeout(1100)
+    nat = pg.evaluate("() => [...document.querySelectorAll('#geo_page .card h3')]"
+                      ".map(h => h.textContent.trim())")
+    check("全国数据档是道路 + 底图",
+          any("道路" in h for h in nat) and any("离线底图" in h for h in nat), " / ".join(nat))
+
+    pg.evaluate("() => geoTab('region')")
+    pg.wait_for_timeout(1100)
+
+    # 3. 开关照常，刷新后还在（等高线归在「项目数据」档）
+    pg.evaluate("() => geoTab('project')")
+    pg.wait_for_timeout(1200)
     before = pg.evaluate("() => layerOn('grp:contours')")
     pg.click('#geo_page input[data-lay="grp:contours"]')
     pg.wait_for_timeout(900)
@@ -78,6 +100,8 @@ with sync_playwright() as p:
     pg.click('nav button[data-pg="pg-geo"]')
     pg.wait_for_timeout(1500)
     check("刷新后保留", pg.evaluate("() => layerOn('grp:contours')") is after)
+    pg.evaluate("() => geoTab('project')")
+    pg.wait_for_timeout(900)
 
     wide = pg.evaluate("() => [document.documentElement.scrollWidth, window.innerWidth]")
     check("不横向溢出", wide[0] <= wide[1] + 1, "%d / %d" % (wide[0], wide[1]))

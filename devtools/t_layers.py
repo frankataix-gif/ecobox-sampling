@@ -38,10 +38,15 @@ with sync_playwright() as p:
     pg.wait_for_timeout(1200)
     check("地质图页可见", pg.is_visible("#pg-geo"))
     cards = pg.eval_on_selector_all("#geo_page .card h3", "els => els.map(e => e.textContent)")
+    pg.evaluate("() => geoTab('national')")
+    pg.wait_for_timeout(1200)
+    cards += pg.eval_on_selector_all("#geo_page .card h3", "els => els.map(e => e.textContent)")
+    pg.evaluate("() => geoTab('region')")
+    pg.wait_for_timeout(1200)
     need = ["区域资料包", "区域地质", "离线底图"]
     check("三块内容齐全", all(any(n in c for c in cards) for n in need), " / ".join(cards))
     boxes = pg.eval_on_selector_all("#geo_page input[data-lay]", "els => els.length")
-    check("勾选项已渲染", boxes >= 5, "%d 个" % boxes)
+    check("勾选项已渲染", boxes >= 4, "%d 个" % boxes)
 
     # 2. 关掉「岩性分区」→ 状态写入本机
     pg.eval_on_selector('input[data-lay="grp:litho"]', "e => { if (e.checked) e.click() }")
@@ -64,7 +69,9 @@ with sync_playwright() as p:
     pg.eval_on_selector('input[data-lay="grp:litho"]', "e => { if (!e.checked) e.click() }")
     pg.wait_for_timeout(500)
 
-    # 5. 从地质图页点「管理」→ 自动进地图并弹出面板，说清"还要下多少"
+    # 5. 从地质图页点「管理」→ 自动进地图并弹出面板，说清"还要下多少"（底图在「全国数据」档）
+    pg.evaluate("() => geoTab('national')")
+    pg.wait_for_timeout(1300)
     pg.click('#geo_page button[data-dlbase]')
     pg.wait_for_timeout(3500)
     check("管理入口能打开下载面板", pg.is_visible("#dlmodal"))

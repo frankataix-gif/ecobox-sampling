@@ -45,8 +45,10 @@ with sync_playwright() as p:
     check("SW 文案不乱码", "还没存好离线副本" in sw and "閲" not in sw)
     check("SW 有独立数据缓存", 'sampling-data' in sw)
 
-    # 2. 地质页：没有「清空」，有补齐入口，说明随 App 装
+    # 2. 地质页：没有「清空」，有补齐入口，说明随 App 装（路网 + 底图在「全国数据」档）
     pg.click('nav button[data-pg="pg-geo"]')
+    pg.wait_for_timeout(1500)
+    pg.evaluate("() => geoTab('national')")
     pg.wait_for_timeout(1500)
     texts = pg.eval_on_selector_all("#geo_page button", "els => els.map(e => e.textContent.trim())")
     check("不再有「清空」按钮", not any(t == "清空" for t in texts), " | ".join(texts)[:60])

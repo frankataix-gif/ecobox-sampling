@@ -146,9 +146,19 @@
 
 ## 7. 地质页：图层、多图幅、野外目标
 
-- `pg-geo` 自上而下：**📍 区域资料包**（✅ 已选 / ⬇ 未下载）、**🛣 道路**、
-  **📜 矿证**（只有一个总开关 + 定位）、**📍 取样点**（平台共享）、**🗺 区域地质**、
-  **🎯 野外目标**、**📥 离线底图**（切换 + 下载 + 张数，没有「清空」）。
+- `pg-geo` 顶部是三档分栏（`#geo_tabs`，状态存 `kv.geo_tab`），每档只列自己那几张卡：
+  - **区域资料**（`region`，默认）：📍 区域资料包 → 🗺 区域地质 → 🎯 野外目标 → 📜 矿证 → 📍 取样点
+  - **全国数据**（`national`）：🛣 道路（全国路网 + 加粗描边）→ 📥 离线底图（地理图 / 卫星图 / 最新影像）
+  - **项目数据**（`project`）：🏭 厂区（内置）+ 自建项目 + ➕ 新建项目
+- **每张卡只写自己那几层**，全量加起来不重不漏（`allLayers()` = 三档 `input[data-lay]` 之和，`t_geo_cat.py` 盯着）。
+  页面按钮和自动化都走 `geoTab(k)`（切档 + 重渲染 + 存 `kv.geo_tab`），不要在测试里点 DOM 之外另开路径。
+- **项目 = 一块地 + 一组图层**：`PROJ_BUILTIN`（厂区，`builtin:1`，不可删）来自资料包里的
+  `DESIGN` / `CONTOURS` / `PARCELS`；自建项目存 `kv.geo_projects`，每条
+  `{id,name,note,layers:[layerId],bb:[latMin,lonMin,latMax,lonMax]}`。`bb` 取建项目时的地图视野
+  （`viewBB()`，没进过地图就取已选区域的并集）。「📍 定位」先把 `layers` 全部打开，再
+  `goMapJump(p.jump)`（内置）或 `goMapJump("bb", p.bb)`（自建）。删项目不动 `layer_sel`。
+- **道路、全国底图不进项目**：它们是全国性的，`projPickable()` 把 `grp:nroad` / `grp:roadbold`
+  和已被别的项目占用的层都排除掉。
 - **卡片顺序就是页面顺序**，现场从上往下一条条确认，不提供批量开关。
 - **矿证是一个整体，不逐条列**：卡里只有「📜 矿证边界」一个开关（`grp:lic`），勾上就把
   `LIC_ROWS` 里全部有边界的证一起画到地图上，关掉一张都不画。40 多个证逐条列出没人看得完，
@@ -332,6 +342,9 @@
 - 需要 Cloudflare 权限的（`t_isolation` / `t_update_bar`）：`$env:CLOUDFLARE_API_TOKEN = (py -3.12 ops/cf_env.py print)`。
 - 一键：`py -3.12 devtools/run_tests.py`（串跑全部，只报结论）。`t_render.py` 只是抓图工具，没有 PASS/FAIL。
 - 我加在 / 野外目标：`t_targets.py`（证内证外、距离误差、A/B/C 合并、分组、单目标定位、bbox 置换）。
+- 地质页分档：`t_projects.py`（三档位置、图层按档归位、建项目 → 存本机 → 刷新还在 → 定位开图层 → 删除）。
+  改动分档或项目结构时，`t_geo_cat` / `t_layers` / `t_basemap` / `t_s2` / `t_site_plan` / `t_base_data`
+  里点按钮前都要先 `geoTab(...)` 切到对应档。
 - 测线上页面时用手机 UA 抓 `geo_packs/*.json`：裸 `urllib` 的 UA 会被 Cloudflare 挡成 403。
 - 内联样式写的浮层在 Chrome 里会被规范化成 `z-index: 9999`（冒号后有空格），Playwright 的
   `[style*='z-index:9999']` 匹配不到，写选择器要带空格。

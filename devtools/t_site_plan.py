@@ -67,9 +67,11 @@ with sync_playwright() as p:
     name = pg.evaluate("() => DESIGN.map(d => d.n).join(' / ')")
     check("北区/南区都在", "北区（生活区）" in name and "南区（重选工厂）" in name, name)
 
-    # 2. 地质图页出现两个新开关
+    # 2. 地质图页出现两个新开关（厂区归在「项目数据」档）
     pg.click('nav button[data-pg="pg-geo"]')
     pg.wait_for_timeout(1200)
+    pg.evaluate("() => geoTab('project')")
+    pg.wait_for_timeout(1300)
     labels = pg.eval_on_selector_all("#geo_page input[data-lay]", "els => els.map(e => e.dataset.lay)")
     check("新图层进了地质图页", "grp:design" in labels and "grp:contours" in labels, " ".join(labels))
     on_geo = pg.evaluate("""() => {
@@ -83,7 +85,7 @@ with sync_playwright() as p:
     # 3. 地图跳到厂区，等高线确实画出来
     pg.evaluate("async () => { await setLayer('grp:design', true); await setLayer('grp:contours', true); }")
     pg.wait_for_timeout(600)
-    pg.click('#geo_page button[data-jump="plant"]')
+    pg.click('#geo_page button[data-pjump="plant"]')  # 「项目数据」档里的厂区项目
     pg.wait_for_timeout(2500)
     z = pg.evaluate("() => map.z")
     mid = pg.evaluate("() => map.toLL(map.cv.width / devicePixelRatio / 2, map.cv.height / devicePixelRatio / 2)")

@@ -112,6 +112,8 @@ with sync_playwright() as p:
     # 2. 地质页底图入口（地理图/卫星图，有瓦片包时还有最新影像），能切到卫星图
     pg.click('nav button[data-pg="pg-geo"]')
     pg.wait_for_timeout(1500)
+    pg.evaluate("() => geoTab('national')")  # 底图归在「全国数据」档
+    pg.wait_for_timeout(1400)
     rows = pg.eval_on_selector_all("#geo_page button[data-base]", "els => els.map(e => e.dataset.base)")
     check("地质页列出底图入口", rows in (["map", "sat"], ["map", "sat", "fresh"]), str(rows))
     pg.click('#geo_page button[data-base="sat"]')
