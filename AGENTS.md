@@ -172,9 +172,8 @@
      下载记录跳转、回放）都置 `map.pinned`，初始的 `setCenter()` 见到就放弃。
 - **`labOn()` 是文字标注总开关，每一处 `fillText` 都必须过这道门**（图形照画、只省文字）。豁免只有两处：
   「✅ 已下载」徽标、离线瓦片占位编号。改地图绘制后 grep `fillText` 逐条确认——本地无记录时漏门控测不出来。
-- 资料分类：`kv.geo_cat = {groups:[{id,n,lock?}], map:{layerId: groupId}}`；`CAT_FIXED` 里 `map`（🗺 地质图）与
-  `occ`（⛏ 矿点）带 `lock:1`，由 `normCat()` 强制排最前、无改名 / 删除 / 排序按钮。其余自建，删分类只是回默认组，不删数据。
-  新资料不用改代码：往 `geo_packs/<id>.json` 加图层后自动落 `CAT_DEF` 的默认组。
+- **没有资料分类面板**：分层是产品设定，卡片怎么写就怎么分，页面不提供改名 / 排序 / 新建。
+  `kv.geo_cat` 与 `CAT` 运行时已删除；新图层直接写进对应卡片，不要再做「按类型自动归组」。
 - **多图幅**：`REG.sel` 是数组（旧版存单个字符串，读取处一律 `Array.isArray(saved) ? saved : (saved ? [saved] : [])`）；
   `applyRegions()` 把每个包合并进 `GEO.*` / `ZONES` / `PARCELS` / `DESIGN` / `CONTOURS` / `GEOIMG`。
 - **没勾的图幅绝不上图**：`renderRegChips()` 只渲染 `REG.list.filter(p => REG.sel.includes(p.id))`，
@@ -184,9 +183,8 @@
 - `initRegions()` **启动即跑**，不能只在 `initMap()` 里（上次停在地质页刷新时地图还没建好）；`map` 为空时返回
   `false` 让 `initMap` 再补一次。
 - 跳转集中在 `JUMP`（`initMap` 里赋值），地质页按钮走 `goMapJump(k)`：先切页、延时 80 ms 再调用（地图切页时才建）。
-- **图层开关只有一处**：各张卡片里的 `input[data-lay]`。「🗂 资料分类」只负责归组（改名 / 排序 / 新建），
-  展开后也不再列第二个开关；归类下拉和标签条只在「✏️ 编辑分类」时出现。
-- 该页不依赖地图：`REG.list` 为空时自己拉 `geo_packs/index.json`；`openDl()` 从地质页调用时先切到地图页再开面板。
+- **图层开关只有一处**：各张卡片里的 `input[data-lay]`，卡片顺序就是页面顺序，没有第二份列表，
+  也没有「全部显示 / 只留底图」这种批量开关（现场只该逐层确认）。
 
 ## 8. 数据包与全国路网
 
