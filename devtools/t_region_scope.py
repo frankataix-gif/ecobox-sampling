@@ -93,6 +93,32 @@ with sync_playwright() as p:
     check("确实比全部少", real["lic"] <= real["allLic"] and real["samp"] <= real["allSamp"],
           "%d/%d 证 · %d/%d 点" % (real["lic"], real["allLic"], real["samp"], real["allSamp"]))
 
+    # ---- 按地理位置归类：图幅范围内（哪怕在资料包框外）都算这张图幅 ----
+    edge = pg.evaluate("""async () => {
+      const r = regions().find(x => x.name.includes('Serenje'));
+      const b = r.bb;
+      REC.samples.push({id:'t_edge', lat:(b[0]+b[2])/2, lon:b[3]-0.01, nm:'边界点'});
+      REC.samples.push({id:'t_out',  lat:b[0]-1.2, lon:b[1], nm:'图外点'});
+      await renderGeoPage();
+      const ser = regions().find(x => x.name.includes('Serenje'));
+      const chi = regions().find(x => x.name.includes('Chitambo'));
+      return {ser: sampsIn(ser).map(s => s.id), chi: sampsIn(chi).map(s => s.id),
+              serBB: ser.bb, packBB: regBB(ser.pack)};
+    }""")
+    check("压边点归 Serenje", "t_edge" in edge["ser"], str(len(edge["ser"])))
+    check("图外点不归任何图幅",
+          "t_out" not in edge["ser"] and "t_out" not in edge["chi"])
+    check("归类看的是图幅范围而非资料包框",
+          edge["serBB"] != edge["packBB"] and edge["serBB"][2] > edge["packBB"][2],
+          "%s vs %s" % (edge["serBB"], edge["packBB"]))
+    pg.wait_for_timeout(1200)
+    ser3 = snap(pg)
+    check("卡上的条数跟着更新", ("%d 条" % len(edge["ser"])) in ser3["sampHead"], ser3["sampHead"])
+    pg.evaluate("""async () => {
+      REC.samples = REC.samples.filter(s => !String(s.id).startsWith('t_'));
+      await renderGeoPage();
+    }""")
+
     # ---- 这张图幅还没上图时，目标也要能定位（按范围） ----
     if not pg.evaluate("() => REG.sel.length"):
         check("未上图时提示去选择", "选择上图" in pg.evaluate(

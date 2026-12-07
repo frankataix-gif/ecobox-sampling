@@ -4,7 +4,7 @@
 import os
 import sys
 
-from _boot import as_user
+from _boot import as_user, freeze_platform
 from playwright.sync_api import sync_playwright
 
 sys.stdout.reconfigure(encoding="utf-8")
@@ -50,6 +50,7 @@ with sync_playwright() as p:
     br = p.chromium.launch()
     ctx = br.new_context(viewport={"width": 390, "height": 844}, user_agent=UA,
                          is_mobile=True, has_touch=True, service_workers="block")
+    freeze_platform(ctx)
     ctx.add_init_script(SLOW_GPS)
     pg = ctx.new_page()
     errs = []

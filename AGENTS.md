@@ -84,6 +84,9 @@
 - **照片 URL 必须跟入口前缀**：`handlePull` 用 `url.pathname` 判断当前是 `/api` 还是 `/sampling/api` 再拼
   `photos[].url`；写死 `/api/photo/...` 会在 `ops.ecoboxmine.com/sampling/` 上 404（那是工作台的 route）。
   `devtools/t_cloud_pull.py` 断言了这一点。
+- **列表接口不许 N+1**：`handlePull` 的一页最多 200 条，照片必须一条 `IN (...)` 批量取回（D1 单语句上限
+  100 个绑定参数，按 90 分批）再在内存里分组。之前逐条查 `samp_photos`，一页要 30–50 秒，手机上表现为
+  「开机同步不动」；`t_cloud_pull.py` 有「拉一页 200 条在 8 秒内」的耗时断言兜底。
 - 静态部分：ETag/304、防目录穿越、`x-served-by: ecobox-sampling`。
 
 ## 5. 数据模型不变式（不许动摇）
@@ -157,8 +160,10 @@
 - **区域资料按地质图幅归类（不是按资料包文件）**：`regions()` 把 `areas.json` 的每条矿区当成一张图幅
   （`Serenje 1330NW` = `serenje_1330nw`，`map_pack` 挂到 `geo_packs/serenje.json`），范围取矿区 `bbox`；
   没编进 areas 的包用 `pack:id` 单列一条。**范围内的东西都挂在这张图幅下**：
-  `licsIn()`（矿证按 `area.licences` 点名，没点名就用包围盒中心落在区域内）、`sampsIn()`（取样点走
-  `areaAt()`，和记录自动标注同一套）、`packTargets()`（目标读本机包体，没下载就是 0）。
+  `licsIn()`（矿证按 `area.licences` 点名，没点名就用包围盒中心落在区域内）、`sampsIn()`（取样点按坐标
+  落进图幅 `bb`）、`packTargets()`（目标读本机包体，没下载就是 0）。图幅范围取 `areas.json` 的 `bbox`，
+  **不是**资料包自己的 `b`——两者不一样时按图幅算（`t_region_scope.py` 用压边点验证这一点）。
+  `areaAt()` 相邻图幅压边时取面积小的那张，和 `packAt()` 同一套规矩。
   新增一张图 = 资源包里加一个 `geo_packs/<id>.json` + `index.json` 一条 + `areas.json` 一个矿区
   （`id` / `name` / `bbox` / `map_pack`），页面不用改代码。
 - **看图幅 ≠ 上图**：`#reg_chips` 里的 `GREG`（存 `kv.geo_region`，`""` = 全部图幅）只决定「在看哪一张」，
@@ -355,10 +360,14 @@
 
 - 公用开场 `devtools/_boot.py`：`as_user(pg)` 先把 `store` 里的 `user/user_login/recorder` 写成名单里的名字再刷新；
   **不写就会撞「你是谁」弹层**（`#loginmodal`）把点击全吃掉。纯 UI 测试用 `suppress_login=True` 压住。
+- **UI 用例的输入要固定**：线上 D1 里除了打包快照，还有别的设备（含历史测试残留）的记录，开机自动下拉一跑，
+  `PLAT` 就不是「快照 + 本机刚传的」了，条数/坐标断言全跟着漂。所以断言平台池的用例统一先
+  `freeze_platform(ctx)`（`_boot.py`，把 `/api/samples` abort 掉）。要测同步本身的用例（`t_cloud_pull` /
+  `t_client_sync` / `t_sync_api`）**不要**调它。
 - 纯前端测试跑本地：`py -3.12 -m http.server 8787` 后 `$env:SAMPLING_URL="http://127.0.0.1:8787/"`；
-  跑之前先 `bump_version.py` 让版本一致，否则 `t_update_bar` / `t_version_sync` 会拦。`t_s2` 也要求 8787。
+  跑之前先 `bump_version.py` 让版本一致，否则 `t_update_bar` / `t_version_sync` 会拦。`t_s2` 也走 `SAMPLING_URL`。
 - 走 Worker 的 `t_cloud_pull` / `t_client_sync` / `t_sync_api` **必须打线上**（`https://sampling.ecoboxmine.com/`），
-  它们会真的写 D1 再自己删掉。
+  它们会真的写 D1，跑完自己删（`t_cloud_pull` 两条都要清，否则线上越堆越多）。
 - 需要 Cloudflare 权限的（`t_isolation` / `t_update_bar`）：`$env:CLOUDFLARE_API_TOKEN = (py -3.12 ops/cf_env.py print)`。
 - 一键：`py -3.12 devtools/run_tests.py`（串跑全部，只报结论）。`SAMPLING_URL` 指向本机时，
   `NEEDS_LIVE` 里的用例（`t_sync_api` / `t_client_sync` / `t_cloud_pull` / `t_isolation` / `t_ops_live`）

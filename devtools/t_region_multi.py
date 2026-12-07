@@ -5,6 +5,7 @@
 """
 import sys
 
+from _boot import freeze_platform
 from playwright.sync_api import sync_playwright
 
 sys.stdout.reconfigure(encoding="utf-8")
@@ -85,6 +86,7 @@ with sync_playwright() as p:
     b = p.chromium.launch()
     ctx = b.new_context(viewport={"width": 390, "height": 844}, user_agent=UA,
                         is_mobile=True, has_touch=True)
+    freeze_platform(ctx)
     pg = ctx.new_page()
     pg.goto(URL, wait_until="load", timeout=60000)
     pg.wait_for_timeout(4000)

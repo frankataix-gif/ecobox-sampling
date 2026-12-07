@@ -9,10 +9,12 @@ import base64
 import os
 import sys
 
+from _boot import freeze_platform
 from playwright.sync_api import sync_playwright
 
 sys.stdout.reconfigure(encoding="utf-8")
-URL = sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:8787/sampling_helper.html"
+URL = (sys.argv[1] if len(sys.argv) > 1 else
+       os.environ.get("SAMPLING_URL") or "http://127.0.0.1:8787/sampling_helper.html")
 UA = ("Mozilla/5.0 (Linux; Android 12; SM-G991B) AppleWebKit/537.36 "
       "(KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36")
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -79,6 +81,7 @@ with sync_playwright() as p:
     b = p.chromium.launch()
     ctx = b.new_context(viewport={"width": 390, "height": 844}, user_agent=UA,
                         is_mobile=True, has_touch=True, service_workers="block")
+    freeze_platform(ctx)
     pg = ctx.new_page()
     pg.route("**/s2tiles/**", serve)
     pg.route("**/tile.openstreetmap.org/**", serve)

@@ -317,13 +317,25 @@ async function handlePull(env, url) {
     `SELECT sample_id, device_id, payload, rev, status, server_updated_at, deleted_at
      FROM samp_samples WHERE server_updated_at > ? ORDER BY server_updated_at ASC LIMIT ?`
   ).bind(since, limit).all();
+  const list = rows.results || [];
+  // 照片一次批量取回：一条一条查是 N+1，200 条要跑 30 秒以上，手机上等于同步卡住
+  const bySid = new Map();
+  const ids = list.map((r) => r.sample_id);
+  for (let i = 0; i < ids.length; i += 90) { // D1 单条语句最多 100 个绑定参数
+    const chunk = ids.slice(i, i + 90);
+    const ph = await env.DB.prepare(
+      `SELECT sample_id, idx, key, size, name, kind FROM samp_photos
+       WHERE sample_id IN (${chunk.map(() => "?").join(",")}) ORDER BY sample_id, idx`
+    ).bind(...chunk).all();
+    for (const p of ph.results || []) {
+      if (!bySid.has(p.sample_id)) bySid.set(p.sample_id, []);
+      bySid.get(p.sample_id).push(p);
+    }
+  }
   const items = [];
-  for (const r of rows.results || []) {
+  for (const r of list) {
     let payload = {};
     try { payload = JSON.parse(r.payload || "{}"); } catch (e) {}
-    const ph = await env.DB.prepare(
-      "SELECT idx, key, size, name, kind FROM samp_photos WHERE sample_id=? ORDER BY idx"
-    ).bind(r.sample_id).all();
     items.push({
       ...payload,
       sample_id: r.sample_id,
@@ -331,7 +343,7 @@ async function handlePull(env, url) {
       deleted: !!r.deleted_at,
       device_id: r.device_id,
       server_updated_at: r.server_updated_at,
-      photos: (ph.results || []).map((p) => ({
+      photos: (bySid.get(r.sample_id) || []).map((p) => ({
         idx: p.idx, key: p.key, size: p.size, name: p.name, kind: p.kind,
         url: base + "/photo/" + encodeURIComponent(r.sample_id) + "/" + p.idx,
       })),

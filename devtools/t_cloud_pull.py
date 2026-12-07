@@ -71,6 +71,17 @@ with sync_playwright() as p:
     up2 = a.evaluate(UPLOAD, {"sid": SID2, "desc": "云端版本"})
     check("设备 A 上传成功", bool(up1.get("ok") and up2.get("ok")), json.dumps(up1)[:90])
 
+    cost = a.evaluate("""async () => {
+      const c = await store.get("device_creds");
+      const t = performance.now();
+      const r = await fetch(location.origin + "/api/samples?since=&limit=200",
+                            {headers: {Authorization: "Bearer " + c.token}});
+      const j = await r.json().catch(() => ({}));
+      return {ms: Math.round(performance.now() - t), n: (j.items || []).length};
+    }""")
+    # 一页 200 条曾经因为逐条查照片（N+1）要 30 秒以上，手机上看起来就是同步卡死
+    check("拉一页 200 条在 8 秒内", cost["ms"] < 8000, "%d ms / %d 条" % (cost["ms"], cost["n"]))
+
     # --- 设备 B：全新浏览器，只等它自己同步 ---
     bctx = br.new_context(viewport={"width": 390, "height": 844}, user_agent=UA,
                           is_mobile=True, has_touch=True)
@@ -134,6 +145,16 @@ with sync_playwright() as p:
 
     bp.evaluate("async () => await pullCloud({quiet:true})")
     check("云端删了本地也跟着删", bp.evaluate(LOCAL, SID) is None)
+    # 第二条只为了验证「本机未上传的改动不被覆盖」，验完就删，别在线上越堆越多
+    a.evaluate("""async (sid) => {
+      const c = await store.get("device_creds");
+      await fetch("/api/sample/" + encodeURIComponent(sid),
+        {method: "DELETE", headers: {"Authorization": "Bearer " + c.token}});
+    }""", SID2)
+    check("测试记录已清理", bp.evaluate("""async (sid) => {
+      await pullCloud({quiet:true});
+      return (await S.all()).every(s => s.sample_id !== sid);
+    }""", SID2))
     check("没有脚本报错", not errs, "; ".join(errs[:2]))
 
     # ops 入口（/sampling/api）的照片地址必须带自己的前缀，否则会打到工作台
