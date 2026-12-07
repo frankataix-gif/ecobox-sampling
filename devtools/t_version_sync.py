@@ -6,7 +6,7 @@ import sys
 import urllib.request
 
 sys.stdout.reconfigure(encoding="utf-8")
-BASE = os.environ.get("SAMPLING_URL", "https://sampling.ecoboxmine.com/")
+BASE = os.environ.get("SAMPLING_URL", "https://sampling.ecoboxmine.com").rstrip("/") + "/"
 bad = 0
 
 

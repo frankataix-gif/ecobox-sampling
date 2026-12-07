@@ -422,10 +422,10 @@ def version_check():
 
 
 def main():
+    version_check()  # 本地自己就不一致时，先在本地拦住，不必等 token / 网络
     if not TOKEN:
         raise SystemExit("缺 CLOUDFLARE_API_TOKEN（或 CLOUDFLARE_OPS_TOKEN）")
     acc = account_id()
-    version_check()
     if "--code-only" not in sys.argv:
         build_records()
     files_only = "--files-only" in sys.argv

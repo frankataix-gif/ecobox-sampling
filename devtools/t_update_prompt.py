@@ -32,7 +32,7 @@ with sync_playwright() as p:
     # 假装服务器上出现了新版本，再手动触发一次检查（等同开 App / 切回前台）
     pg.route("**/version.txt*", lambda r: r.fulfill(status=200, content_type="text/plain",
                                                    body="29991231-9999\n"))
-    pg.evaluate("() => checkUpdate()")
+    pg.evaluate("() => checkUpdate(true)")
     pg.wait_for_timeout(1200)
     check("有新版本会弹条", pg.is_visible("#update_tip"))
     bar = pg.inner_text("#update_tip")
@@ -45,7 +45,7 @@ with sync_playwright() as p:
     # 「稍后」只压半小时：当天多点几次也不会一直烦
     pg.click("#update_later")
     pg.wait_for_timeout(400)
-    pg.evaluate("() => checkUpdate()")
+    pg.evaluate("() => checkUpdate(true)")
     pg.wait_for_timeout(900)
     check("点稍后不再立刻弹", not pg.is_visible("#update_tip"))
     b.close()

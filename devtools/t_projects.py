@@ -76,6 +76,48 @@ with sync_playwright() as p:
     check("每层都还有开关", allids == shown,
           "缺 %s / 多 %s" % (sorted(allids - shown), sorted(shown - allids)))
 
+    # ---- 2b. 分栏手感：滚下去还粘在页头下，勾开关不重排整页 ----
+    pg.evaluate("() => geoTab('region')")
+    pg.wait_for_timeout(1200)
+    pg.evaluate("() => window.scrollTo(0, 1200)")
+    pg.wait_for_timeout(400)
+    stick = pg.evaluate("""() => {
+      const t = document.getElementById('geo_tabs').getBoundingClientRect().top;
+      const h = document.querySelector('header').getBoundingClientRect().bottom;
+      return [Math.round(t), Math.round(h), window.scrollY];
+    }""")
+    check("分栏粘在页头下", abs(stick[0] - stick[1]) <= 2 and stick[2] > 0, str(stick))
+
+    # 离线提示条也在顶部时，分栏得让开它，别压成一条
+    pg.evaluate("() => { const b = $('offbar'); b.className = 'offbar'; "
+                "$('offbar_txt').textContent = '正在后台缓存离线副本…'; }")
+    pg.wait_for_timeout(300)
+    pg.evaluate("() => window.scrollTo(0, 900)")
+    pg.wait_for_timeout(400)
+    gap = pg.evaluate("""() => {
+      const bar = document.getElementById('offbar').getBoundingClientRect();
+      const tabs = document.getElementById('geo_tabs').getBoundingClientRect();
+      return [Math.round(bar.bottom), Math.round(tabs.top)];
+    }""")
+    check("分栏不压离线提示条", gap[1] >= gap[0] - 1, str(gap))
+    pg.evaluate("() => renderOffBar()")
+    pg.wait_for_timeout(300)
+    y0 = pg.evaluate("() => window.scrollY")
+    v0 = pg.evaluate("() => layerOn('grp:lic')")
+    pg.click('#geo_page input[data-lay="grp:lic"]')
+    pg.wait_for_timeout(700)
+    check("勾图层不跳滚动位置", pg.evaluate("() => window.scrollY") == y0,
+          "%s -> %s" % (y0, pg.evaluate("() => window.scrollY")))
+    check("勾了就真的切过去", pg.evaluate("() => layerOn('grp:lic')") is (not v0))
+    pg.click('#geo_page input[data-lay="grp:lic"]')
+    pg.wait_for_timeout(500)
+    check("再点回来", pg.evaluate("() => layerOn('grp:lic')") is v0)
+    pg.evaluate("() => window.scrollTo(0, 0)")
+
+    # ---- 2c. 资料包图幅不能当项目图层（那是区域资料，不是某块地的） ----
+    check("图幅不进项目候选", pg.evaluate(
+        "() => projPickable().every(L => L.kind !== 'img')"))
+
     # ---- 3. 自建项目 ----
     pg.evaluate("() => geoTab('project')")
     pg.wait_for_timeout(1200)
@@ -145,6 +187,30 @@ with sync_playwright() as p:
 
     wide = pg.evaluate("() => [document.documentElement.scrollWidth, window.innerWidth]")
     check("不横向溢出", wide[0] <= wide[1] + 1, "%d / %d" % (wide[0], wide[1]))
+
+    # ---- 4. 本机数据被写坏 / 旧版残留也不能把页面打挂 ----
+    pg.evaluate("""async () => {
+      await store.set('geo_projects', [
+        null, "垃圾", {id:'p1'}, {id:'px', name:'半截', layers:'oops', bb:[null,null,null,null]},
+        {id:'py', name:'好项目', note:'还留着', layers:['grp:litho', 42], bb:[-13.2,30.1,-13.1,30.2]}
+      ]);
+      await store.set('geo_tab', 'nonsense');
+    }""")
+    pg.reload(wait_until="load")
+    pg.wait_for_timeout(3400)
+    pg.click('nav button[data-pg="pg-geo"]')
+    pg.wait_for_timeout(2200)
+    check("坏档位回落到区域资料",
+          pg.evaluate("() => document.getElementById('geo_tabs').dataset.gtabon") == "region")
+    pg.evaluate("() => geoTab('project')")
+    pg.wait_for_timeout(1500)
+    good = pg.evaluate("async () => await store.get('geo_projects')")
+    check("坏项目被洗掉，好的留下",
+          [p["name"] for p in good] == ["半截", "好项目"] and good[0]["bb"] is None,
+          str(good)[:120])
+    check("洗过之后页面照常", pg.evaluate(
+        "() => document.querySelectorAll('#geo_page .card').length") >= 2)
+    pg.evaluate("() => store.set('geo_projects', [])")
     check("没有脚本报错", not errs, "; ".join(errs[:2]))
     b.close()
 

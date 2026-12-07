@@ -127,6 +127,10 @@
 - 取样视图两栏（`#formtabs` 切换，`setFormTab("cur"|"trip")`）：录入表单 / 行程（轨迹 + 历史行程）。
   草稿自动保存：`kv.draft` + `kv.draft_photos`（照片 Blob），切页 / 切后台 / 刷新后恢复，保存或清空后清除，
   半天以上视为过期；**编辑旧记录期间不写草稿**（避免被当成新记录）。
+  草稿里 `desc`（描述）和 `remark`（折叠备注）都要存——只存 `remark` 时，现场最常写的「描述」一刷新就没了。
+  `draftEmpty()` 决定「空不空」，只有真空才把 `kv.draft` 置 `null`；注意 `#f_mark` 是没有空选项的 `<select>`
+  （默认「桥」），只有 `kind==="marker"` 时它才算用户填的内容，否则每次都会留下一个「未填内容」的空壳草稿
+  （数据页上就是一张点进去什么都没有的卡）。旧版存下的空壳在读到时顺手 `clearDraft()`。
 - 记录人由登录锁定：`ACCOUNTS` 写在 HTML 里（离线无后端，已知取舍），`#f_recorder` 只读，软件内无切换入口。
 - 数据页（`sampling_history.html`）= 全部现场记录：本机样品 + 标记点（可编辑）、云端独有（只读，「☁️ 云端」
   标，点开自动 `ensureLocal` 落库后可编辑）、行程（可回放 / 编辑）、未保存的草稿（置顶一条）。
@@ -150,6 +154,10 @@
   - **区域资料**（`region`，默认）：📍 区域资料包 → 🗺 区域地质 → 🎯 野外目标 → 📜 矿证 → 📍 取样点
   - **全国数据**（`national`）：🛣 道路（全国路网 + 加粗描边）→ 📥 离线底图（地理图 / 卫星图 / 最新影像）
   - **项目数据**（`project`）：🏭 厂区（内置）+ 自建项目 + ➕ 新建项目
+- **分栏是 sticky 的**：`#geo_tabs` 用 `.tabs` 那套样式 + `position:sticky`，`top` 由 `stickH()` 算
+  （页头 + 离线提示条的真实高度，提示条显隐时 MutationObserver 跟着改）。切档后 `geoTop()` 把页顶到分栏下面。
+  **不要退回「整页重排」**：`renderGeoPage()` 会因后台补齐路网 / 换底图被反复调用，画完用 `window.scrollY`
+  原样放回；勾图层只走 `setLayer()` 不重排，否则现场点一下开关就被弹回页首。
 - **每张卡只写自己那几层**，全量加起来不重不漏（`allLayers()` = 三档 `input[data-lay]` 之和，`t_geo_cat.py` 盯着）。
   页面按钮和自动化都走 `geoTab(k)`（切档 + 重渲染 + 存 `kv.geo_tab`），不要在测试里点 DOM 之外另开路径。
 - **项目 = 一块地 + 一组图层**：`PROJ_BUILTIN`（厂区，`builtin:1`，不可删）来自资料包里的
@@ -340,7 +348,11 @@
 - 走 Worker 的 `t_cloud_pull` / `t_client_sync` / `t_sync_api` **必须打线上**（`https://sampling.ecoboxmine.com/`），
   它们会真的写 D1 再自己删掉。
 - 需要 Cloudflare 权限的（`t_isolation` / `t_update_bar`）：`$env:CLOUDFLARE_API_TOKEN = (py -3.12 ops/cf_env.py print)`。
-- 一键：`py -3.12 devtools/run_tests.py`（串跑全部，只报结论）。`t_render.py` 只是抓图工具，没有 PASS/FAIL。
+- 一键：`py -3.12 devtools/run_tests.py`（串跑全部，只报结论）。`SAMPLING_URL` 指向本机时，
+  `NEEDS_LIVE` 里的用例（`t_sync_api` / `t_client_sync` / `t_cloud_pull` / `t_isolation` / `t_ops_live`）
+  标 **SKIP** 不算失败——它们要真实 `/api`、D1/R2 或 Cloudflare 凭据，本机 `http.server` 给不了。
+  发版前必须再对线上跑一遍，SKIP 不等于通过。`t_render.py` 只是抓图工具，没有 PASS/FAIL。
+- 草稿：`t_draft.py`（描述/备注都进草稿、点卡回填、空壳草稿不进数据页、只填区域也算内容）。
 - 我加在 / 野外目标：`t_targets.py`（证内证外、距离误差、A/B/C 合并、分组、单目标定位、bbox 置换）。
 - 地质页分档：`t_projects.py`（三档位置、图层按档归位、建项目 → 存本机 → 刷新还在 → 定位开图层 → 删除）。
   改动分档或项目结构时，`t_geo_cat` / `t_layers` / `t_basemap` / `t_s2` / `t_site_plan` / `t_base_data`
@@ -357,6 +369,8 @@
   写回前 `replace("\n","\r\n")`，否则文件里混进 LF 行。
 - 不要用 `Set-Content -Encoding utf8` 改代码文件：会加 BOM / 改编码（`run_tests.py` 就这么被弄坏过一次）。
 - 改缓存内容必须 bump `sampling_sw.js` 的 `CACHE`（`sampling-vNN`，`bump_version.py` 会做）。
+- 本机 `py -m http.server` 没有后端：页面对 `/api/*` 的 POST 会回 **501 Unsupported method ('POST')**，
+  控制台里那几条 501 是这台服务器给的，不是 App 的 bug——别去修页面。要验接口就打线上。
 - `*_deploy` 的 `deploy.py` 任何不认识的参数都会走完整部署（`--help` 也一样）；取样这边只用 `push_sampling.py`。
 
 ## 14. 待办（动手前先问）

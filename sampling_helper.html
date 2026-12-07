@@ -106,6 +106,8 @@ textarea{min-height:64px;resize:vertical}
 .tabs button.on{background:var(--primary);border-color:var(--primary);color:#fff}
 .tabs button{position:relative}
 .tabdot{position:absolute;top:4px;right:6px;width:8px;height:8px;border-radius:50%;background:var(--danger);box-shadow:0 0 0 2px #fff}
+/* 地质页分档：跟着页头粘住，长列表滚到一半也能换档；top 由脚本按页头高度设 */
+#geo_tabs{position:sticky;z-index:45;background:var(--bg);margin:-4px -12px 10px;padding:8px 12px;box-shadow:0 6px 8px -8px rgba(0,0,0,.22)}
 .toolbar{display:flex;gap:8px;margin-bottom:8px}
 .toolbar input{flex:1;min-height:42px}
 .hint{font-size:12.5px;color:var(--muted);line-height:1.5}
@@ -473,7 +475,7 @@ progress{width:100%;height:10px;margin-top:8px}
 
     <div class="card">
       <h3>ℹ️ 关于</h3>
-      <p style="font-size:13px;margin:0 0 10px">版本 <b id="set_ver">20261206-1241</b> · 编号 <b id="set_build">SURV-8F3K</b></p>
+      <p style="font-size:13px;margin:0 0 10px">版本 <b id="set_ver">20261206-1242</b> · 编号 <b id="set_build">SURV-8F3K</b></p>
       <button class="btn primary block hidden" id="btn_now" style="margin-bottom:8px">⬆️ 立即更新到 <span id="now_ver"></span></button>
       <button class="btn secondary block" id="btn_update">🔄 检查更新</button>
       <div id="install_card" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border)">
@@ -989,7 +991,8 @@ document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{
   if(b.dataset.pg==="pg-map"){viewTrip=null;fitMap();initMap();refreshSampleCache().then(()=>{if(map)map.draw()}).catch(()=>{})}
       if(b.dataset.pg==="pg-set"){renderSetStats();renderOffStat();}
   if(b.dataset.pg==="pg-geo"){renderGeoPage()}
-  if(b.dataset.pg==="pg-list"){saveDraft();renderList()}
+  // 先落草稿再画列表：不 await 的话「刚打两个字就点数据」会看到上一版摘要
+  if(b.dataset.pg==="pg-list"){saveDraft().then(()=>renderList()).catch(()=>renderList())}
   window.scrollTo(0,0);
 });
 
@@ -1204,9 +1207,13 @@ function draftText(){
   }).filter(a=>(a.element||"").trim()||(a.value||"").trim());
   return{kind:$("f_kind").value,loc:$("f_loc").value,mark:$("f_mark").value,
     lat:$("f_lat").value,lon:$("f_lon").value,alt:$("f_alt").value,area:$("f_area").value,
-    remark:$("f_remark").value.trim(),assays,t:Date.now()};
+    desc:$("f_desc").value.trim(),remark:$("f_remark").value.trim(),assays,t:Date.now()};
 }
-const draftEmpty=d=>!(d.remark||d.lat||(d.assays||[]).length||d.loc||d.mark||photos.length);
+/* f_mark 是个没有空选项的 select（默认「桥」），没选「标记点」时它里面的值不算用户填的 */
+const draftEmpty=d=>{
+  const mark=d.kind==="marker"?d.mark:"";
+  return !(d.desc||d.remark||d.lat||(d.assays||[]).length||d.loc||mark||d.area||photos.length);
+};
 function queueDraftSave(){clearTimeout(draftTimer);draftTimer=setTimeout(saveDraftText,600)}
 async function saveDraftText(){
   if(!draftReady||editingSample)return; // 启动恢复完成前不写，避免把草稿清掉；编辑旧记录时不产生草稿
@@ -1223,6 +1230,8 @@ async function restoreDraft(){
     const d=await store.get("draft");if(!d)return;
     if(Date.now()-(d.t||0)>12*3600e3){await clearDraft();return} // 超过半天视为过期
     const ph=await store.get("draft_photos");
+    // 旧版把「只选了类目/空表」也当草稿存下来，读到就清掉，别在数据页挂一张「未填内容」
+    if(typeof d!=="string"&&draftEmpty(d)&&!(Array.isArray(ph)&&ph.length)){await clearDraft();return}
     if(d.kind){$("f_kind").value=d.kind;applyKind()}
     if(d.loc)$("f_loc").value=d.loc;
     if(d.mark)$("f_mark").value=d.mark;
@@ -1234,6 +1243,7 @@ async function restoreDraft(){
       $("gps_acc").textContent="上次未保存的坐标";
     }
     if(d.area)$("f_area").value=d.area;
+    $("f_desc").value=d.desc||"";
     $("f_remark").value=d.remark||"";
     (d.assays||[]).forEach(a=>addAssay(a.element||"",a.value||"",a.unit||"%"));
     if(Array.isArray(ph)&&ph.length){photos=ph.map(p=>({name:p.name,kind:p.kind||"field",blob:p.blob}));renderThumbs()}
@@ -1448,9 +1458,11 @@ function draftSummary(d){
   const bits=[];
   if(d.kind==="marker")bits.push("标记"+(d.mark?"："+d.mark:""));
   if(d.loc)bits.push(String(d.loc));
+  if(d.area)bits.push(String(d.area));
   if(d.lat&&d.lon)bits.push("GPS "+(+d.lat).toFixed(5)+","+(+d.lon).toFixed(5));
   const n=(d.assays||[]).length;if(n)bits.push(n+" 项含量");
-  if(d.remark)bits.push(String(d.remark).replace(/\s+/g," "));
+  if(d.desc)bits.push(String(d.desc).replace(/\s+/g," "));
+  if(d.remark&&d.remark!==d.desc)bits.push(String(d.remark).replace(/\s+/g," "));
   return bits.join(" · ").slice(0,70)||"未填内容";
 }
 let lastLocal=[],lastExtra={};
@@ -3148,12 +3160,12 @@ function initMap(){if(map){map.draw();return}
     toast(`已定位到 ${ZONES.length} 个野外目标`);
   };
   JUMP.plant=()=>{
-    if(!DESIGN.length){toast("未嵌入厂区设计数据");return}
+    if(!DESIGN.length){toast("厂区数据还没加载 · 先在「区域资料」里选一个资料包",4000);return}
     land(bboxOf(DESIGN,s=>s.b));
     toast("已定位到厂区（北区 / 南区）");
   };
   JUMP.bb=b=>{ // 自建项目只存了范围：直接按 bbox 落地
-    if(!Array.isArray(b)||b.length<4){toast("这个项目还没有范围");return}
+    if(!Array.isArray(b)||b.length<4){toast("这个项目没存范围 · 先打开地图或选一个区域再重建");return}
     const[a1,o1,a2,o2]=b.map(Number);
     land({a1,o1,a2,o2,span:Math.max(a2-a1,o2-o1)});
     toast("已定位到项目范围");
@@ -3384,11 +3396,27 @@ let GTAB="region", GTAB_READY=false;   // 地质页分栏：region 区域资料 
 let PROJ=[];                                  // 自建：{id,name,note,layers:[id],bb:[la1,lo1,la2,lo2]}
 let PJ_OPEN=false, PJ_DRAFT={name:"",note:"",layers:[]};
 async function loadProj(){
-  try{const v=await store.get("geo_projects");PROJ=Array.isArray(v)?v:[]}catch(e){PROJ=[]}
+  try{
+    const v=await store.get("geo_projects");
+    PROJ=cleanProj(v);
+    if(Array.isArray(v)&&JSON.stringify(v)!==JSON.stringify(PROJ))await saveProj(); // 洗过就落回去，别每次都洗
+  }catch(e){PROJ=[]}
   return PROJ;
 }
 const saveProj=()=>store.set("geo_projects",PROJ);
 const projAll=()=>[PROJ_BUILTIN].concat(PROJ);
+/* 本机读回来的一律洗一遍：别让半截数据把整页渲染打挂 */
+function cleanProj(v){
+  if(!Array.isArray(v))return[];
+  return v.filter(p=>p&&typeof p==="object"&&p.id&&p.name).map(p=>({
+    id:String(p.id),
+    name:String(p.name).slice(0,20),
+    note:String(p.note==null?"":p.note).slice(0,40),
+    layers:Array.isArray(p.layers)?p.layers.filter(x=>typeof x==="string"):[],
+    bb:Array.isArray(p.bb)&&p.bb.length===4&&p.bb.every(n=>typeof n==="number"&&Number.isFinite(n))?p.bb.slice():null
+  }));
+}
+const projId=()=>"p"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 /* 建项目时的范围：优先当前地图视野，没进过地图就用已选区域的并集 */
 function viewBB(){
   if(map&&map.cv){
@@ -3404,31 +3432,54 @@ function viewBB(){
   }
   return bb;
 }
-/* 能归到项目的图层：全国性的（道路）除外，已经被别的项目占用的也不重复列 */
+/* 能归到项目的图层：全国性的（道路）和资料包自带的图幅除外，已被别的项目占用的也不重复列 */
 function projPickable(){
   const taken=new Set();
   for(const p of projAll())for(const id of p.layers||[])taken.add(id);
-  return allLayers().filter(L=>L.id!=="grp:nroad"&&L.id!=="grp:roadbold"&&!taken.has(L.id));
+  return allLayers().filter(L=>L.id!=="grp:nroad"&&L.id!=="grp:roadbold"&&L.kind!=="img"&&!taken.has(L.id));
 }
 const htx=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 
 /* 分栏切换：页面按钮和自动化都用这一处 */
 window.geoTab=async k=>{
   if(!["region","national","project"].includes(k))return;
-  GTAB=k;GTAB_READY=true;await store.set("geo_tab",k);await renderGeoPage();
+  GTAB=k;GTAB_READY=true;store.set("geo_tab",k);await renderGeoPage();geoTop();
 };
+/* 切档/重建后把分栏顶到页头下，别让人滚到一半换档后停在半空 */
+function stickH(){ // 离线提示条也是 sticky，分栏得让开它
+  const h=(document.querySelector("header")||{}).offsetHeight||0;
+  const ob=$("offbar");
+  return h+(ob&&!ob.classList.contains("hidden")?ob.offsetHeight:0);
+}
+function geoTop(){
+  const el=$("geo_page");if(!el)return;
+  const y=window.scrollY+el.getBoundingClientRect().top-stickH()-6;
+  window.scrollTo(0,Math.max(0,y));
+}
+if($("offbar"))new MutationObserver(()=>{
+  const t=$("geo_tabs");if(t)t.style.top=stickH()+"px";
+}).observe($("offbar"),{attributes:true,attributeFilter:["class"]});
 
+let GEO_SEQ=0; // 连点两下分栏时，只认最后一次渲染
 async function renderGeoPage(){
   const el=$("geo_page");if(!el)return;
+  const seq=++GEO_SEQ;
+  if(!GTAB_READY){
+    const saved=await store.get("geo_tab");
+    GTAB=["region","national","project"].includes(saved)?saved:"region";
+    GTAB_READY=true;
+  }
   // 平台共享池：快照 + 本机刚上传的；下面所有条数/图层都按这一份算
   await refreshPlatform();
-  await nrBoot(); // 全国道路清单/骨架：地质页要显示已存片数
-  NROAD.have=(await nrCached()).size;
-  if(!GTAB_READY){GTAB=(await store.get("geo_tab"))||"region";GTAB_READY=true}
   await loadProj();
   if(!REG.list.length){ // 没进过地图页也能列出资料包
     try{const r=await fetch("geo_packs/index.json");if(r.ok){REG.list=(await r.json()).packs||[]}}catch(e){}
   }
+  if(GTAB==="national"){ // 只有这一档要路网进度，别让别的档等
+    await nrBoot();
+    NROAD.have=(await nrCached()).size;
+  }
+  if(seq!==GEO_SEQ)return;
   const row=(title,sub,right)=>`<div style="display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--border)">
     <div style="flex:1;min-width:0"><div style="font-size:14px">${title}</div>
     ${sub?`<div style="font-size:12px;margin-top:2px;color:var(--muted)">${sub}</div>`:""}</div>${right||""}</div>`;
@@ -3449,10 +3500,11 @@ async function renderGeoPage(){
       <input type="checkbox" data-lay="${L.id}"${(!idle&&none)?" disabled":""}${layerOn(L.id)?" checked":""} style="width:22px;height:22px;flex:none">
     </div>`;
   };
-  const stM=await T.stat("map").catch(()=>({n:0,zoom:{}}));
-  const stS=await T.stat("sat").catch(()=>({n:0,zoom:{}}));
-  const s2=await loadS2().catch(()=>null);
-  const stF=s2?await T.stat("fresh").catch(()=>({n:0,zoom:{}})):null;
+  // 底图/最新影像要读 IndexedDB，只有「全国数据」档用得到
+  const stM=GTAB==="national"?(await T.stat("map").catch(()=>({n:0,zoom:{}}))):null;
+  const stS=GTAB==="national"?(await T.stat("sat").catch(()=>({n:0,zoom:{}}))):null;
+  const s2=GTAB==="national"?(await loadS2().catch(()=>null)):null;
+  const stF=s2?(await T.stat("fresh").catch(()=>({n:0,zoom:{}}))):null;
   const baseRow=(id,s)=>{
     const B=BASEMAPS[id],on=BASEID===id;
     const mb=n=>{const v=n*B.kb/1024;return v<10?v.toFixed(1):String(Math.round(v))};
@@ -3510,15 +3562,15 @@ async function renderGeoPage(){
       <p class="hint" style="margin-top:8px">这里只有<strong>已经上传到平台</strong>的取样点，所有员工共享同一份。野外刚采、还没上传的在「数据」页，地图上显示为橙色点（平台的是蓝点）。</p>
     </div>`;
   /* ---- 全国数据 ---- */
-  const cardRoad=`<div class="card">${hd("🛣 道路","越详细越好 · 野外最常用")}
+  const cardRoad=()=>`<div class="card">${hd("🛣 道路","越详细越好 · 野外最常用")}
       ${layOf("grp:nroad")}${layOf("grp:roadbold")}
       ${(()=>{const p=nrPlan();
         if(!NROAD.major)return`<div class="row" style="margin-top:10px"><button class="btn primary" data-nrretry="1" style="flex:none">重试加载</button></div>`;
-        if(p.full)return`<p class="hint" style="margin-top:8px">${nrStatus()}，野外不用再下载。</p>`;
+        if(p.full)return`<p class="hint" style="margin-top:8px">${nrStatus()}。随 App 装在后台补齐，野外不用再下载。</p>`;
         return`<div class="row" style="margin-top:10px"><button class="btn secondary" data-nrdl="1" style="flex:none">${NROAD.dl.run?"补齐中…":"补齐全国路网"}</button></div>
       <p class="hint" style="margin-top:8px">${nrStatus()}。全国 ${p.tot} 片约 ${p.mb} MB，随 App 装在后台自动补齐，野外不用再下载。</p>`;})()}
     </div>`;
-  const cardBase=`<div class="card"><h3>📥 离线底图</h3>
+  const cardBase=()=>`<div class="card"><h3>📥 离线底图</h3>
       ${baseRow("map",stM)}${baseRow("sat",stS)}
       ${stF?baseRow("fresh",stF):""}
       <p class="hint" style="margin-top:8px">三套底图分开存，换底图不会影响已下载的其他套。卫星图是 1 m 影像（Esri/Maxar），看地物、河道、露头比地理图清楚；同样范围体积约大一倍，进山前按需下载。</p>
@@ -3527,10 +3579,10 @@ async function renderGeoPage(){
   /* ---- 项目数据：内置厂区 + 自建项目，各自带图层和范围 ---- */
   const projCards=projAll().map(p=>{
     const ids=p.layers||[];
-    const rows=ids.map(id=>{const o=allL.find(x=>x.id===id);return o?layerRow(o):""}).join("");
-    const sub=[p.note,p.bb?"已存范围":"",`${ids.length} 个图层`].filter(Boolean).join(" · ");
+    const rows=ids.map(id=>{const o=allL.find(x=>x.id===id);return o?layerRow(o):""}).filter(Boolean);
+    const sub=[p.note,p.bb?"已存范围":"",`${rows.length} 个图层`].filter(Boolean).join(" · ");
     return `<div class="card">${hd((p.builtin?"🏭 ":"📌 ")+htx(p.name),sub)}
-      ${rows||'<p class="hint">这个项目还没有图层</p>'}
+      ${rows.length?rows.join(""):'<p class="hint">这个项目还没有图层</p>'}
       <div class="row" style="margin-top:10px">
         <button class="btn secondary" data-pjump="${p.id}" style="flex:none">📍 定位</button>
         ${p.builtin?"":`<button class="btn secondary" data-pdel="${p.id}" style="flex:none">删除</button>`}
@@ -3547,7 +3599,9 @@ async function renderGeoPage(){
       <span style="flex:1;font-size:14px">${L.name}</span>
       <input type="checkbox" data-pjlay="${L.id}"${PJ_DRAFT.layers.includes(L.id)?" checked":""} style="width:22px;height:22px;flex:none">
     </label>`).join("")||'<p class="hint">所有图层都已经归到项目里了</p>'}
-    <p class="hint" style="margin-top:8px">范围取当前地图视野；没进过地图就取已选区域。</p>
+    <p class="hint" style="margin-top:8px">${viewBB()
+      ?"范围取当前地图视野；没进过地图就取已选区域。"
+      :"现在还没范围：先去地图页看一眼要存的那一带（或在地质页选一个区域），建出来的项目才能「定位」。"}</p>
     <div class="row" style="margin-top:10px">
       <button class="btn primary" data-pjadd="1" style="flex:none">创建项目</button>
       <button class="btn secondary" data-pjopen="1" style="flex:none">取消</button>
@@ -3555,16 +3609,17 @@ async function renderGeoPage(){
   const cardProj=`${projCards}${PJ_OPEN?pjForm:`<div class="card"><div class="row">
       <button class="btn primary block" data-pjopen="1">➕ 新建项目</button></div>
       <p class="hint" style="margin-top:8px">把常用的一带（工厂、选厂……）连同要看的图层存成项目，下次点「定位」直接回去。</p></div>`}`;
-  /* ---- 分栏栏 ---- */
+  /* ---- 分栏栏：跟其它页的 .tabs 一套样式，滚动时粘在页头下 ---- */
   const TAB=[["region","区域资料"],["national","全国数据"],["project","项目数据"]];
-  const tabs=`<div id="geo_tabs" data-gtabon="${GTAB}" style="display:flex;gap:6px;margin:0 0 10px">${TAB.map(([k,n])=>
-    `<button data-gtab="${k}" style="flex:1;padding:9px 4px;border-radius:10px;font-size:13px;
-      border:1px solid ${GTAB===k?"var(--primary)":"var(--border)"};
-      background:${GTAB===k?"var(--primary)":"#fff"};color:${GTAB===k?"#fff":"var(--muted)"};
-      font-weight:${GTAB===k?"600":"400"}">${n}</button>`).join("")}</div>`;
-  el.innerHTML=tabs+(GTAB==="national"?cardRoad+cardBase
+  const tabs=`<div class="tabs" id="geo_tabs" data-gtabon="${GTAB}" style="top:${stickH()}px">${TAB.map(([k,n])=>
+    `<button data-gtab="${k}" class="${GTAB===k?"on":""}">${n}</button>`).join("")}</div>`;
+  if(seq!==GEO_SEQ)return;
+  // 后台补齐路网/换底图也会重画这一页：画完把阅读位置放回去，别把人从正在看的卡片上弹走
+  const y0=window.scrollY;
+  el.innerHTML=tabs+(GTAB==="national"?cardRoad()+cardBase()
     :GTAB==="project"?cardProj
     :cardPacks+cardGeo+tgCard+cardLic+cardSamp);
+  window.scrollTo(0,y0);
   const nm=$("pj_name"),nt=$("pj_note");
   if(nm)nm.oninput=()=>{PJ_DRAFT.name=nm.value};
   if(nt)nt.oninput=()=>{PJ_DRAFT.note=nt.value};
@@ -3574,8 +3629,9 @@ async function renderGeoPage(){
       PJ_DRAFT.layers=t.checked?[...new Set([...PJ_DRAFT.layers,id])]:PJ_DRAFT.layers.filter(x=>x!==id);
       return;
     }
-    if(t.dataset.lab)return setLayer("grp:lab",t.checked).then(()=>renderGeoPage());
-    if(t.dataset.lay)return setLayer(t.dataset.lay,t.checked).then(()=>renderGeoPage());
+    // 勾图层只重画地图：整页重排会把滚动位置和正在点的开关一起冲掉
+    if(t.dataset.lab)return setLayer("grp:lab",t.checked).catch(()=>{});
+    if(t.dataset.lay)return setLayer(t.dataset.lay,t.checked).catch(()=>{});
   };
   el.onclick=async e=>{
     const b=e.target.closest("button");
@@ -3583,17 +3639,28 @@ async function renderGeoPage(){
     if(b.dataset.gtab){
       if(b.dataset.gtab===GTAB)return;
       GTAB=b.dataset.gtab;store.set("geo_tab",GTAB);
-      return renderGeoPage();
+      await renderGeoPage();geoTop();return;
     }
-    if(b.dataset.pjopen){PJ_OPEN=!PJ_OPEN;PJ_DRAFT={name:"",note:"",layers:[]};return renderGeoPage()}
+    if(b.dataset.pjopen){
+      PJ_OPEN=!PJ_OPEN;PJ_DRAFT={name:"",note:"",layers:[]};
+      await renderGeoPage();
+      const t=PJ_OPEN?$("pj_name"):null; // 表单在页尾，不送过去等于没开
+      if(t)t.scrollIntoView({block:"center"});
+      return;
+    }
     if(b.dataset.pjadd){
       const name=(PJ_DRAFT.name||"").trim();
       if(!name){toast("先给项目起个名字");return}
-      PROJ.push({id:"p"+Date.now().toString(36),name,note:(PJ_DRAFT.note||"").trim(),
-        layers:PJ_DRAFT.layers.slice(),bb:viewBB()});
+      const p={id:projId(),name,note:(PJ_DRAFT.note||"").trim(),
+        layers:PJ_DRAFT.layers.slice(),bb:viewBB()};
+      PROJ.push(p);
       await saveProj();
       PJ_OPEN=false;PJ_DRAFT={name:"",note:"",layers:[]};
-      toast(`已建项目「${name}」`);return renderGeoPage();
+      toast(`已建项目「${name}」`);
+      await renderGeoPage();
+      const card=el.querySelector(`[data-pjump="${p.id}"]`);
+      if(card)card.scrollIntoView({block:"center"});
+      return;
     }
     if(b.dataset.pdel){
       const p=PROJ.find(x=>x.id===b.dataset.pdel);if(!p)return;
@@ -3603,7 +3670,7 @@ async function renderGeoPage(){
     }
     if(b.dataset.pjump){
       const p=projAll().find(x=>x.id===b.dataset.pjump);if(!p)return;
-      for(const id of p.layers||[])setLayer(id,true); // 定位时把它那几层一起打开
+      await Promise.all((p.layers||[]).map(id=>setLayer(id,true))); // 定位时把它那几层一起打开
       return p.jump?goMapJump(p.jump):goMapJump("bb",p.bb);
     }
     if(b.dataset.base)setBasemap(b.dataset.base).then(()=>renderGeoPage());
@@ -4364,7 +4431,7 @@ if(pwaBtn)pwaBtn.onclick=doInstall;
 renderInstall();
 
 /* ============ 版本检查：发布新版本后自动弹「更新」条 ============ */
-const APP_VER="20261206-1241";
+const APP_VER="20261206-1242";
 const APP_BUILD="SURV-8F3K"; /* 本 App 的唯一编号：矿区考察记录本 */
 const UPD_SNOOZE=30*60*1000; // 点「稍后」只压半小时；版本号一变立刻再提醒
 let updVer="",updSnoozedVer="",updSnoozedAt=0;
@@ -4386,13 +4453,18 @@ function showUpdateTip(ver){
   toast("🔄 有新版本，点下面「立即更新」",5000);
 }
 // 返回 "new"（有新版）/ "latest"（已最新）/ "err"（连不上）
-async function checkUpdate(){
+// 切回前台 / focus / 联网三件事常常一起触发（真机返回一次要问三遍），20 秒内只问一次
+let updCheckingAt=0;
+async function checkUpdate(force){
+  const now=Date.now();
+  if(!force&&now-updCheckingAt<20000)return "skip";
+  updCheckingAt=now;
   let v="";
   try{
-    const r=await fetch("version.txt?_="+Date.now(),{cache:"no-store"});
-    if(!r.ok)return "err";
+    const r=await fetch("version.txt?_="+now,{cache:"no-store"});
+    if(!r.ok){updCheckingAt=0;return "err"}
     v=(await r.text()).trim();
-  }catch(e){return "err"}
+  }catch(e){updCheckingAt=0;return "err"}
   if(!v)return "err";
   if(v>APP_VER){showUpdateTip(v);return "new"}
   updVer="";markUpdateBtn("");hideUpdateTip();return "latest";
@@ -4414,7 +4486,7 @@ B("btn_now").onclick =applyUpdate;
 B("update_later").onclick =()=>{updSnoozedVer=updVer;updSnoozedAt=Date.now();hideUpdateTip()};
 B("btn_update").onclick =async e=>{
   const b=e.currentTarget;b.disabled=true;b.textContent="检查中…";
-  const st=await checkUpdate();
+  const st=await checkUpdate(true);
   b.disabled=false;b.textContent="🔄 检查更新";
   toast(st==="new"?"发现新版本 "+updVer+"，点下方「立即更新」":st==="latest"?"已是最新版本 "+APP_VER:"检查失败：确认联网后再试",4000);
 };
@@ -4504,11 +4576,14 @@ async function cacheAllNow(quiet){
     const reg=await navigator.serviceWorker.ready;
     const sw=reg.active||navigator.serviceWorker.controller;
     if(!sw)throw new Error("后台服务未就绪");
+    // 别的 SW 消息（比如 NEW_VER）先到不能把这次等待吃掉，所以只在收到 CACHE_ALL_DONE 时收工
     const done=new Promise(res=>{
-      const t=setTimeout(()=>res(false),30000);
-      navigator.serviceWorker.addEventListener("message",ev=>{
-        if(ev.data&&ev.data.type==="CACHE_ALL_DONE"){clearTimeout(t);res(!!ev.data.ok)}
-      },{once:true});
+      const onMsg=ev=>{
+        if(!ev.data||ev.data.type!=="CACHE_ALL_DONE")return;
+        clearTimeout(t);navigator.serviceWorker.removeEventListener("message",onMsg);res(!!ev.data.ok);
+      };
+      const t=setTimeout(()=>{navigator.serviceWorker.removeEventListener("message",onMsg);res(false)},30000);
+      navigator.serviceWorker.addEventListener("message",onMsg);
     });
     sw.postMessage("CACHE_ALL");
     await done;
