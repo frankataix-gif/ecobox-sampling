@@ -102,6 +102,10 @@ with sync_playwright() as p:
     check("分栏不压离线提示条", gap[1] >= gap[0] - 1, str(gap))
     pg.evaluate("() => renderOffBar()")
     pg.wait_for_timeout(300)
+    # 先把开关滚进视野再记位置：Playwright 点之前会自己 scrollIntoView，那不算页面跳
+    pg.evaluate("() => document.querySelector('#geo_page input[data-lay=\"grp:lic\"]')"
+                ".scrollIntoView({block:'center'})")
+    pg.wait_for_timeout(400)
     y0 = pg.evaluate("() => window.scrollY")
     v0 = pg.evaluate("() => layerOn('grp:lic')")
     pg.click('#geo_page input[data-lay="grp:lic"]')

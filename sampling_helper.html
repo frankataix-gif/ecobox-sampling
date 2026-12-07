@@ -108,6 +108,10 @@ textarea{min-height:64px;resize:vertical}
 .tabdot{position:absolute;top:4px;right:6px;width:8px;height:8px;border-radius:50%;background:var(--danger);box-shadow:0 0 0 2px #fff}
 /* 地质页分档：跟着页头粘住，长列表滚到一半也能换档；top 由脚本按页头高度设 */
 #geo_tabs{position:sticky;z-index:45;background:var(--bg);margin:-4px -12px 10px;padding:8px 12px;box-shadow:0 6px 8px -8px rgba(0,0,0,.22)}
+/* 区域资料顶部的图幅切换：一条一张图幅，横向可滑 */
+#reg_chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 10px}
+#reg_chips button{flex:none;padding:7px 13px;border-radius:999px;border:1px solid var(--border);background:#fff;color:var(--muted);font-size:13px;white-space:nowrap}
+#reg_chips button.on{border-color:var(--primary);background:var(--primary);color:#fff;font-weight:600}
 .toolbar{display:flex;gap:8px;margin-bottom:8px}
 .toolbar input{flex:1;min-height:42px}
 .hint{font-size:12.5px;color:var(--muted);line-height:1.5}
@@ -475,7 +479,7 @@ progress{width:100%;height:10px;margin-top:8px}
 
     <div class="card">
       <h3>ℹ️ 关于</h3>
-      <p style="font-size:13px;margin:0 0 10px">版本 <b id="set_ver">20261206-1242</b> · 编号 <b id="set_build">SURV-8F3K</b></p>
+      <p style="font-size:13px;margin:0 0 10px">版本 <b id="set_ver">20261207-1000</b> · 编号 <b id="set_build">SURV-8F3K</b></p>
       <button class="btn primary block hidden" id="btn_now" style="margin-bottom:8px">⬆️ 立即更新到 <span id="now_ver"></span></button>
       <button class="btn secondary block" id="btn_update">🔄 检查更新</button>
       <div id="install_card" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border)">
@@ -2383,11 +2387,11 @@ let map=null;
 const JUMP={}; // 缩放到某一类要素：initMap 里填，地质页「地图定位」调用
 /* 挂在顶层，不能放 initMap 里：冷启动停在地质页时地图还没建，
    此时点「定位」若 goMapJump 未定义会直接 ReferenceError，按钮看着就是没反应 */
-window.goMapJump=(k,arg)=>{
+window.goMapJump=(k,arg,label)=>{
   document.querySelector('nav button[data-pg="pg-map"]').click(); // 切页会同步建好地图并填 JUMP
   let tries=0;
   const run=()=>{
-    if(JUMP[k]){try{JUMP[k](arg)}catch(e){}return}
+    if(JUMP[k]){try{JUMP[k](arg,label)}catch(e){}return}
     if(++tries<40)setTimeout(run,50); // 等 initMap 建完地图
   };
   setTimeout(run,0);
@@ -3164,11 +3168,11 @@ function initMap(){if(map){map.draw();return}
     land(bboxOf(DESIGN,s=>s.b));
     toast("已定位到厂区（北区 / 南区）");
   };
-  JUMP.bb=b=>{ // 自建项目只存了范围：直接按 bbox 落地
+  JUMP.bb=(b,label)=>{ // 自建项目 / 图幅都只存了范围：直接按 bbox 落地
     if(!Array.isArray(b)||b.length<4){toast("这个项目没存范围 · 先打开地图或选一个区域再重建");return}
     const[a1,o1,a2,o2]=b.map(Number);
     land({a1,o1,a2,o2,span:Math.max(a2-a1,o2-o1)});
-    toast("已定位到项目范围");
+    toast(label?`已定位到 ${label}`:"已定位到项目范围");
   };
   JUMP.tg=key=>{ // 单个野外目标：先确保那一层的开关是开的，再缩过去
     const t=targets().find(x=>x.key===key);
@@ -3201,6 +3205,7 @@ async function applyRegions(){ // 多选区：把选中的所有区域包合并�
   ZONES=[];PARCELS=[];DESIGN=[];CONTOURS=[];GEOIMG=[];
   for(const id of REG.sel){
     const p=await regPack(id);if(!p)continue;
+    PACKC[id]=p;
     const g=p.geo||{};
     GEO.litho.push(...(g.litho||[]));
     GEO.abc.push(...(g.abc||[]));
@@ -3393,6 +3398,7 @@ function allLayers(){
 const PROJ_BUILTIN={id:"plant",name:"厂区（北区/南区）",note:"厂区设计 · 2 m 等高线 · 土地证地块",
   layers:["grp:design","grp:contours","grp:parcels"],builtin:1,jump:"plant"};
 let GTAB="region", GTAB_READY=false;   // 地质页分栏：region 区域资料 / national 全国数据 / project 项目数据
+let GREG="", GREG_READY=false;         // 区域资料里正在看哪一张图幅；"" = 全部（存 kv.geo_region）
 let PROJ=[];                                  // 自建：{id,name,note,layers:[id],bb:[la1,lo1,la2,lo2]}
 let PJ_OPEN=false, PJ_DRAFT={name:"",note:"",layers:[]};
 async function loadProj(){
@@ -3480,16 +3486,49 @@ async function renderGeoPage(){
     NROAD.have=(await nrCached()).size;
   }
   if(seq!==GEO_SEQ)return;
+  if(!GREG_READY){ // 上次在看哪张图幅；只认还在清单里的 id
+    const s=await store.get("geo_region");
+    GREG=typeof s==="string"?s:"";
+    GREG_READY=true;
+  }
+  const regs=regions();
+  if(GREG&&!regs.some(r=>r.id===GREG))GREG="";
+  const greg=regs.find(r=>r.id===GREG)||null;
+  /* 每张图幅自己的家底：地质/目标读本机包体（没下载就没有），矿证/取样点按坐标归属 */
+  const regStats=new Map();
+  if(GTAB==="region")for(const r of regs){
+    const body=r.pack?await packLocal(r.pack.id):null;
+    const g=(body&&body.geo)||{};
+    const tg=body?packTargets(body).filter(t=>t.parts&&t.parts.length):null;
+    regStats.set(r.id,{body,has:!!body,
+      litho:(g.litho||[]).length,faults:(g.faults||[]).length,
+      veins:(g.veins||[]).length,occs:(g.occs||[]).length,
+      zones:body?(body.zones||[]).length:null,tgt:tg?tg.length:null,
+      lic:licsIn(r).length,samp:sampsIn(r).length});
+  }
   const row=(title,sub,right)=>`<div style="display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--border)">
     <div style="flex:1;min-width:0"><div style="font-size:14px">${title}</div>
     ${sub?`<div style="font-size:12px;margin-top:2px;color:var(--muted)">${sub}</div>`:""}</div>${right||""}</div>`;
-  const packs=[];
-  for(const p of REG.list){
-    const has=!!(await store.get("geo_pack_"+p.id)),on=REG.sel.includes(p.id);
-    packs.push(row(`<b>${p.name}</b>`,
-      has?"":'<span style="color:#b45309">未下载 · 选一次即缓存</span>',
-      `<button class="btn ${on?"primary":"secondary"}" data-pack="${p.id}" style="padding:7px 12px;font-size:13px;flex:none">${on?"✓ 已选":"选择"}</button>`));
-  }
+  /* 一张图幅一张卡：范围内的地质、目标、矿证、取样点都挂在它下面 */
+  const regCards=regs.filter(r=>!GREG||r.id===GREG).map(r=>{
+    const st=regStats.get(r.id)||{};
+    const on=!!(r.pack&&REG.sel.includes(r.pack.id));
+    const geoLine=st.has?`岩性 ${st.litho} · 断层 ${st.faults} · 矿脉 ${st.veins} · 矿点 ${st.occs}`
+      :(r.pack?"资料包还没下载 · 选一次即缓存":"这张图幅还没有地质资料包");
+    const n=(v)=>v==null?"—":v;
+    return `<div class="card" data-regcard="${r.id}">
+      <h3>🗺 ${htx(r.name)}${on?' <span style="font-weight:400;color:var(--primary);font-size:12px">已上图</span>':""}</h3>
+      <div class="hint">${fmtRange(r.bb)}</div>
+      <div class="hint" style="margin-top:4px">${geoLine}</div>
+      <div class="hint" style="margin-top:2px">靶区 ${n(st.zones)} · 野外目标 ${n(st.tgt)} · 矿证 ${st.lic||0} · 取样点 ${st.samp||0}</div>
+      <div class="row" style="margin-top:10px">
+        ${r.pack?`<button class="btn ${on?"primary":"secondary"}" data-pack="${r.pack.id}" style="flex:1">${on?"✓ 已选":"选择上图"}</button>`:""}
+        ${r.bb?`<button class="btn secondary" data-regjump="${r.id}" style="flex:1">📍 定位</button>`:""}
+      </div>
+    </div>`;
+  }).join("");
+  const regChips=`<div id="reg_chips">${[["","全部图幅"]].concat(regs.map(r=>[r.id,r.name]))
+    .map(([id,n])=>`<button data-reg="${id}" class="${GREG===id?"on":""}">${htx(n)}</button>`).join("")}</div>`;
   const layerRow=L=>{
     const idle=!REG.sel.length,none=!L.free&&!idle&&!L.count;
     const sub=L.sub||(idle?"选定区域后显示要素数":none?"本区域没有这一层":L.kind==="img"?"配准图幅 · 可勾选叠加":`${L.count} 个要素`);
@@ -3521,45 +3560,67 @@ async function renderGeoPage(){
   const licHolders=new Set(LIC_LIST.map(l=>l.holder||licMeta(l.no).holder).filter(Boolean)).size;
   const hd=(title,sub)=>`<h3>${title} <span style="font-weight:400;color:var(--muted);font-size:12px">${sub}</span></h3>`;
   const allL=allLayers(),layOf=id=>{const o=allL.find(x=>x.id===id);return o?layerRow(o):""};
-  /* 野外目标：按用途分组 */
-  const tgs=targets().filter(t=>t.parts&&t.parts.length);
+  /* 看图幅时，矿证/取样点的条数跟着收到这张图幅（数据本身没变，只是这里按图幅报数） */
+  const layOfR=id=>{
+    if(!greg||(id!=="grp:lic"&&id!=="grp:samp"))return layOf(id);
+    const o=allL.find(x=>x.id===id);if(!o)return"";
+    const n=id==="grp:lic"?licDraw(licsIn(greg)).length:sampsIn(greg).length;
+    return layerRow({...o,count:n,
+      sub:id==="grp:lic"?`本图幅 ${licsIn(greg).length} 个证 · ${n} 个有边界`:`本图幅 ${n} 个已上传取样点`});
+  };
+  /* 野外目标：按用途分组；看图幅时只列这一张图幅的目标 */
+  const seenP=greg&&regStats.get(greg.id)?regStats.get(greg.id).body:null;
+  const tgs=(greg&&seenP?packTargets(seenP):targets()).filter(t=>t.parts&&t.parts.length);
+  const TGBB={};   // 图幅内的目标：key → 范围，定位不受「这区有没有上图」影响
   const tRow=t=>{
     const full=t.full&&t.full!==t.name?t.full:"";
+    const key=greg?`${greg.id}:${t.key}`:"";
+    if(greg&&Array.isArray(t.bb))TGBB[key]={bb:t.bb,name:t.name,src:t.src,
+      pack:greg.pack?greg.pack.id:""};
+    const attr=greg?`data-tgbb="${key}"`:`data-tg="${t.key}"`;
     return `<div style="display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px dashed #eef0f3">
       <div style="flex:1;min-width:0">
         <div style="font-size:14px;line-height:1.35">${t.name}
           <span style="font-size:11px;padding:1px 6px;border-radius:9px;border:1px solid #d6dbe2;color:var(--muted);white-space:nowrap">${t.certainty==="measured"?"实测":"推测"}</span></div>
         ${full?`<div style="font-size:12px;color:var(--muted);margin-top:2px;line-height:1.35">${full}</div>`:""}
       </div>
-      <button class="btn secondary" data-tg="${t.key}" style="padding:6px 11px;font-size:12px;flex:none">定位</button></div>`;
+      <button class="btn secondary" ${attr} style="padding:6px 11px;font-size:12px;flex:none">定位</button></div>`;
   };
   const grpOf=u=>tgs.filter(t=>t.use===u);
   const sampleG=grpOf("sample"),verifyG=grpOf("verify");
-  const tgCard=`<div class="card">${hd("🎯 野外目标",`${sampleG.length} 个取样 · ${verifyG.length} 个验证`)}
-      ${layOf("grp:zone")}${layOf("grp:abc")}
-      <div style="margin-top:12px;font-size:12px;color:var(--muted)">取样目标 · 去这里取样</div>
+  const tgEmpty=greg&&!seenP;
+  const tgBody=tgEmpty
+    ?`<p class="hint" style="margin-top:10px">这张图幅的资料包还没下载：在上面点「选择上图」，联网时自动缓存，目标就出来了。</p>`
+    :`<div style="margin-top:12px;font-size:12px;color:var(--muted)">取样目标 · 去这里取样</div>
       ${sampleG.map(tRow).join("")||'<p class="hint">本区域还没有取样目标</p>'}
       <div style="margin-top:12px;font-size:12px;color:var(--muted)">验证目标 · 去这里核实真假</div>
-      ${verifyG.map(tRow).join("")||'<p class="hint">本区域还没有验证目标</p>'}
+      ${verifyG.map(tRow).join("")||'<p class="hint">本区域还没有验证目标</p>'}`;
+  const tgCard=`<div class="card">${hd("🎯 野外目标",`${greg?htx(greg.name)+" · ":""}${sampleG.length} 个取样 · ${verifyG.length} 个验证`)}
+      ${layOf("grp:zone")}${layOf("grp:abc")}
+      ${tgBody}
       <div class="row" style="margin-top:10px"><button class="btn secondary" data-jump="zone" style="flex:none">🎯 定位到全部目标</button></div>
       <p class="hint" style="margin-top:8px">实线是走过、测过的；虚线是从图面或影像推出来的，<strong>必须现场核实</strong>。</p>
     </div>`;
   /* ---- 区域资料 ---- */
-  const cardPacks=`<div class="card"><h3>📍 区域资料包</h3>${packs.join("")||'<p class="hint">区域清单还没加载</p>'}</div>`;
-  const cardGeo=`<div class="card">${hd("🗺 区域地质",REG.sel.length?`已选 ${REG.sel.length} 个区域`:"还没选区域")}
+  const cardGeo=`<div class="card">${hd("🗺 区域地质",`${greg?htx(greg.name):REG.sel.length?`已选 ${REG.sel.length} 张图幅`:"还没选图幅"}`)}
       ${GEOIMG.map(g=>layOf("img:"+g.src)).join("")}
       ${layOf("grp:litho")}${layOf("grp:faults")}${layOf("grp:veins")}${layOf("grp:occs")}<div style="display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px dashed #eef0f3"><div style="flex:1;min-width:0"><div style="font-size:14px">🔤 图上文字标注</div><div style="font-size:12px;color:var(--muted);margin-top:2px">关掉只留图形和颜色，图上不出字</div></div><input type="checkbox" data-lab="1"${labOn()?" checked":""} style="width:22px;height:22px;flex:none"></div>
-      <p class="hint" style="margin-top:8px">图幅影像、岩性、断层、矿脉、矿点都来自选中的区域资料包；文字标注关掉后图形和颜色仍然保留。厂区设计、厂区等高线、土地证地块归在「项目数据」里。</p>
+      <p class="hint" style="margin-top:8px">图幅影像、岩性、断层、矿脉、矿点都来自选中的区域资料包${REG.sel.length>1?`（图上合并 ${REG.sel.length} 张）`:""}；文字标注关掉后图形和颜色仍然保留。厂区设计、厂区等高线、土地证地块归在「项目数据」里。</p>
     </div>`;
-  const cardLic=`<div class="card">${hd("📜 矿证",`${LIC_ROWS.length} 个证 · ${licHolders} 家公司`)}
-      ${layOf("grp:lic")}
+  const licRows=greg?licsIn(greg):LIC_LIST;
+  const licCan=greg?licDraw(licRows):LIC_ROWS;
+  const cardLic=`<div class="card">${hd("📜 矿证",greg?`${htx(greg.name)} · ${licRows.length} 个证`:`${LIC_ROWS.length} 个证 · ${licHolders} 家公司`)}
+      ${layOfR("grp:lic")}
       <div class="row" style="margin-top:10px"><button class="btn secondary" data-jump="lic" style="flex:none">📍 定位到矿证范围</button></div>
-      <p class="hint" style="margin-top:8px">勾上「矿证边界」，${LIC_ROWS.length} 个证的范围一起画在地图上；点红线看这块地的登记信息。台账在 ops 工作台「资产 → 矿证」维护，导出 <code>licences.json</code> 随站点发布${LIC_LIST.length>LIC_ROWS.length?`；另有 ${LIC_LIST.length-LIC_ROWS.length} 条还没画边界，图上不出现`:""}。</p>
+      <p class="hint" style="margin-top:8px">${greg
+        ?`本图幅名下登记 ${licRows.length} 个证${licCan.length<licRows.length?`，其中 ${licCan.length} 个有边界能画`:""}；点地图上的红线看登记信息。`
+        :`勾上「矿证边界」，${LIC_ROWS.length} 个证的范围一起画在地图上；点红线看这块地的登记信息。`}台账在 ops 工作台「资产 → 矿证」维护，导出 <code>licences.json</code> 随站点发布${LIC_LIST.length>LIC_ROWS.length?`；另有 ${LIC_LIST.length-LIC_ROWS.length} 条还没画边界，图上不出现`:""}。</p>
     </div>`;
-  const cardSamp=`<div class="card">${hd("📍 取样点",`平台共享 · ${PLAT.length} 条`)}
-      ${layOf("grp:samp")}
+  const sampRows=greg?sampsIn(greg):PLAT;
+  const cardSamp=`<div class="card">${hd("📍 取样点",greg?`${htx(greg.name)} · 平台共享 ${sampRows.length} 条`:`平台共享 · ${PLAT.length} 条`)}
+      ${layOfR("grp:samp")}
       <div class="row" style="margin-top:10px"><button class="btn secondary" data-jump="samp" style="flex:none">📍 定位到取样点</button></div>
-      <p class="hint" style="margin-top:8px">这里只有<strong>已经上传到平台</strong>的取样点，所有员工共享同一份。野外刚采、还没上传的在「数据」页，地图上显示为橙色点（平台的是蓝点）。</p>
+      <p class="hint" style="margin-top:8px">${greg?`只算落在这张图幅里的。`:""}这里只有<strong>已经上传到平台</strong>的取样点，所有员工共享同一份。野外刚采、还没上传的在「数据」页，地图上显示为橙色点（平台的是蓝点）。</p>
     </div>`;
   /* ---- 全国数据 ---- */
   const cardRoad=()=>`<div class="card">${hd("🛣 道路","越详细越好 · 野外最常用")}
@@ -3618,7 +3679,7 @@ async function renderGeoPage(){
   const y0=window.scrollY;
   el.innerHTML=tabs+(GTAB==="national"?cardRoad()+cardBase()
     :GTAB==="project"?cardProj
-    :cardPacks+cardGeo+tgCard+cardLic+cardSamp);
+    :regChips+(regCards||'<p class="hint">图幅清单还没加载</p>')+cardGeo+tgCard+cardLic+cardSamp);
   window.scrollTo(0,y0);
   const nm=$("pj_name"),nt=$("pj_note");
   if(nm)nm.oninput=()=>{PJ_DRAFT.name=nm.value};
@@ -3673,10 +3734,36 @@ async function renderGeoPage(){
       await Promise.all((p.layers||[]).map(id=>setLayer(id,true))); // 定位时把它那几层一起打开
       return p.jump?goMapJump(p.jump):goMapJump("bb",p.bb);
     }
+    if(b.dataset.reg!=null){ // 图幅切换：只换「在看哪一张」，不改地图上的选区
+      GREG=b.dataset.reg;
+      await store.set("geo_region",GREG);
+      await renderGeoPage();geoTop();return;
+    }
+    if(b.dataset.regjump){ // 定位到某张图幅：先把它的资料包选上图，再落过去
+      const r=regions().find(x=>x.id===b.dataset.regjump);if(!r||!r.bb)return;
+      if(r.pack&&!REG.sel.includes(r.pack.id))await toggleRegion(r.pack.id);
+      return goMapJump("bb",r.bb,r.name);
+    }
     if(b.dataset.base)setBasemap(b.dataset.base).then(()=>renderGeoPage());
     else if(b.dataset.dlbase)setBasemap(b.dataset.dlbase).then(()=>{renderGeoPage();openDl()});
     else if(b.dataset.pack)toggleRegion(b.dataset.pack).then(()=>renderGeoPage());
-    else if(b.dataset.jump)goMapJump(b.dataset.jump);
+    else if(b.dataset.jump){
+      const k=b.dataset.jump;
+      if(greg&&(k==="lic"||k==="samp")){ // 看图幅时「定位」只缩到这张图幅里的那一批
+        const rows=k==="lic"?licCan:sampRows;
+        const b2=rows.length?bboxOf(rows,s=>k==="lic"?s.bb:[+s.lat,+s.lon,+s.lat,+s.lon]):null;
+        if(!b2){toast(`这张图幅里还没有${k==="lic"?"矿证":"取样点"}`);return}
+        return goMapJump("bb",b2,greg.name);
+      }
+      goMapJump(k);
+    }
+    else if(b.dataset.tgbb){ // 图幅里的目标：按范围落地，顺带把该开的层开上
+      const g=TGBB[b.dataset.tgbb];if(!g)return;
+      if(g.pack&&!REG.sel.includes(g.pack))await toggleRegion(g.pack);
+      const lid=g.src==="abc"?"grp:abc":"grp:zone";
+      if(!layerOn(lid))await setLayer(lid,true);
+      return goMapJump("bb",g.bb,g.name);
+    }
     else if(b.dataset.tg)goMapJump("tg",b.dataset.tg);
     else if(b.dataset.dl)openDl();
     else if(b.dataset.nrdl)nrFillBase((i,n)=>b.textContent=`${i}/${n}`).then(have=>{
@@ -3740,23 +3827,77 @@ const regBB=p=>{
   if(!Array.isArray(b)||b.length<4)return null;
   return[+b[1],+b[0],+b[3],+b[2]];
 };
-function packAt(lat,lon){
+/* 矿区（areas.json）的 bbox 也是 GeoJSON 顺序，同样只在这一处翻 */
+const areaBB=a=>{
+  const b=a&&a.bbox;
+  return Array.isArray(b)&&b.length>=4?[+b[1],+b[0],+b[3],+b[2]]:null;
+};
+const inBB=(b,la,lo)=>Array.isArray(b)&&la>=b[0]&&la<=b[2]&&lo>=b[1]&&lo<=b[3];
+function packAt(lat,lon){ // 图幅重叠时按面积小的算：更具体的那张才是「这一带」
+  let hit=null,area=Infinity;
   for(const p of REG.list||[]){
     const b=regBB(p);
-    if(b&&lat>=b[0]&&lat<=b[2]&&lon>=b[1]&&lon<=b[3])return p;
+    if(!b||!inBB(b,lat,lon))continue;
+    const a=(b[2]-b[0])*(b[3]-b[1]);
+    if(a<area){area=a;hit=p}
   }
-  return null;
+  return hit;
+}
+const packOfBB=b=>Array.isArray(b)&&b.length>=4
+  ?packAt((+b[0]+ +b[2])/2,(+b[1]+ +b[3])/2):null;
+const PACKC={};   // 包体内存缓存：按图幅统计时别再读一遍 IndexedDB
+async function packLocal(id){ // 只读本机，不联网（没下载就没有）
+  if(PACKC[id])return PACKC[id];
+  try{const p=await store.get("geo_pack_"+id);if(p)PACKC[id]=p;return p||null}catch(e){return null}
+}
+/* 区域资料 = 一张地质图一条（Serenje 1330NW / Chitambo 1230SE…）：
+   范围取自 areas.json 的矿区，资料包由 map_pack 挂上；还没编进 areas 的包单列一条。 */
+function regions(){
+  const out=[],used=new Set();
+  for(const a of AREA.list){
+    const pack=a.map_pack?(REG.list.find(p=>p.id===a.map_pack)||null):null;
+    if(a.map_pack)used.add(a.map_pack);
+    out.push({id:a.id||a.map_pack||("area:"+a.name),
+      name:a.name||(pack&&pack.name)||"未命名区域",
+      area:a,pack,bb:areaBB(a)||(pack?regBB(pack):null)});
+  }
+  for(const p of REG.list)if(!used.has(p.id))
+    out.push({id:"pack:"+p.id,name:p.name,area:null,pack:p,bb:regBB(p)});
+  return out;
+}
+/* 归属：矿证按台账里点名的那几个（有边界没边界都算）；没点名就按证的包围盒中心落在区域里 */
+const licNo=l=>String((l&&l.no)||"");
+function licsIn(r){
+  const want=new Set(((r&&r.area&&r.area.licences)||[]).map(String));
+  if(want.size)return LIC_LIST.filter(l=>want.has(licNo(l)));
+  const b=r&&r.bb;if(!b)return[];
+  return LIC_LIST.filter(l=>Array.isArray(l.bb)&&
+    inBB(b,(+l.bb[0]+ +l.bb[2])/2,(+l.bb[1]+ +l.bb[3])/2));
+}
+const licDraw=rows=>{ // 台账里有、但没有边界几何的证，图上画不出来
+  const can=new Set(LIC_ROWS.map(licNo));
+  return (rows||[]).filter(l=>can.has(licNo(l)));
+};
+function sampsIn(r){ // 取样点按坐标反推矿区，和记录自动标注用的是同一套（areaAt）
+  const b=r&&r.bb;if(!b)return[];
+  if(r.area)return PLAT.filter(s=>s.lat!=null&&s.lon!=null&&areaAt(+s.lat,+s.lon)===r.area);
+  return PLAT.filter(s=>s.lat!=null&&s.lon!=null&&inBB(b,+s.lat,+s.lon));
+}
+function fmtRange(b){
+  if(!Array.isArray(b))return "范围未登记";
+  const e=(v)=>v.toFixed(2)+"°E",s=(v)=>Math.abs(v).toFixed(2)+"°S";
+  return `${e(b[1])}–${e(b[3])} · ${s(b[0])}–${s(b[2])}`;
 }
 function targetLabel(z){ // no 有时被上游截成「…」结尾，标签去掉省略号，全名另起一行
   const raw=String(z.no||z.zone||"靶区").replace(/[…\.]{1,3}$/,"").trim();
   return raw||"靶区";
 }
-function targets(){ // 野外目标：靶区（手画，逐个）+ A/B/C 潜力分区（按 letter 合并成一条）
+function targetsOf(zones,abcParts){ // 野外目标：靶区（手画，逐个）+ A/B/C 潜力分区（按 letter 合并成一条）
   const out=[];
-  ZONES.forEach((Z,i)=>out.push({key:"zone:"+i,name:targetLabel(Z),full:Z.name||"",
+  (zones||[]).forEach((Z,i)=>out.push({key:"zone:"+i,name:targetLabel(Z),full:Z.name||"",
     use:Z.use||"sample",parts:[Z.ring],bb:Z.bb,certainty:Z.certainty||"inferred",src:"zone"}));
   const abc={}; // 一个 A/B/C 分区由几十个面片拼成，列表里只该出现一条
-  for(const A of (GEO.abc||[])){
+  for(const A of (abcParts||[])){
     if(!Array.isArray(A.r)||A.r.length<3)continue;
     const g=abc[A.no]||(abc[A.no]={parts:[],bb:[90,180,-90,-180],n:0});
     g.parts.push(A.r);g.n++;
@@ -3770,6 +3911,8 @@ function targets(){ // 野外目标：靶区（手画，逐个）+ A/B/C 潜力�
   }
   return out;
 }
+function targets(){return targetsOf(ZONES,GEO.abc||[])}
+const packTargets=p=>p?targetsOf(p.zones||[],(p.geo||{}).abc||[]):[];
 
 function trkDist(pts){let d=0;const p=(pts||[]).slice().sort((a,b)=>a.t-b.t);for(let i=1;i<p.length;i++)d+=hav(p[i-1].lat,p[i-1].lon,p[i].lat,p[i].lon);return d}
 async function updTrk(){
@@ -4431,7 +4574,7 @@ if(pwaBtn)pwaBtn.onclick=doInstall;
 renderInstall();
 
 /* ============ 版本检查：发布新版本后自动弹「更新」条 ============ */
-const APP_VER="20261206-1242";
+const APP_VER="20261207-1000";
 const APP_BUILD="SURV-8F3K"; /* 本 App 的唯一编号：矿区考察记录本 */
 const UPD_SNOOZE=30*60*1000; // 点「稍后」只压半小时；版本号一变立刻再提醒
 let updVer="",updSnoozedVer="",updSnoozedAt=0;

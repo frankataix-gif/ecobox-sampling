@@ -151,9 +151,21 @@
 ## 7. 地质页：图层、多图幅、野外目标
 
 - `pg-geo` 顶部是三档分栏（`#geo_tabs`，状态存 `kv.geo_tab`），每档只列自己那几张卡：
-  - **区域资料**（`region`，默认）：📍 区域资料包 → 🗺 区域地质 → 🎯 野外目标 → 📜 矿证 → 📍 取样点
+  - **区域资料**（`region`，默认）：图幅切换条 `#reg_chips` → 一张图幅一张卡 → 🗺 区域地质 → 🎯 野外目标 → 📜 矿证 → 📍 取样点
   - **全国数据**（`national`）：🛣 道路（全国路网 + 加粗描边）→ 📥 离线底图（地理图 / 卫星图 / 最新影像）
   - **项目数据**（`project`）：🏭 厂区（内置）+ 自建项目 + ➕ 新建项目
+- **区域资料按地质图幅归类（不是按资料包文件）**：`regions()` 把 `areas.json` 的每条矿区当成一张图幅
+  （`Serenje 1330NW` = `serenje_1330nw`，`map_pack` 挂到 `geo_packs/serenje.json`），范围取矿区 `bbox`；
+  没编进 areas 的包用 `pack:id` 单列一条。**范围内的东西都挂在这张图幅下**：
+  `licsIn()`（矿证按 `area.licences` 点名，没点名就用包围盒中心落在区域内）、`sampsIn()`（取样点走
+  `areaAt()`，和记录自动标注同一套）、`packTargets()`（目标读本机包体，没下载就是 0）。
+  新增一张图 = 资源包里加一个 `geo_packs/<id>.json` + `index.json` 一条 + `areas.json` 一个矿区
+  （`id` / `name` / `bbox` / `map_pack`），页面不用改代码。
+- **看图幅 ≠ 上图**：`#reg_chips` 里的 `GREG`（存 `kv.geo_region`，`""` = 全部图幅）只决定「在看哪一张」，
+  卡里报的数、目标列表、矿证/取样点卡都跟着收窄；地图上画什么仍由 `REG.sel`（`kv.region`）决定。
+  「选择上图」/「📍 定位」才改选区。**别把两个状态合并**：合并后想查某张图幅的资料就会顺手把它画到地图上。
+  图幅内的目标用 `data-tgbb` 按范围落地，不要求这张图幅已经上图（`t_region_scope.py` 盯着）。
+- **矿证/取样点卡在单图幅视图里按图幅报数**（`layOfR()` 只换 `sub`/`count`，图层本身还是全局那一个）。
 - **分栏是 sticky 的**：`#geo_tabs` 用 `.tabs` 那套样式 + `position:sticky`，`top` 由 `stickH()` 算
   （页头 + 离线提示条的真实高度，提示条显隐时 MutationObserver 跟着改）。切档后 `geoTop()` 把页顶到分栏下面。
   **不要退回「整页重排」**：`renderGeoPage()` 会因后台补齐路网 / 换底图被反复调用，画完用 `window.scrollY`
@@ -355,6 +367,8 @@
 - 草稿：`t_draft.py`（描述/备注都进草稿、点卡回填、空壳草稿不进数据页、只填区域也算内容）。
 - 我加在 / 野外目标：`t_targets.py`（证内证外、距离误差、A/B/C 合并、分组、单目标定位、bbox 置换）。
 - 地质页分档：`t_projects.py`（三档位置、图层按档归位、建项目 → 存本机 → 刷新还在 → 定位开图层 → 删除）。
+- 区域资料按图幅：`t_region_scope.py`（切换条、一张图幅一张卡、矿证/取样点收窄、目标按范围定位、刷新记住、退回全部）。
+  它在「全部图幅」下断言 `[data-regcard]` 至少 2 张，所以 `areas.json` 里少于两个矿区要改这条。
   改动分档或项目结构时，`t_geo_cat` / `t_layers` / `t_basemap` / `t_s2` / `t_site_plan` / `t_base_data`
   里点按钮前都要先 `geoTab(...)` 切到对应档。
 - 测线上页面时用手机 UA 抓 `geo_packs/*.json`：裸 `urllib` 的 UA 会被 Cloudflare 挡成 403。

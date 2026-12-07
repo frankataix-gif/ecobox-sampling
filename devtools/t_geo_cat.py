@@ -69,13 +69,30 @@ with sync_playwright() as p:
     pg.wait_for_timeout(1200)
     heads = pg.evaluate("() => [...document.querySelectorAll('#geo_page .card h3')]"
                         ".map(h => h.textContent.trim())")
-    # 区域资料从上往下：先挑图幅，再看地质；道路/底图在全国数据，厂区在项目数据
-    ok_order = (len(heads) >= 4 and "区域资料包" in heads[0]
+    # 区域资料从上往下：先按图幅挑（一张图幅一张卡），再看地质/目标；道路/底图在全国数据，厂区在项目数据
+    first_is_region = pg.evaluate(
+        "() => { const c = document.querySelector('#geo_page .card');"
+        " return !!c && c.hasAttribute('data-regcard') }")
+    region_before_geo = pg.evaluate("""() => {
+      const cards = [...document.querySelectorAll('#geo_page .card')];
+      const i = cards.findIndex(c => c.hasAttribute('data-regcard'));
+      const j = cards.findIndex(c => c.querySelector('h3').textContent.includes('区域地质'));
+      return i >= 0 && j > i;
+    }""")
+    ok_order = (len(heads) >= 4 and first_is_region and region_before_geo
                 and any("区域地质" in h for h in heads)
                 and any("野外目标" in h for h in heads)
                 and not any("离线底图" in h or "道路" in h for h in heads)
                 and not any("我在哪" in h for h in heads))
     check("区域资料档的卡片顺序", ok_order, " / ".join(heads))
+    chips = pg.eval_on_selector_all("#reg_chips button[data-reg]", "els => els.map(e => e.textContent.trim())")
+    check("图幅切换条在顶部", len(chips) >= 2 and chips[0] == "全部图幅", str(chips))
+    regstat = pg.evaluate("""() => {
+      const c = document.querySelector('#geo_page [data-regcard]');
+      return {txt: c.innerText.replace(/\\s+/g, ' '), jump: !!c.querySelector('[data-regjump]')};
+    }""")
+    check("图幅卡带范围与数据量", "°E" in regstat["txt"] and "矿证" in regstat["txt"], regstat["txt"][:90])
+    check("图幅卡能定位", regstat["jump"])
 
     pg.evaluate("() => geoTab('national')")
     pg.wait_for_timeout(1100)
