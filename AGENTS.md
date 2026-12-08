@@ -17,6 +17,9 @@
    （抓「同名函数声明两次」这类整页挂掉的错）→ 跑相关 `devtools/t_*.py` → `py devtools/bump_version.py`
    → `py ops/push_sampling.py` → 线上验收。
 6. 临时脚本 / 截图放 `.agent_tmp/`、`.shots/`（都已 gitignore），别提交；`.commitmsg` 之类一次性文件用完删掉。
+7. **`git commit -m "中文…"` 同样会乱码**（命令行按 GBK 传进去，再被当成 UTF-8 解码，提交信息变成二次乱码）：
+   用 file_editor 写 `.agent_tmp/_msg.txt`（UTF-8），再 `git commit -F .agent_tmp/_msg.txt`。写错了就
+   `git commit --amend -F`，别用 `-m` 补救。
 
 ## 1. 这个仓库是什么
 
