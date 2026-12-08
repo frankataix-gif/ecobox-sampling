@@ -70,6 +70,8 @@ with sync_playwright() as p:
     for jump, key, label in (("lic", "grp:lic", "矿证"), ("samp", "grp:samp", "取样点")):
         pg.click('nav button[data-pg="pg-geo"]')
         pg.wait_for_timeout(1200)
+        pg.evaluate("() => geoTab('project')")   # 矿证/取样点卡在「项目数据」档
+        pg.wait_for_timeout(900)
         pg.click('[data-jump="%s"]' % jump)
         pg.wait_for_timeout(1200)
         check("%s 切到地图" % label,

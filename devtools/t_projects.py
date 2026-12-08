@@ -67,8 +67,10 @@ with sync_playwright() as p:
     nat = tab_layers("national")
     prj = tab_layers("project")
     check("道路/bold 在全国数据", {"grp:nroad", "grp:roadbold"} <= set(nat), str(nat))
-    check("厂区三层在项目数据", set(prj) == {"grp:design", "grp:contours", "grp:parcels"}, str(prj))
+    check("厂区三层 + 矿证/取样点在项目数据",
+          set(prj) == {"grp:design", "grp:contours", "grp:parcels", "grp:lic", "grp:samp"}, str(prj))
     check("区域档不重复列厂区层", not {"grp:design", "grp:contours"} & set(reg), str(reg[:6]))
+    check("矿证/取样点不在区域档", not {"grp:lic", "grp:samp"} & set(reg), str(reg))
     check("岩性/断层/矿脉/矿点在区域档", {"grp:litho", "grp:faults", "grp:veins", "grp:occs"} <= set(reg))
 
     allids = set(pg.evaluate("() => allLayers().map(L => L.id)"))
@@ -102,6 +104,8 @@ with sync_playwright() as p:
     check("分栏不压离线提示条", gap[1] >= gap[0] - 1, str(gap))
     pg.evaluate("() => renderOffBar()")
     pg.wait_for_timeout(300)
+    pg.evaluate("() => geoTab('project')")   # 矿证卡在「项目数据」档
+    pg.wait_for_timeout(1200)
     # 先把开关滚进视野再记位置：Playwright 点之前会自己 scrollIntoView，那不算页面跳
     pg.evaluate("() => document.querySelector('#geo_page input[data-lay=\"grp:lic\"]')"
                 ".scrollIntoView({block:'center'})")

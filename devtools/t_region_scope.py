@@ -3,10 +3,11 @@
 
   1. 顶部图幅切换条 = 全部 + 每张图幅
   2. 默认「全部图幅」：一张图幅一张卡，卡上有范围/地质/目标/矿证/取样点条数
-  3. 选 Serenje：只剩这张卡，矿证/取样点条数跟着收到这张图幅
+  3. 选 Serenje：只剩这张卡，卡上报的矿证/取样点条数跟着收到这张图幅
   4. 图幅里的目标用范围定位（data-tgbb），不要求先上图
   5. 刷新后还停在选中的那张图幅
   6. 「全部图幅」能退回去
+  7. 矿证 / 取样点两张卡在「项目数据」档，区域资料档不再列它们
 """
 import os
 import sys
@@ -33,13 +34,17 @@ def snap(pg):
       const cards = [...document.querySelectorAll('#geo_page [data-regcard]')];
       const chip = [...document.querySelectorAll('#reg_chips button.on')].map(b => b.textContent.trim());
       const h3 = [...document.querySelectorAll('#geo_page .card h3')].map(h => h.textContent.trim());
-      const num = (re) => { const m = re.exec(document.getElementById('geo_page').innerText); return m ? +m[1] : null };
+      // 图幅卡摘要里报「矿证 N · 取样点 M」；没有 N 就是 null
+      const cnt = (c, k) => {
+        const m = new RegExp(k + ' (\\\\d+)').exec(c.innerText.replace(/\\s+/g, ' '));
+        return m ? +m[1] : null;
+      };
       return {n: cards.length, chip,
               regs: cards.map(c => c.querySelector('h3').textContent.trim()),
               heads: h3,
-              tg: [...document.querySelectorAll('#geo_page button[data-tgbb]')].map(b => b.dataset.tgbb),
-              licHead: (h3.find(h => h.includes('矿证')) || ''),
-              sampHead: (h3.find(h => h.includes('取样点')) || '')};
+              lic: cards.map(c => cnt(c, '矿证')),
+              samp: cards.map(c => cnt(c, '取样点')),
+              tg: [...document.querySelectorAll('#geo_page button[data-tgbb]')].map(b => b.dataset.tgbb)};
     }""")
 
 
@@ -69,10 +74,12 @@ with sync_playwright() as p:
     check("默认选中「全部图幅」", allst["chip"] == ["全部图幅"], str(allst["chip"]))
     check("卡上写了经纬范围", pg.evaluate(
         "() => document.querySelector('#geo_page [data-regcard]').innerText.includes('°E')"))
-    check("卡上写了矿证/取样点", allst["licHead"] != "" and allst["sampHead"] != "")
-    lic_all = allst["licHead"]
-    samp_all = allst["sampHead"]
-    check("全部档不按图幅收窄", "个证" in lic_all, lic_all)
+    check("图幅卡报了矿证/取样点",
+          None not in allst["lic"] and None not in allst["samp"],
+          "%s / %s" % (allst["lic"], allst["samp"]))
+    # 矿证 / 取样点两张卡已经挪到「项目数据」档，区域资料档只留图幅资料、地质和目标
+    check("区域档不再有矿证/取样点卡",
+          not any(("矿证" in h or "取样点" in h) for h in allst["heads"]), " / ".join(allst["heads"]))
 
     # ---- 选 Serenje：只剩这一张 ----
     idx = chips.index(next(c for c in chips if "Serenje" in c))
@@ -81,15 +88,13 @@ with sync_playwright() as p:
     ser = snap(pg)
     check("只剩这张图幅的卡", ser["n"] == 1 and "Serenje" in ser["regs"][0], str(ser["regs"]))
     check("切换条高亮这张", ser["chip"] == [chips[idx]], str(ser["chip"]))
-    check("矿证收到本图幅", "Serenje" in ser["licHead"] and "个证" in ser["licHead"], ser["licHead"])
-    check("取样点收到本图幅", "Serenje" in ser["sampHead"], ser["sampHead"])
 
     real = pg.evaluate("""() => {
       const r = regions().find(x => x.name.includes('Serenje'));
       return {lic: licsIn(r).length, samp: sampsIn(r).length, allLic: LIC_ROWS.length, allSamp: PLAT.length};
     }""")
-    check("矿证数与归属一致", ("%d 个证" % real["lic"]) in ser["licHead"], str(real))
-    check("取样点数与归属一致", ("%d 条" % real["samp"]) in ser["sampHead"], str(real))
+    check("矿证数与归属一致", ser["lic"] == [real["lic"]], str(ser["lic"]))
+    check("取样点数与归属一致", ser["samp"] == [real["samp"]], str(ser["samp"]))
     check("确实比全部少", real["lic"] <= real["allLic"] and real["samp"] <= real["allSamp"],
           "%d/%d 证 · %d/%d 点" % (real["lic"], real["allLic"], real["samp"], real["allSamp"]))
 
@@ -113,7 +118,7 @@ with sync_playwright() as p:
           "%s vs %s" % (edge["serBB"], edge["packBB"]))
     pg.wait_for_timeout(1200)
     ser3 = snap(pg)
-    check("卡上的条数跟着更新", ("%d 条" % len(edge["ser"])) in ser3["sampHead"], ser3["sampHead"])
+    check("卡上的条数跟着更新", ser3["samp"] == [len(edge["ser"])], str(ser3["samp"]))
     pg.evaluate("""async () => {
       REC.samples = REC.samples.filter(s => !String(s.id).startsWith('t_'));
       await renderGeoPage();
@@ -155,6 +160,25 @@ with sync_playwright() as p:
     pg.wait_for_timeout(2000)
     back = snap(pg)
     check("能退回全部图幅", back["n"] >= 2 and back["chip"] == ["全部图幅"], "%d 张 %s" % (back["n"], back["chip"]))
+
+    # ---- 矿证 / 取样点两张卡在「项目数据」档 ----
+    pg.evaluate("() => geoTab('project')")
+    pg.wait_for_timeout(1600)
+    prj = pg.evaluate("""() => {
+      const heads = [...document.querySelectorAll('#geo_page .card h3')].map(h => h.textContent.trim());
+      return {heads, lic: LIC_ROWS.length, samp: PLAT.length,
+              jumps: ['lic', 'samp'].every(k => {
+                const b = document.querySelector('#geo_page [data-jump="' + k + '"]');
+                return !!b && !!b.closest('.card');
+              })};
+    }""")
+    check("矿证卡在项目数据档",
+          any("矿证" in h and ("%d 个证" % prj["lic"]) in h for h in prj["heads"]), " / ".join(prj["heads"]))
+    check("取样点卡在项目数据档",
+          any("取样点" in h and ("%d 条" % prj["samp"]) in h for h in prj["heads"]), " / ".join(prj["heads"]))
+    check("两张卡都带定位", prj["jumps"])
+    pg.evaluate("() => geoTab('region')")
+    pg.wait_for_timeout(1000)
 
     check("没有脚本报错", not errs, "; ".join(errs[:2]))
     b.close()

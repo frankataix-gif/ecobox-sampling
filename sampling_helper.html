@@ -479,7 +479,7 @@ progress{width:100%;height:10px;margin-top:8px}
 
     <div class="card">
       <h3>ℹ️ 关于</h3>
-      <p style="font-size:13px;margin:0 0 10px">版本 <b id="set_ver">20261207-1001</b> · 编号 <b id="set_build">SURV-8F3K</b></p>
+      <p style="font-size:13px;margin:0 0 10px">版本 <b id="set_ver">20261207-1002</b> · 编号 <b id="set_build">SURV-8F3K</b></p>
       <button class="btn primary block hidden" id="btn_now" style="margin-bottom:8px">⬆️ 立即更新到 <span id="now_ver"></span></button>
       <button class="btn secondary block" id="btn_update">🔄 检查更新</button>
       <div id="install_card" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border)">
@@ -3441,11 +3441,14 @@ function viewBB(){
   }
   return bb;
 }
-/* 能归到项目的图层：全国性的（道路）和资料包自带的图幅除外，已被别的项目占用的也不重复列 */
+/* 矿证 / 取样点在「项目数据」档里各有自己的卡，不再挂到某个具体项目上（否则同一层会出现两个开关） */
+const PJ_STANDALONE=new Set(["grp:lic","grp:samp"]);
+/* 能归到项目的图层：全国性的（道路）、资料包自带的图幅、上面那两张卡除外，已被别的项目占用的也不重复列 */
 function projPickable(){
   const taken=new Set();
   for(const p of projAll())for(const id of p.layers||[])taken.add(id);
-  return allLayers().filter(L=>L.id!=="grp:nroad"&&L.id!=="grp:roadbold"&&L.kind!=="img"&&!taken.has(L.id));
+  return allLayers().filter(L=>L.id!=="grp:nroad"&&L.id!=="grp:roadbold"&&L.kind!=="img"&&
+    !PJ_STANDALONE.has(L.id)&&!taken.has(L.id));
 }
 const htx=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 
@@ -3563,14 +3566,6 @@ async function renderGeoPage(){
   const licHolders=new Set(LIC_LIST.map(l=>l.holder||licMeta(l.no).holder).filter(Boolean)).size;
   const hd=(title,sub)=>`<h3>${title} <span style="font-weight:400;color:var(--muted);font-size:12px">${sub}</span></h3>`;
   const allL=allLayers(),layOf=id=>{const o=allL.find(x=>x.id===id);return o?layerRow(o):""};
-  /* 看图幅时，矿证/取样点的条数跟着收到这张图幅（数据本身没变，只是这里按图幅报数） */
-  const layOfR=id=>{
-    if(!greg||(id!=="grp:lic"&&id!=="grp:samp"))return layOf(id);
-    const o=allL.find(x=>x.id===id);if(!o)return"";
-    const n=id==="grp:lic"?licDraw(licsIn(greg)).length:sampsIn(greg).length;
-    return layerRow({...o,count:n,
-      sub:id==="grp:lic"?`本图幅 ${licsIn(greg).length} 个证 · ${n} 个有边界`:`本图幅 ${n} 个已上传取样点`});
-  };
   /* 野外目标：按用途分组；看图幅时只列这一张图幅的目标 */
   const seenP=greg&&regStats.get(greg.id)?regStats.get(greg.id).body:null;
   const tgs=(greg&&seenP?packTargets(seenP):targets()).filter(t=>t.parts&&t.parts.length);
@@ -3611,22 +3606,19 @@ async function renderGeoPage(){
         :REG.sel.length?`已选 ${REG.sel.length} 张图幅`:"还没选图幅")}
       ${GEOIMG.map(g=>layOf("img:"+g.src)).join("")}
       ${layOf("grp:litho")}${layOf("grp:faults")}${layOf("grp:veins")}${layOf("grp:occs")}<div style="display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px dashed #eef0f3"><div style="flex:1;min-width:0"><div style="font-size:14px">🔤 图上文字标注</div><div style="font-size:12px;color:var(--muted);margin-top:2px">关掉只留图形和颜色，图上不出字</div></div><input type="checkbox" data-lab="1"${labOn()?" checked":""} style="width:22px;height:22px;flex:none"></div>
-      <p class="hint" style="margin-top:8px">图幅影像、岩性、断层、矿脉、矿点都来自选中的区域资料包${REG.sel.length>1?`（图上合并 ${REG.sel.length} 张）`:""}；文字标注关掉后图形和颜色仍然保留。厂区设计、厂区等高线、土地证地块归在「项目数据」里。</p>
+      <p class="hint" style="margin-top:8px">图幅影像、岩性、断层、矿脉、矿点都来自选中的区域资料包${REG.sel.length>1?`（图上合并 ${REG.sel.length} 张）`:""}；文字标注关掉后图形和颜色仍然保留。厂区设计、厂区等高线、土地证地块、矿证和取样点都归在「项目数据」里。</p>
     </div>`;
-  const licRows=greg?licsIn(greg):LIC_LIST;
-  const licCan=greg?licDraw(licRows):LIC_ROWS;
-  const cardLic=`<div class="card">${hd("📜 矿证",greg?`${htx(greg.name)} · ${licRows.length} 个证`:`${LIC_ROWS.length} 个证 · ${licHolders} 家公司`)}
-      ${layOfR("grp:lic")}
+  /* 矿证 / 取样点：平台的公共数据，归在「项目数据」档；区域资料档只放图幅资料、地质和目标。
+     图幅卡上仍然报「本张图幅范围内有多少证 / 多少个点」，那是图幅的属性，不是这里的列表。 */
+  const cardLic=`<div class="card">${hd("📜 矿证",`${LIC_ROWS.length} 个证 · ${licHolders} 家公司`)}
+      ${layOf("grp:lic")}
       <div class="row" style="margin-top:10px"><button class="btn secondary" data-jump="lic" style="flex:none">📍 定位到矿证范围</button></div>
-      <p class="hint" style="margin-top:8px">${greg
-        ?`本图幅名下登记 ${licRows.length} 个证${licCan.length<licRows.length?`，其中 ${licCan.length} 个有边界能画`:""}；点地图上的红线看登记信息。`
-        :`勾上「矿证边界」，${LIC_ROWS.length} 个证的范围一起画在地图上；点红线看这块地的登记信息。`}台账在 ops 工作台「资产 → 矿证」维护，导出 <code>licences.json</code> 随站点发布${LIC_LIST.length>LIC_ROWS.length?`；另有 ${LIC_LIST.length-LIC_ROWS.length} 条还没画边界，图上不出现`:""}。</p>
+      <p class="hint" style="margin-top:8px">勾上「矿证边界」，${LIC_ROWS.length} 个证的范围一起画在地图上；点红线看这块地的登记信息。台账在 ops 工作台「资产 → 矿证」维护，导出 <code>licences.json</code> 随站点发布${LIC_LIST.length>LIC_ROWS.length?`；另有 ${LIC_LIST.length-LIC_ROWS.length} 条还没画边界，图上不出现`:""}。</p>
     </div>`;
-  const sampRows=greg?sampsIn(greg):PLAT;
-  const cardSamp=`<div class="card">${hd("📍 取样点",greg?`${htx(greg.name)} · 平台共享 ${sampRows.length} 条`:`平台共享 · ${PLAT.length} 条`)}
-      ${layOfR("grp:samp")}
+  const cardSamp=`<div class="card">${hd("📍 取样点",`平台共享 · ${PLAT.length} 条`)}
+      ${layOf("grp:samp")}
       <div class="row" style="margin-top:10px"><button class="btn secondary" data-jump="samp" style="flex:none">📍 定位到取样点</button></div>
-      <p class="hint" style="margin-top:8px">${greg?`只算落在这张图幅里的。`:""}这里只有<strong>已经上传到平台</strong>的取样点，所有员工共享同一份。野外刚采、还没上传的在「数据」页，地图上显示为橙色点（平台的是蓝点）。</p>
+      <p class="hint" style="margin-top:8px">这里只有<strong>已经上传到平台</strong>的取样点，所有员工共享同一份。野外刚采、还没上传的在「数据」页，地图上显示为橙色点（平台的是蓝点）。</p>
     </div>`;
   /* ---- 全国数据 ---- */
   const cardRoad=()=>`<div class="card">${hd("🛣 道路","越详细越好 · 野外最常用")}
@@ -3643,9 +3635,9 @@ async function renderGeoPage(){
       <p class="hint" style="margin-top:8px">三套底图分开存，换底图不会影响已下载的其他套。卫星图是 1 m 影像（Esri/Maxar），看地物、河道、露头比地理图清楚；同样范围体积约大一倍，进山前按需下载。</p>
       <p class="hint">${stF?`最新影像是 Sentinel-2 的 10 m 影像（${s2.date} 拍摄，覆盖两个矿权及周边 z${BASEMAPS.fresh.zMin}–z${BASEMAPS.fresh.maxZ}），专门用来看变化：季度之间开挖面扩了多少、新便道通到哪。10 m 一个像素就是 10 米，看不了单个钻孔平台和车辆，要细节请用卫星图。`:"最新影像包未部署（这台设备的部署里没有 s2tiles/），先只用地理图和卫星图。"}</p>
     </div>`;
-  /* ---- 项目数据：内置厂区 + 自建项目，各自带图层和范围 ---- */
+  /* ---- 项目数据：矿证 / 取样点（平台公共数据）+ 内置厂区 + 自建项目 ---- */
   const projCards=projAll().map(p=>{
-    const ids=p.layers||[];
+    const ids=(p.layers||[]).filter(id=>!PJ_STANDALONE.has(id)); // 早先存进项目的也滤掉，免得多出第二个开关
     const rows=ids.map(id=>{const o=allL.find(x=>x.id===id);return o?layerRow(o):""}).filter(Boolean);
     const sub=[p.note,p.bb?"已存范围":"",`${rows.length} 个图层`].filter(Boolean).join(" · ");
     return `<div class="card">${hd((p.builtin?"🏭 ":"📌 ")+htx(p.name),sub)}
@@ -3684,8 +3676,8 @@ async function renderGeoPage(){
   // 后台补齐路网/换底图也会重画这一页：画完把阅读位置放回去，别把人从正在看的卡片上弹走
   const y0=window.scrollY;
   el.innerHTML=tabs+(GTAB==="national"?cardRoad()+cardBase()
-    :GTAB==="project"?cardProj
-    :regChips+(regCards||'<p class="hint">图幅清单还没加载</p>')+cardGeo+tgCard+cardLic+cardSamp);
+    :GTAB==="project"?cardLic+cardSamp+cardProj
+    :regChips+(regCards||'<p class="hint">图幅清单还没加载</p>')+cardGeo+tgCard);
   window.scrollTo(0,y0);
   const nm=$("pj_name"),nt=$("pj_note");
   if(nm)nm.oninput=()=>{PJ_DRAFT.name=nm.value};
@@ -3753,16 +3745,7 @@ async function renderGeoPage(){
     if(b.dataset.base)setBasemap(b.dataset.base).then(()=>renderGeoPage());
     else if(b.dataset.dlbase)setBasemap(b.dataset.dlbase).then(()=>{renderGeoPage();openDl()});
     else if(b.dataset.pack)toggleRegion(b.dataset.pack).then(()=>renderGeoPage());
-    else if(b.dataset.jump){
-      const k=b.dataset.jump;
-      if(greg&&(k==="lic"||k==="samp")){ // 看图幅时「定位」只缩到这张图幅里的那一批
-        const rows=k==="lic"?licCan:sampRows;
-        const b2=rows.length?bboxOf(rows,s=>k==="lic"?s.bb:[+s.lat,+s.lon,+s.lat,+s.lon]):null;
-        if(!b2){toast(`这张图幅里还没有${k==="lic"?"矿证":"取样点"}`);return}
-        return goMapJump("bb",b2,greg.name);
-      }
-      goMapJump(k);
-    }
+    else if(b.dataset.jump)goMapJump(b.dataset.jump);
     else if(b.dataset.tgbb){ // 图幅里的目标：按范围落地，顺带把该开的层开上
       const g=TGBB[b.dataset.tgbb];if(!g)return;
       if(g.pack&&!REG.sel.includes(g.pack))await toggleRegion(g.pack);
@@ -4579,7 +4562,7 @@ if(pwaBtn)pwaBtn.onclick=doInstall;
 renderInstall();
 
 /* ============ 版本检查：发布新版本后自动弹「更新」条 ============ */
-const APP_VER="20261207-1001";
+const APP_VER="20261207-1002";
 const APP_BUILD="SURV-8F3K"; /* 本 App 的唯一编号：矿区考察记录本 */
 const UPD_SNOOZE=30*60*1000; // 点「稍后」只压半小时；版本号一变立刻再提醒
 let updVer="",updSnoozedVer="",updSnoozedAt=0;

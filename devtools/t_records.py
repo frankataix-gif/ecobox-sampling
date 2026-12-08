@@ -75,6 +75,8 @@ with sync_playwright() as p:
     # ---- 地质页：只有平台共享的取样点 ----
     pg.click('nav button[data-pg="pg-geo"]')
     pg.wait_for_timeout(2500)
+    pg.evaluate("() => geoTab('project')")   # 取样点卡在「项目数据」档
+    pg.wait_for_timeout(1500)
     geo = pg.evaluate("""() => {
       const cards = [...document.querySelectorAll('#geo_page .card')];
       const samp = cards.find(c => c.textContent.includes('取样点') && c.querySelector('[data-lay="grp:samp"]'));

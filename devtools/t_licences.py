@@ -61,6 +61,8 @@ with sync_playwright() as p:
     pg.click('nav button[data-pg="pg-geo"]')
     pg.wait_for_timeout(3000)
     check("页面无脚本错误", not errs, errs[:1])
+    pg.evaluate("() => geoTab('project')")   # 矿证卡在「项目数据」档
+    pg.wait_for_timeout(1500)
 
     total = pg.evaluate("() => LIC_ROWS.length")
     check("不再逐条列证", pg.eval_on_selector_all("#lic_list, .licrow, input[data-lic]",
