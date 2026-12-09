@@ -119,8 +119,12 @@ with sync_playwright() as p:
       return row ? row.innerText.replace(/\\s+/g, ' ') : '';
     }""")
     check("图层开关写「地质图矿点」",
-          "地质图矿点" in occ_lab and "矿点" not in occ_lab.replace("地质图矿点", "").replace("实测矿脉", ""),
+          "地质图矿点" in occ_lab and "矿点" not in occ_lab.replace("地质图矿点", ""),
           occ_lab[:90])
+    # 实测矿脉整层下线（资料包里有 2 条，但没化验值、口径不清，现场用不上）
+    check("区域地质没有矿脉一行",
+          "矿脉" not in pg.inner_text("#geo_page")
+          and not pg.evaluate("() => !!document.querySelector('#geo_page input[data-lay=\"grp:veins\"]')"))
 
     pg.evaluate("() => geoTab('national')")
     pg.wait_for_timeout(1100)

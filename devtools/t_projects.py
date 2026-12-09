@@ -71,10 +71,12 @@ with sync_playwright() as p:
           set(prj) == {"grp:design", "grp:contours", "grp:parcels", "grp:lic", "grp:samp"}, str(prj))
     check("区域档不重复列厂区层", not {"grp:design", "grp:contours"} & set(reg), str(reg[:6]))
     check("矿证/取样点不在区域档", not {"grp:lic", "grp:samp"} & set(reg), str(reg))
-    check("岩性/断层/矿脉/矿点在区域档", {"grp:litho", "grp:faults", "grp:veins", "grp:occs"} <= set(reg))
+    check("岩性/断层/地质图矿点在区域档", {"grp:litho", "grp:faults", "grp:occs"} <= set(reg))
 
     allids = set(pg.evaluate("() => allLayers().map(L => L.id)"))
     shown = set(reg) | set(nat) | set(prj)
+    # 实测矿脉已下线：包里的 veins 数据不再画，也不再给开关
+    check("实测矿脉已下线", "grp:veins" not in shown and "grp:veins" not in allids)
     check("每层都还有开关", allids == shown,
           "缺 %s / 多 %s" % (sorted(allids - shown), sorted(shown - allids)))
 
