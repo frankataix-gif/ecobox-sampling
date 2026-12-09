@@ -1,0 +1,115 @@
+# -*- coding: utf-8 -*-
+"""42881 矿区等高线：数据包里的区域等高线 + 地图上确实画出来。"""
+import json
+import os
+import sys
+import urllib.request
+
+from _boot import as_user
+from playwright.sync_api import sync_playwright
+
+sys.stdout.reconfigure(encoding="utf-8")
+UA = ("Mozilla/5.0 (Linux; Android 12; SM-G991B) AppleWebKit/537.36 "
+      "(KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36")
+BASE = os.environ.get("SAMPLING_URL", "https://sampling.ecoboxmine.com").rstrip("/")
+bad = 0
+
+
+def check(name, ok, extra=""):
+    global bad
+    print("  %-30s %s %s" % (name, "OK" if ok else "FAIL", extra))
+    if not ok:
+        bad += 1
+
+
+def fetch_json(path):
+    req = urllib.request.Request(BASE + path, headers={"User-Agent": UA})
+    with urllib.request.urlopen(req, timeout=60) as r:
+        return json.loads(r.read().decode("utf-8"))
+
+
+# 0. pack: region contours are 10 m index curves clipped to licence 42881
+pack = fetch_json("/geo_packs/serenje.json")
+reg = [c for c in pack.get("contours") or [] if c.get("k") == "region"]
+meta = (pack.get("contour_meta") or {}).get("region") or {}
+check("包内有区域等高线", len(reg) > 100, "%d 条" % len(reg))
+check("等高距 10 m", meta.get("interval") == 10 and all(c["e"] % 10 == 0 for c in reg),
+      "levels %s-%s m" % (reg[0]["e"], reg[-1]["e"]))
+check("源数据写清楚了",
+      meta.get("licence") == "42881" and "copernicus" in (meta.get("src") or "").lower()
+      and meta.get("vintage"), str(meta))
+
+lic = fetch_json("/licences.json")
+no = [l for l in lic.get("licences") or [] if str(l.get("no")).startswith("42881")]
+check("台账有 42881", len(no) == 1, no[0]["name"] if no else "")
+check("高程覆盖整个矿区", reg[0]["e"] <= 1290 and reg[-1]["e"] >= 1540,
+      "%s-%s m" % (reg[0]["e"], reg[-1]["e"]))
+
+BROWN = """() => {
+  const c = map.cv, d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+  let n = 0;
+  for (let i = 0; i < d.length; i += 4) {
+    const r = d[i], g = d[i + 1], b = d[i + 2];
+    if (r > 95 && r < 200 && g > 35 && g < 120 && b < 70) n++;
+  }
+  return n;
+}"""
+
+with sync_playwright() as p:
+    b = p.chromium.launch()
+    ctx = b.new_context(viewport={"width": 390, "height": 844}, user_agent=UA,
+                        is_mobile=True, has_touch=True)
+    pg = ctx.new_page()
+    pg.goto(BASE + "/", wait_until="load", timeout=60000)
+    pg.wait_for_timeout(4000)
+    as_user(pg)
+
+    ok = pg.evaluate("async () => await selectRegion('serenje', true)")
+    check("选中 Serenje 资料包", bool(ok))
+    n = pg.evaluate("() => CONTOURS.filter(c => c.k === 'region').length")
+    check("应用读到区域等高线", n == len(reg), "%d 条" % n)
+
+    # 1. every region contour sits inside the licence the app itself draws
+    inside = pg.evaluate("""() => {
+      const l = LIC_ROWS.find(x => String(x.no).indexOf('42881') === 0);
+      if (!l) return null;
+      const [a1, o1, a2, o2] = l.bb, pad = 0.003;
+      const out = CONTOURS.filter(c => c.k === 'region').filter(c =>
+        c.b[0] < a1 - pad || c.b[2] > a2 + pad || c.b[1] < o1 - pad || c.b[3] > o2 + pad);
+      return { n: out.length, bb: l.bb.map(v => Math.round(v * 1000) / 1000) };
+    }""")
+    check("等高线不越出矿证", bool(inside) and inside["n"] == 0,
+          "越界 %s 条 %s" % (inside and inside["n"], inside and inside["bb"]))
+
+    # 1. park the map in the middle of 42881 (west massif near 30.10/-13.13)
+    pg.evaluate("async () => { await setLayer('grp:contours', true); map.centerOn(-13.128, 30.105); map.z = 13; map.draw(); }")
+    pg.wait_for_timeout(2500)
+    on = pg.evaluate(BROWN)
+    pg.evaluate("() => setLayer('grp:contours', false)")
+    pg.wait_for_timeout(1500)
+    off = pg.evaluate(BROWN)
+    check("矿区等高线画在图上", on > off + 400, "棕=%d 关=%d" % (on, off))
+
+    # 2. at z12 only the 50 m index curves survive, and no labels
+    pg.evaluate("""
+      async () => {
+        await setLayer('grp:contours', true);
+        map.centerOn(-13.128, 30.105); map.z = 12; map.draw();
+      }""")
+    pg.wait_for_timeout(2500)
+    z12 = pg.evaluate(BROWN)
+    check("z12 仍画加粗线", z12 > 200, "棕=%d" % z12)
+
+    # 3. layer switch reports the combined count on the geo page
+    pg.click('nav button[data-pg="pg-geo"]')
+    pg.wait_for_timeout(1200)
+    pg.evaluate("() => geoTab('project')")
+    pg.wait_for_timeout(1200)
+    cnt = pg.evaluate("() => layerCount('contours')")
+    check("开关数字含矿区线", cnt == len(reg) + 153, "%d" % cnt)
+    sub = pg.evaluate("() => (allLayers().find(o => o.id === 'grp:contours') || {}).sub || ''")
+    check("图层行报出数据源", "10 m" in sub and "copernicus" in sub.lower(), sub)
+    b.close()
+
+print("PASS" if bad == 0 else "FAIL (%d)" % bad)
+sys.exit(0 if bad == 0 else 1)

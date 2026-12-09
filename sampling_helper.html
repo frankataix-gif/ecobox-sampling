@@ -486,7 +486,7 @@ progress{width:100%;height:10px;margin-top:8px}
 
     <div class="card">
       <h3>ℹ️ 关于</h3>
-      <p style="font-size:13px;margin:0 0 10px">版本 <b id="set_ver">20261209-1001</b> · 编号 <b id="set_build">SURV-8F3K</b></p>
+      <p style="font-size:13px;margin:0 0 10px">版本 <b id="set_ver">20261209-1004</b> · 编号 <b id="set_build">SURV-8F3K</b></p>
       <button class="btn primary block hidden" id="btn_now" style="margin-bottom:8px">⬆️ 立即更新到 <span id="now_ver"></span></button>
       <button class="btn secondary block" id="btn_update">🔄 检查更新</button>
       <div id="install_card" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border)">
@@ -697,13 +697,13 @@ let ZONES=[];
 const LITHO_COLOR={O:'#e1d5c0',N:'#cfb3a0',M2:'#cabdd7',M:'#b0a4bb',M1:'#998fa3',L:'#ae85a9',K1:'#bcc2b7',K:'#d8dfd2',J1:'#d2b87c',J:'#f2d48f',H:'#adc6c9',G:'#ebbd7f',G1:'#cca46e',F1:'#829498',F:'#96aaaf',E:'#f2d382',E1:'#d2b771',D:'#db90af',C:'#689d6f',B:'#dd769e',A:'#ffffff',Pegmatite:'#ffffff'};let GEO={litho:[],abc:[],faults:[],occs:[]};
 /* ============ 地质图幅影像（KML GroundOverlay，随⛏开关） ============ */
 let PARCELS=[];
-let DESIGN=[],CONTOURS=[];
+let DESIGN=[],CONTOURS=[],CONTMETA=null; // CONTMETA = 区域等高线的来源（包里的 contour_meta.region）
 let GEOIMG=[];
 /* ============ 图层开关（地质图页勾选，地图照此绘制） ============ */
 let LAYER={img:{},grp:{}}; // 缺省=显示，0=关闭
 const GEO_GROUPS=[["litho","岩性分区"],["abc","A/B/C 潜力分区"],["faults","断层线"],
   ["occs","地质图矿点"],["parcels","土地证地块"],
-  ["design","厂区设计（北区/南区）"],["contours","厂区等高线 2m"]];
+  ["design","厂区设计（北区/南区）"],["contours","等高线（厂区 2 m · 全区 10 m）"]];
 // 新建仓/换设备时这三层默认关：等高线、厂区设计、土地证地块，是野外最容易糊住路的东西
 const DEF_OFF=new Set(["contours","design","parcels"]);
 function layerOn(id){
@@ -2842,23 +2842,36 @@ function initMap(){if(map){map.draw();return}
         ctx.fillText(D.n,lcx/D.r.length+4,lcy/D.r.length)}
       }
     }
-    // 厂区 2m 等高线：棕色细线，每 10m 加粗，放大后标高程
+    // 等高线：厂区 2 m 实测（每 10 m 加粗）+ 矿证全区 10 m（卫星 DEM，每 50 m 加粗）
     if(layerOn("grp:contours")&&CONTOURS.length&&map.z>=11){
       const[ca,co1]=map.toLL(0,0),[cb,co2]=map.toLL(w,h);
       const cv=b=>!(b[2]<Math.min(ca,cb)||b[0]>Math.max(ca,cb)||b[3]<Math.min(co1,co2)||b[1]>Math.max(co1,co2));
       ctx.lineJoin="round";ctx.lineCap="round";
+      const labs=[];
       for(const C of CONTOURS){
-        const major=C.e%10===0;
+        const reg=C.k==="region",step=reg?50:10;
+        if(reg&&map.z<12)continue;
+        const major=C.e%step===0;
         if(map.z<13&&!major)continue;
         if(!cv(C.b))continue;
         ctx.beginPath();
         C.p.forEach((pt,i)=>{const[qx,qy]=map.toPx(pt[0],pt[1]);i?ctx.lineTo(qx,qy):ctx.moveTo(qx,qy)});
         ctx.strokeStyle=major?"rgba(146,64,14,.8)":"rgba(146,64,14,.45)";
-        ctx.lineWidth=major?1.5:0.9;ctx.stroke();
-        if(major&&map.z>=15&&labOn()){
-          const mid=C.p[Math.floor(C.p.length/2)],[mx,my]=map.toPx(mid[0],mid[1]);
-          if(mx>0&&mx<w&&my>0&&my<h){ctx.fillStyle="#7c2d12";ctx.font="bold 10px sans-serif";ctx.fillText(Math.round(C.e)+"m",mx+2,my-3)}
+        ctx.lineWidth=(major?1.5:0.9)*(reg?0.8:1);ctx.stroke();
+        if(major&&labOn()&&map.z>=(reg?13:15)){
+          const mid=C.p[Math.floor(C.p.length/2)],[lx,ly]=map.toPx(mid[0],mid[1]);
+          if(lx>0&&lx<w&&ly>0&&ly<h)labs.push([lx,ly,Math.round(C.e)]);
         }
+      }
+      // 高程标注按屏幕距离去重，避免密集成团
+      const put=[];
+      for(const l of labs)if(!put.some(p=>Math.abs(p[0]-l[0])<78&&Math.abs(p[1]-l[1])<30))put.push(l);
+      ctx.font="bold 10px sans-serif";
+      for(const[lx,ly,e] of put){
+        const t=e+"m",tw=ctx.measureText(t).width;
+        ctx.fillStyle="rgba(255,255,255,.82)";
+        ctx.fillRect(lx,ly-10,tw+4,12);
+        ctx.fillStyle="#7c2d12";ctx.fillText(t,lx+2,ly);
       }
     }
     // 矿证边界（视野内的才画）
@@ -3177,7 +3190,7 @@ async function regPack(id){ // 包体：本机优先，联网自动下载
 }
 async function applyRegions(){ // 多选区：把选中的所有区域包合并进全局图层
   GEO={litho:[],abc:[],faults:[],occs:[]};
-  ZONES=[];PARCELS=[];DESIGN=[];CONTOURS=[];GEOIMG=[];
+  ZONES=[];PARCELS=[];DESIGN=[];CONTOURS=[];GEOIMG=[];CONTMETA=null;
   for(const id of REG.sel){
     const p=await regPack(id);if(!p)continue;
     PACKC[id]=p;
@@ -3190,6 +3203,7 @@ async function applyRegions(){ // 多选区：把选中的所有区域包合并�
     PARCELS.push(...(p.parcels||[]));
     DESIGN.push(...(p.design||[]));
     CONTOURS.push(...(p.contours||[]));
+    if(p.contour_meta&&p.contour_meta.region)CONTMETA=p.contour_meta.region;
     GEOIMG.push(...(p.geoimg||[]).map(g=>({...g})));
   }
   await store.set("region",REG.sel);
@@ -3358,6 +3372,13 @@ function allLayers(){
   out.push({id:"grp:nroad",name:"🛣 全国道路（OSM 全境）",count:NROAD.segs||1,kind:"vec",free:1,
     sub:`${NROAD.segs.toLocaleString()} 段已加载 · ${nrTot&&NROAD.have>=nrTot?"全国已存本机":"细节按视野加载"}`});
   for(const[k,n]of GEO_GROUPS)out.push({id:"grp:"+k,name:n,count:layerCount(k),kind:"vec"});
+  const cL=out.find(o=>o.id==="grp:contours");
+  if(cL){
+    const nReg=CONTOURS.filter(c=>c.k==="region").length;
+    cL.sub=CONTMETA
+      ?`厂区实测 2 m ${CONTOURS.length-nReg} 条 · 全区 ${CONTMETA.interval} m ${nReg} 条（${CONTMETA.src}）`
+      :`${CONTOURS.length} 条`;
+  }
   out.push({id:"grp:samp",name:"📍 取样点（平台共享）",count:PLAT.length,kind:"vec",
     sub:PLAT.length?`${PLAT.length} 个已上传的取样点`:"平台上还没有取样点"});
   out.push({id:"grp:lic",name:"📜 矿证边界",count:LIC_ROWS.length,kind:"vec",free:1,
@@ -3582,7 +3603,7 @@ async function renderGeoPage(){
         :REG.sel.length?`已选 ${REG.sel.length} 张图幅`:"还没选图幅")}
       ${GEOIMG.map(g=>layOf("img:"+g.src)).join("")}
       ${layOf("grp:litho")}${layOf("grp:faults")}${layOf("grp:occs")}<div style="display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px dashed #eef0f3"><div style="flex:1;min-width:0"><div style="font-size:14px">🔤 图上文字标注</div><div style="font-size:12px;color:var(--muted);margin-top:2px">关掉只留图形和颜色，图上不出字</div></div><input type="checkbox" data-lab="1"${labOn()?" checked":""} style="width:22px;height:22px;flex:none"></div>
-      <p class="hint" style="margin-top:8px">图幅影像、岩性、断层、地质图矿点都来自选中的区域资料包${REG.sel.length>1?`（图上合并 ${REG.sel.length} 张）`:""}；文字标注关掉后图形和颜色仍然保留。厂区设计、厂区等高线、土地证地块、矿证和取样点都归在「项目数据」里。</p>
+      <p class="hint" style="margin-top:8px">图幅影像、岩性、断层、地质图矿点都来自选中的区域资料包${REG.sel.length>1?`（图上合并 ${REG.sel.length} 张）`:""}；文字标注关掉后图形和颜色仍然保留。厂区设计、等高线、土地证地块、矿证和取样点都归在「项目数据」里。</p>
     </div>`;
   /* 矿证 / 取样点：平台的公共数据，归在「项目数据」档；区域资料档只放图幅资料、地质和目标。
      图幅卡上仍然报「本张图幅范围内有多少证 / 多少个点」，那是图幅的属性，不是这里的列表。 */
@@ -4538,7 +4559,7 @@ if(pwaBtn)pwaBtn.onclick=doInstall;
 renderInstall();
 
 /* ============ 版本检查：发布新版本后自动弹「更新」条 ============ */
-const APP_VER="20261209-1001";
+const APP_VER="20261209-1004";
 const APP_BUILD="SURV-8F3K"; /* 本 App 的唯一编号：矿区考察记录本 */
 const UPD_SNOOZE=30*60*1000; // 点「稍后」只压半小时；版本号一变立刻再提醒
 let updVer="",updSnoozedVer="",updSnoozedAt=0;

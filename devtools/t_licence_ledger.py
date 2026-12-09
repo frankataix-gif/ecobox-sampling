@@ -88,6 +88,9 @@ with sync_playwright() as p:
 
     box = pg.eval_on_selector_all("#lic_list .licrow, input[data-lic]", "els => els.length")
     check("卡里不再逐条列证", box == 0, box)
+    # 矿证卡在「项目数据」档，默认打开的是「区域资料」
+    pg.evaluate("async () => { await geoTab('project') }")
+    pg.wait_for_timeout(1500)
     check("总开关在", pg.eval_on_selector_all('input[data-lay="grp:lic"]', "els => els.length") == 1)
 
     pg.evaluate("async () => { await setLayer('grp:lic', true) }")

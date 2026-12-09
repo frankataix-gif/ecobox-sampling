@@ -30,11 +30,14 @@ def fetch_json(path):
 
 # 0. the pack itself, straight from the server
 pack = fetch_json("/geo_packs/serenje.json")
+site = [c for c in pack.get("contours") or [] if c.get("k") != "region"]
+region = [c for c in pack.get("contours") or [] if c.get("k") == "region"]
 check("资料包带厂区设计", len(pack.get("design") or []) == 2,
       " / ".join(d["n"] for d in pack.get("design") or []))
-check("资料包带 2m 等高线", len(pack.get("contours") or []) == 153,
-      "%d 条 %s-%s m" % (len(pack.get("contours") or []),
-                         pack["contours"][0]["e"], pack["contours"][-1]["e"]))
+check("资料包带 2m 等高线", len(site) == 153,
+      "%d 条 %s-%s m" % (len(site), site[0]["e"], site[-1]["e"]))
+check("资料包带矿区等高线", len(region) > 100,
+      "%d 条 %s-%s m" % (len(region), region[0]["e"], region[-1]["e"]))
 idx = fetch_json("/geo_packs/index.json")
 check("区域清单带版本号", any(p.get("v") == pack.get("v") for p in idx["packs"]), "v=%s" % pack.get("v"))
 
@@ -62,8 +65,9 @@ with sync_playwright() as p:
     check("选中 Serenje 资料包", bool(ok))
     n_design = pg.evaluate("() => DESIGN.length")
     n_cont = pg.evaluate("() => CONTOURS.length")
+    n_reg = pg.evaluate("() => CONTOURS.filter(c => c.k === 'region').length")
     check("应用读到厂区设计", n_design == 2, "%d 个面" % n_design)
-    check("应用读到等高线", n_cont == 153, "%d 条线" % n_cont)
+    check("应用读到等高线", n_cont == 153 + len(region), "%d 条线（矿区 %d）" % (n_cont, n_reg))
     name = pg.evaluate("() => DESIGN.map(d => d.n).join(' / ')")
     check("北区/南区都在", "北区（生活区）" in name and "南区（重选工厂）" in name, name)
 

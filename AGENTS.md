@@ -222,6 +222,19 @@
   `t_targets.py` 逐包断言这个置换。
 - 图层开关 `LAYER = {img:{},grp:{}}` 存 `kv.layer_sel`，**缺省=显示**；`layerOn("grp:x")` / `layerOn("img:x")` 是唯一判定，
   `setLayer()` 改完立刻重绘。`DEF_OFF`（等高线、厂区设计、土地证地块）在新建仓 / 换设备时默认关。
+- **等高线两级，同一层（`grp:contours`）**：包内 `contours[]` 用 `k` 区分——`site`（厂区实测 2 m，153 条）与
+  `region`（矿证全区 10 m，约 130 条）。来源写在 `contour_meta.region`（licence / interval / src / vintage），
+  别把两种精度混成一句「等高距 2 m」：区域线上下不准确，只能看走向和坡度。
+  `applyRegions()` 把这段元数据落到全局 `CONTMETA`，图层行副标题据此写「厂区实测 2 m N 条 · 全区 10 m M 条
+  （copernicus GLO-30）」，用户能一眼看出精度差别。
+- **区域等高线只由 `devtools/build_contours.py` 生成**（默认 Copernicus GLO-30 的 COG 走 `/vsicurl/`
+  只读本矿证窗口 → 10 m 线，剪掉厂区，`--sheet docs/maps/xxx.pdf` 出 A3 图幅；`--dem terrarium` 退回旧的
+  AWS 瓦片源），写完包会顺手把 `geo_packs/index.json` 的 `v` 一起升；只改包不改 index，老设备永远拿不到新图层。
+  只重出图不改数据时加 `--no-pack`，否则白升一版 `v`、所有手机重下 550 KB。
+- 绘制时 `region` 在 z<12 整层不画、z<13 只画 50 m 加粗（上百条全画在缩小的屏幕上就是一团棕）；
+  高程标注先按屏幕距离去重（78×30 px 内只留一个）再落字，否则同一座山头能叠七八个 `1350m`。
+- 相邻矿证的 `ring` 是 GeoJSON 顺序 `[lon,lat]`，画之前必须翻成 `[lat,lon]`——`build_contours.py` 早先直接
+  `P(p[1],p[0])` 反着来，图上的 36413 被甩到非洲另一边。
 - **定位的缩放按包围盒算，不写死档位**：`fitZoom()` 用要素包围盒反推级别。
   平台上 40 个取样点散在 4° 多里，写死 `z=11` 屏幕里一个点都没有。
 - **「📍 定位到…」两个坑，都踩过**（`t_jump.py` 盯着）：
