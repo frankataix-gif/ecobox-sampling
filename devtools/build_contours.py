@@ -350,6 +350,16 @@ def render_sheet(lon, lat, elev, contours, licence_ring, design, others, out,
 
     for o in others or []:
         xy = [P(p[0], p[1]) for p in o["ring"]]
+        if o.get("own"):
+            # 同一雇主的另一张证：地形连续，只画虚线界，不当成外来地块盖斜线
+            ax.add_patch(MplPoly(xy, closed=True, fill=False, ls=(0, (4, 2.5)),
+                                 ec="#b4143c", lw=1.1, zorder=6))
+            cx = sum(p[0] for p in xy) / len(xy)
+            cy = sum(p[1] for p in xy) / len(xy)
+            ax.text(cx, cy, o["label"], fontsize=5.6, color="#7f1030", ha="center",
+                    va="center", zorder=7,
+                    bbox=dict(boxstyle="round,pad=0.18", fc="white", ec="none", alpha=0.85))
+            continue
         ax.add_patch(MplPoly(xy, closed=True, fc=(1, 1, 1, 0.22), hatch="////",
                              ec="#94a3b8", lw=0.0, zorder=4))
         ax.add_patch(MplPoly(xy, closed=True, fill=False, ls=(0, (1.5, 2)),
@@ -435,9 +445,16 @@ def render_sheet(lon, lat, elev, contours, licence_ring, design, others, out,
            ([(0.34, 0.19, 0.08, 1.0)], 1.25, "-", "计曲线  %g m" % (interval * 5)),
            (["#b4143c"], 1.7, "-", "矿证边界 %s" % lic_no),
            (["#0b6bcb"], 0.9, (0, (5, 3)), "厂区设计范围（内含 2 m 实测等高线）")]
-    if others:
+    own_o = [o for o in others or [] if o.get("own")]
+    foreign = [o for o in others or [] if not o.get("own")]
+    if own_o:
+        leg.append((["#b4143c"], 1.1, (0, (4, 2.5)),
+                    "自有矿证 %s（虚线界，地形连续）"
+                    % "、".join(o["label"].replace("（同一雇主）", "") for o in own_o)))
+    if foreign:
         leg.append((["#7c8794"], 0.7, (0, (1.5, 2)),
-                    "相邻矿证 %s（斜线填充）" % "、".join(o["label"].replace("（相邻）", "") for o in others)))
+                    "相邻矿证 %s（斜线填充）"
+                    % "、".join(o["label"].replace("（相邻）", "") for o in foreign)))
     yy = top_y - 2.0
     for col, lw, style, txt in leg:
         fig.add_artist(Line2D([(mx + 1) / FW, (mx + 15) / FW], [yy / FH, yy / FH],
@@ -534,6 +551,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--area", default="serenje-1330nw")
     ap.add_argument("--licence", default="42881")
+    ap.add_argument("--merge", default="",
+                    help="同一雇主的其他矿证，等高线一并连续覆盖（逗号分隔，如 36413）")
     ap.add_argument("--pack", default="geo_packs/serenje.json")
     ap.add_argument("--dem", choices=("copernicus", "terrarium"), default="copernicus",
                     help="elevation source: GLO-30 COG read over HTTP (default) or terrarium tiles")
@@ -551,6 +570,13 @@ def main():
 
     props, ring = load_ring(a.area, a.licence)
     print("licence %s  %s  %d vertices" % (props.get("no"), props.get("name"), len(ring)))
+    merged = [m.strip() for m in (a.merge or "").split(",") if m.strip()]
+    own = []
+    for no in merged:
+        p2, r2 = load_ring(a.area, no)
+        own.append((str(p2.get("no")), r2))
+        print("merge %s  %s  %d vertices（同一雇主，等高线连续覆盖）"
+              % (p2.get("no"), " ".join(str(p2.get("name") or "").split()), len(r2)))
 
     cache = ROOT / ".cache" / "dem" / str(a.z)
     cache.mkdir(parents=True, exist_ok=True)
@@ -570,7 +596,12 @@ def main():
     z = gaussian_filter(elev, a.sigma) if a.sigma > 0 else elev
 
     licence = Polygon([(p[0], p[1]) for p in ring]).buffer(0)
-    clip = licence
+    clip = unary_union([licence] + [Polygon([(p[0], p[1]) for p in r]).buffer(0)
+                                    for _, r in own]).buffer(0)
+    if own:
+        print("contour mask = %d 个自有矿证的并集（%.2f km²）"
+              % (1 + len(own), clip.area * 111320.0 * 110574.0
+                 * math.cos(math.radians(float(np.mean([p[1] for p in ring])))) / 1e6))
     cuts = []
     pack = json.loads((ROOT / a.pack).read_text(encoding="utf-8-sig"))
     if a.cut_design:
@@ -579,7 +610,7 @@ def main():
             if g.is_valid and g.area > 0:
                 cuts.append(g)
         if cuts:
-            clip = licence.difference(unary_union(cuts).buffer(0))
+            clip = clip.difference(unary_union(cuts).buffer(0))
             print("cut out %d factory zone(s) from the contour mask" % len(cuts))
 
     lo = math.ceil(z.min() / a.interval) * a.interval
@@ -626,10 +657,13 @@ def main():
         for f in doc.get("features") or []:
             if str(f["properties"].get("no")) == str(a.licence):
                 continue
+            no = str(f["properties"].get("no"))
+            is_own = no in [m[0] for m in own]
             others.append({"ring": f["geometry"]["coordinates"][0],
-                           "label": "%s-HQ-SEL（相邻）" % f["properties"].get("no")
+                           "own": is_own,
+                           "label": ("%s-HQ-SEL（同一雇主）" if is_own else "%s-HQ-SEL（相邻）") % no
                            if "SEL" in (f["properties"].get("name") or "")
-                           else "%s（相邻）" % f["properties"].get("no")})
+                           else ("%s（同一雇主）" if is_own else "%s（相邻）") % no})
         render_sheet(lon, lat, z, out, ring, pack.get("design"), others, a.sheet,
                      a.interval, "%s 矿区等高线图" % props.get("no"),
                      site=[c for c in pack.get("contours") or [] if c.get("k") != "region"],
@@ -650,6 +684,7 @@ def main():
     pack["contours"] = site + out
     pack["contour_meta"] = {"region": {"licence": props.get("no"), "interval": a.interval,
                                        "src": src,
+                                       "covers": [str(props.get("no"))] + [m[0] for m in own],
                                        "vintage": "Copernicus GLO-30 (1 arcsec)"
                                        if a.dem == "copernicus" else "SRTM ~30 m"}}
     pack["v"] = int(pack.get("v") or 1) + 1
