@@ -71,10 +71,11 @@ with sync_playwright() as p:
           all(v == 0 for k, v in pg.evaluate(COUNT).items() if k != "sampling-data"),
           str(pg.evaluate(COUNT)))
 
-    # 4. 状态句按本机缓存说真话
+    # 4. 状态句按本机缓存说真话：补完了说「已存」，还在后台补就说「正在补 x/y」，两种都算真话
     pg.wait_for_timeout(1000)
     status = pg.inner_text("#geo_page")
-    check("状态句显示已存片数", ("已存" in status and "片" in status) or "已存本机" in status,
+    check("状态句显示已存片数",
+          ("片" in status and ("已存" in status or "正在补" in status)) or "已存本机" in status,
           [l for l in status.splitlines() if "片" in l][:1])
 
     # 4b. 补全后不该再留一个按不动的「补齐」按钮，也不该重复报同一组数字

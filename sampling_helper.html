@@ -101,16 +101,23 @@ textarea{min-height:64px;resize:vertical}
 .gpsrow{display:flex;gap:6px;margin-top:8px}
 .gpsrow .btn{flex:1 1 0;min-width:0;padding:7px 4px;font-size:13px;min-height:36px;white-space:nowrap}
 .tabs{display:flex;gap:6px;margin-bottom:10px}
-.tabs button{flex:1;min-width:0;white-space:nowrap;overflow:hidden;border:1.5px solid #cbd5e1;background:#fff;color:#1e293b;border-radius:9px;padding:8px 0;font-size:14px;font-weight:600;min-height:38px}
+.tabs button{flex:1;min-width:0;white-space:nowrap;overflow:hidden;border:1.5px solid #cbd5e1;background:#fff;color:#1e293b;border-radius:9px;padding:8px 0;font-size:14px;font-weight:600;min-height:38px;
+  touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:background .12s,color .12s,border-color .12s}
 @media (max-width:359px){.tabs button{font-size:12px}}
 .tabs button.on{background:var(--primary);border-color:var(--primary);color:#fff}
+/* 手指按下去立刻有反馈，不等重画 */
+.tabs button:active{background:#e2e8f0;border-color:#94a3b8}
+.tabs button.on:active{background:var(--primary);border-color:var(--primary);filter:brightness(.9)}
 .tabs button{position:relative}
 .tabdot{position:absolute;top:4px;right:6px;width:8px;height:8px;border-radius:50%;background:var(--danger);box-shadow:0 0 0 2px #fff}
-/* 地质页分档：跟着页头粘住，长列表滚到一半也能换档；top 由脚本按页头高度设 */
-#geo_tabs{position:sticky;z-index:45;background:var(--bg);margin:-4px -12px 10px;padding:8px 12px;box-shadow:0 6px 8px -8px rgba(0,0,0,.22)}
+/* 地质页分档：跟着页头粘住，长列表滚到一半也能换档；top 由脚本按页头高度设。
+   按钮比 .tabs 基础大一档——现场戴手套点，热区给到 46px */
+#geo_tabs{position:sticky;z-index:45;background:var(--bg);margin:0 -12px 10px;padding:8px 12px;box-shadow:0 6px 8px -8px rgba(0,0,0,.22);gap:8px}
+#geo_tabs button{min-height:46px;padding:0 4px;font-size:15px;border-radius:10px}
+@media (max-width:359px){#geo_tabs button{font-size:13px}}
 /* 区域资料顶部的图幅切换：一条一张图幅，横向可滑 */
 #reg_chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 10px}
-#reg_chips button{flex:none;padding:7px 13px;border-radius:999px;border:1px solid var(--border);background:#fff;color:var(--muted);font-size:13px;white-space:nowrap}
+#reg_chips button{flex:none;min-height:38px;padding:7px 14px;border-radius:999px;border:1px solid var(--border);background:#fff;color:var(--muted);font-size:13px;white-space:nowrap;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 #reg_chips button.on{border-color:var(--primary);background:var(--primary);color:#fff;font-weight:600}
 .toolbar{display:flex;gap:8px;margin-bottom:8px}
 .toolbar input{flex:1;min-height:42px}
@@ -479,7 +486,7 @@ progress{width:100%;height:10px;margin-top:8px}
 
     <div class="card">
       <h3>ℹ️ 关于</h3>
-      <p style="font-size:13px;margin:0 0 10px">版本 <b id="set_ver">20261207-1002</b> · 编号 <b id="set_build">SURV-8F3K</b></p>
+      <p style="font-size:13px;margin:0 0 10px">版本 <b id="set_ver">20261207-1003</b> · 编号 <b id="set_build">SURV-8F3K</b></p>
       <button class="btn primary block hidden" id="btn_now" style="margin-bottom:8px">⬆️ 立即更新到 <span id="now_ver"></span></button>
       <button class="btn secondary block" id="btn_update">🔄 检查更新</button>
       <div id="install_card" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border)">
@@ -512,8 +519,6 @@ progress{width:100%;height:10px;margin-top:8px}
   </section>
 
   <section id="pg-geo" class="hidden">
-    <h2>⛰ 地质图</h2>
-    <p class="hint" style="margin:-6px 0 12px">勾选后地图上直接显示，取消勾选就藏起来。这里的选择会一直记住，下次开 App 不用重选。</p>
     <div id="geo_page"></div>
   </section>
 </main>
@@ -3453,9 +3458,14 @@ function projPickable(){
 const htx=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 
 /* 分栏切换：页面按钮和自动化都用这一处 */
+/* 手指一按就先把档位点亮，别等重画完（重画要读本机数据）才变色 */
+function markTab(k){
+  const el=$("geo_tabs");if(!el)return;
+  el.querySelectorAll("button[data-gtab]").forEach(b=>b.classList.toggle("on",b.dataset.gtab===k));
+}
 window.geoTab=async k=>{
   if(!["region","national","project"].includes(k))return;
-  GTAB=k;GTAB_READY=true;store.set("geo_tab",k);await renderGeoPage();geoTop();
+  GTAB=k;GTAB_READY=true;markTab(k);store.set("geo_tab",k);await renderGeoPage();geoTop();
 };
 /* 切档/重建后把分栏顶到页头下，别让人滚到一半换档后停在半空 */
 function stickH(){ // 离线提示条也是 sticky，分栏得让开它
@@ -3697,7 +3707,7 @@ async function renderGeoPage(){
     if(!b)return;
     if(b.dataset.gtab){
       if(b.dataset.gtab===GTAB)return;
-      GTAB=b.dataset.gtab;store.set("geo_tab",GTAB);
+      GTAB=b.dataset.gtab;markTab(GTAB);store.set("geo_tab",GTAB);
       await renderGeoPage();geoTop();return;
     }
     if(b.dataset.pjopen){
@@ -4562,7 +4572,7 @@ if(pwaBtn)pwaBtn.onclick=doInstall;
 renderInstall();
 
 /* ============ 版本检查：发布新版本后自动弹「更新」条 ============ */
-const APP_VER="20261207-1002";
+const APP_VER="20261207-1003";
 const APP_BUILD="SURV-8F3K"; /* 本 App 的唯一编号：矿区考察记录本 */
 const UPD_SNOOZE=30*60*1000; // 点「稍后」只压半小时；版本号一变立刻再提醒
 let updVer="",updSnoozedVer="",updSnoozedAt=0;

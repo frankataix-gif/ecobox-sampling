@@ -176,6 +176,12 @@
 - **矿证 / 取样点两张卡在「项目数据」档，不随图幅收窄**：它们列的是平台上的全部数据，定位也是全局的
   （`data-jump="lic"` / `"samp"` → `JUMP.lic` / `JUMP.samp`）。图幅卡里那行「矿证 N · 取样点 M」只是这张
   图幅范围内的条数（`licsIn()` / `sampsIn()`），别把它当成列表。想按图幅看数据就点图幅卡，别再把两张卡挪回区域资料档。
+- **`pg-geo` 里只有 `#geo_page`，没有第二级大标题**：页面一进来就是三档分栏，别再加 `<h2>⛰ 地质图</h2>`
+  和「勾选后地图上直接显示…」那段说明——手机上白占一屏，卡片本身已经写清开关含义（`t_geo_cat.py` 盯着）。
+- **分栏按钮是手指热区**：`#geo_tabs button` 单独给到 `min-height:46px / font-size:15px`（`.tabs` 基础 38px
+  留给采集页的取样/行程两档，别一起改大，那边要省纵向空间）。按钮带 `touch-action:manipulation`
+  （去掉 300ms 双击缩放延迟）和 `:active` 反馈；点档时先 `markTab(k)` 立刻点亮再 `renderGeoPage()`，
+  否则要等读本机数据（20–40ms，弱机型更久）才变色，现场会觉得「点了没反应」。
 - **分栏是 sticky 的**：`#geo_tabs` 用 `.tabs` 那套样式 + `position:sticky`，`top` 由 `stickH()` 算
   （页头 + 离线提示条的真实高度，提示条显隐时 MutationObserver 跟着改）。切档后 `geoTop()` 把页顶到分栏下面。
   **不要退回「整页重排」**：`renderGeoPage()` 会因后台补齐路网 / 换底图被反复调用，画完用 `window.scrollY`

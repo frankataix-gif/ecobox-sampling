@@ -53,6 +53,24 @@ with sync_playwright() as p:
     check("三档都在", pg.evaluate(
         "() => [...document.querySelectorAll('#geo_page button[data-gtab]')].map(b => b.dataset.gtab)")
         == ["region", "national", "project"])
+    # 页顶不挂大标题和说明：直接进分栏，现场少滚一屏
+    check("地质页顶部没有标题", pg.evaluate(
+        "() => !document.querySelector('#pg-geo h2')"))
+    check("地质页顶部没有说明段", pg.evaluate(
+        "() => ![...document.querySelectorAll('#pg-geo > p')].length"))
+    # 戴手套点得动：三档按钮至少 44px 高（手指热区），且按下立刻高亮
+    boxes = pg.evaluate("() => [...document.querySelectorAll('#geo_page button[data-gtab]')]"
+                        ".map(b => Math.round(b.getBoundingClientRect().height))")
+    check("三档按钮够高", all(h >= 44 for h in boxes), str(boxes))
+    lit = pg.evaluate("""() => {
+      const b = document.querySelector('#geo_page button[data-gtab="project"]');
+      b.click();
+      const on = [...document.querySelectorAll('#geo_page button[data-gtab]')]
+        .filter(x => x.classList.contains('on')).map(x => x.dataset.gtab);
+      return on;
+    }""")
+    check("按下立刻点亮", lit == ["project"], str(lit))
+    pg.wait_for_timeout(1200)
     ids = pg.evaluate("() => allLayers().map(L => L.id)")
     shown = []
     for k in ("region", "national", "project"):
