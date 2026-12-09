@@ -95,34 +95,56 @@ with sync_playwright() as p:
     check("36413 也有等高线", hole >= 12, "%d 条穿过" % hole)
 
     # 1. park the map in the middle of 42881 (west massif near 30.10/-13.13)
-    pg.evaluate("async () => { await setLayer('grp:contours', true); map.centerOn(-13.128, 30.105); map.z = 13; map.draw(); }")
+    pg.evaluate("async () => { await setLayer('grp:regioncon', true); map.centerOn(-13.128, 30.105); map.z = 13; map.draw(); }")
     pg.wait_for_timeout(2500)
     on = pg.evaluate(BROWN)
-    pg.evaluate("() => setLayer('grp:contours', false)")
+    pg.evaluate("() => setLayer('grp:regioncon', false)")
     pg.wait_for_timeout(1500)
     off = pg.evaluate(BROWN)
     check("矿区等高线画在图上", on > off + 400, "棕=%d 关=%d" % (on, off))
 
+    # 1b. the two contour layers are independent: each counts only its own lines
+    split = pg.evaluate("""() => {
+      const rows = allLayers();
+      const s = rows.find(o => o.id === 'grp:contours');
+      const r = rows.find(o => o.id === 'grp:regioncon');
+      const site = CONTOURS.filter(c => c.k !== 'region').length;
+      return { site, reg: CONTOURS.length - site,
+               sName: s && s.name, rName: r && r.name,
+               sCount: s && s.count, rCount: r && r.count,
+               sSub: s && s.sub, rSub: r && r.sub };
+    }""")
+    check("厂区层只数实测线", split["sCount"] == split["site"], "%d 条" % split["sCount"])
+    check("全区层只数 DEM 线", split["rCount"] == split["reg"], "%d 条" % split["rCount"])
+    check("两层名字分开", "2 m" in (split["sName"] or "") and "5 m" in (split["rName"] or ""),
+          "%s | %s" % (split["sName"], split["rName"]))
+    check("两层各自说明来源", "实测" in (split["sSub"] or "") and "copernicus" in (split["rSub"] or "").lower(),
+          "%s | %s" % (split["sSub"], split["rSub"]))
+
     # 2. at z12 only the index curves (5 x interval = 25 m) survive, and no labels
     pg.evaluate("""
       async () => {
-        await setLayer('grp:contours', true);
+        await setLayer('grp:regioncon', true);
         map.centerOn(-13.128, 30.105); map.z = 12; map.draw();
       }""")
     pg.wait_for_timeout(2500)
     z12 = pg.evaluate(BROWN)
     check("z12 仍画加粗线", z12 > 200, "棕=%d" % z12)
 
-    # 3. layer switch reports the combined count on the geo page
+    # 3. both layers sit in the geo page as separate switch rows with truthful counts
     pg.click('nav button[data-pg="pg-geo"]')
     pg.wait_for_timeout(1200)
     pg.evaluate("() => geoTab('project')")
     pg.wait_for_timeout(1200)
-    cnt = pg.evaluate("() => layerCount('contours')")
-    check("开关数字含矿区线", cnt == len(reg) + 153, "%d" % cnt)
-    sub = pg.evaluate("() => (allLayers().find(o => o.id === 'grp:contours') || {}).sub || ''")
-    check("图层行报出数据源", "5 m" in sub and "copernicus" in sub.lower(), sub)
+    cnt = pg.evaluate("() => [layerCount('contours'), layerCount('regioncon')]")
+    check("厂区开关只数实测线", cnt[0] == 153, str(cnt))
+    check("全区开关只数 DEM 线", cnt[1] == len(reg), str(cnt))
+    sub = pg.evaluate("() => (allLayers().find(o => o.id === 'grp:regioncon') || {}).sub || ''")
+    check("图层行报出数据源", "5 m" in sub or "copernicus" in sub.lower(), sub)
     check("图层行点名 36413", "36413" in sub, sub)
+    boxes = pg.evaluate("() => [...document.querySelectorAll('#geo_page input[data-lay]')]"
+                        ".map(e => e.dataset.lay)")
+    check("两套等高线各有开关", {"grp:contours", "grp:regioncon"} <= set(boxes), str(boxes))
     b.close()
 
 print("PASS" if bad == 0 else "FAIL (%d)" % bad)

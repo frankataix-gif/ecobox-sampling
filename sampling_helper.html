@@ -486,7 +486,7 @@ progress{width:100%;height:10px;margin-top:8px}
 
     <div class="card">
       <h3>ℹ️ 关于</h3>
-      <p style="font-size:13px;margin:0 0 10px">版本 <b id="set_ver">20261209-1005</b> · 编号 <b id="set_build">SURV-8F3K</b></p>
+      <p style="font-size:13px;margin:0 0 10px">版本 <b id="set_ver">20261209-1007</b> · 编号 <b id="set_build">SURV-8F3K</b></p>
       <button class="btn primary block hidden" id="btn_now" style="margin-bottom:8px">⬆️ 立即更新到 <span id="now_ver"></span></button>
       <button class="btn secondary block" id="btn_update">🔄 检查更新</button>
       <div id="install_card" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border)">
@@ -703,9 +703,10 @@ let GEOIMG=[];
 let LAYER={img:{},grp:{}}; // 缺省=显示，0=关闭
 const GEO_GROUPS=[["litho","岩性分区"],["abc","A/B/C 潜力分区"],["faults","断层线"],
   ["occs","地质图矿点"],["parcels","土地证地块"],
-  ["design","厂区设计（北区/南区）"],["contours","等高线（厂区实测 + 全区）"]];
-// 新建仓/换设备时这三层默认关：等高线、厂区设计、土地证地块，是野外最容易糊住路的东西
-const DEF_OFF=new Set(["contours","design","parcels"]);
+  ["design","厂区设计（北区/南区）"],
+  ["contours","⛰ 等高线 · 厂区实测 2 m"],["regioncon","⛰ 等高线 · 全矿证 5 m"]];
+// 新建仓/换设备时这几层默认关：两套等高线、厂区设计、土地证地块，是野外最容易糊住路的东西
+const DEF_OFF=new Set(["contours","regioncon","design","parcels"]);
 function layerOn(id){
   const i=id.indexOf(":"),key=id.slice(i+1);
   const v=(id.slice(0,i)==="img"?LAYER.img:LAYER.grp)[key];
@@ -2842,25 +2843,30 @@ function initMap(){if(map){map.draw();return}
         ctx.fillText(D.n,lcx/D.r.length+4,lcy/D.r.length)}
       }
     }
-    // 等高线：厂区 2 m 实测（每 10 m 加粗）+ 矿证全区 DEM（间隔见 CONTMETA，每 5 条加粗）
-    if(layerOn("grp:contours")&&CONTOURS.length&&map.z>=11){
+    // 等高线拆两层：厂区实测 2 m（组 grp:contours，每 10 m 加粗）、
+    // 全矿证 DEM 5 m（组 grp:regioncon，每 5 条加粗）。精度差一个数量级，不能混在一个开关里。
+    if(CONTOURS.length&&map.z>=11){
       const[ca,co1]=map.toLL(0,0),[cb,co2]=map.toLL(w,h);
       const cv=b=>!(b[2]<Math.min(ca,cb)||b[0]>Math.max(ca,cb)||b[3]<Math.min(co1,co2)||b[1]>Math.max(co1,co2));
       ctx.lineJoin="round";ctx.lineCap="round";
       const labs=[];
-      for(const C of CONTOURS){
-        const reg=C.k==="region",step=reg?((CONTMETA&&+CONTMETA.interval||10)*5):10;
+      for(const[gid,reg]of[["grp:contours",false],["grp:regioncon",true]]){
+        if(!layerOn(gid))continue;
         if(reg&&map.z<12)continue;
-        const major=C.e%step===0;
-        if(map.z<13&&!major)continue;
-        if(!cv(C.b))continue;
-        ctx.beginPath();
-        C.p.forEach((pt,i)=>{const[qx,qy]=map.toPx(pt[0],pt[1]);i?ctx.lineTo(qx,qy):ctx.moveTo(qx,qy)});
-        ctx.strokeStyle=major?"rgba(146,64,14,.8)":"rgba(146,64,14,.45)";
-        ctx.lineWidth=(major?1.5:0.9)*(reg?0.8:1);ctx.stroke();
-        if(major&&labOn()&&map.z>=(reg?13:15)){
-          const mid=C.p[Math.floor(C.p.length/2)],[lx,ly]=map.toPx(mid[0],mid[1]);
-          if(lx>0&&lx<w&&ly>0&&ly<h)labs.push([lx,ly,Math.round(C.e)]);
+        const step=reg?((CONTMETA&&+CONTMETA.interval||10)*5):10;
+        for(const C of CONTOURS){
+          if((C.k==="region")!==reg)continue;
+          const major=C.e%step===0;
+          if(map.z<13&&!major)continue;
+          if(!cv(C.b))continue;
+          ctx.beginPath();
+          C.p.forEach((pt,i)=>{const[qx,qy]=map.toPx(pt[0],pt[1]);i?ctx.lineTo(qx,qy):ctx.moveTo(qx,qy)});
+          ctx.strokeStyle=major?"rgba(146,64,14,.8)":"rgba(146,64,14,.45)";
+          ctx.lineWidth=(major?1.5:0.9)*(reg?0.8:1);ctx.stroke();
+          if(major&&labOn()&&map.z>=(reg?13:15)){
+            const mid=C.p[Math.floor(C.p.length/2)],[lx,ly]=map.toPx(mid[0],mid[1]);
+            if(lx>0&&lx<w&&ly>0&&ly<h)labs.push([lx,ly,Math.round(C.e)]);
+          }
         }
       }
       // 高程标注按屏幕距离去重，避免密集成团
@@ -3156,6 +3162,13 @@ function initMap(){if(map){map.draw();return}
     land(bboxOf(DESIGN,s=>s.b));
     toast("已定位到厂区（北区 / 南区）");
   };
+  JUMP.regioncon=()=>{
+    if(!regCont().length){toast("全区等高线还没加载 · 先在「区域资料」里选一个资料包",4000);return}
+    land(bboxOf(regCont(),c=>c.b));
+    // 整个矿证 14 km 宽，装进手机屏只有 z11，而 z<12 一条线都不画：至少落到能看清线的档
+    if(map.z<13){map.z=13;map.draw()}
+    toast("已定位到全矿证 5 m 等高线");
+  };
   JUMP.bb=(b,label)=>{ // 自建项目 / 图幅都只存了范围：直接按 bbox 落地
     if(!Array.isArray(b)||b.length<4){toast("这个项目没存范围 · 先打开地图或选一个区域再重建");return}
     const[a1,o1,a2,o2]=b.map(Number);
@@ -3238,7 +3251,12 @@ async function renderRegChips(){ // 地图上只挂已选区域的标签；地�
   });
 }
 /* ============ 地质图页：选资料、开关图层（选择一直记住） ============ */
-function layerCount(k){return k==="parcels"?PARCELS.length:k==="design"?DESIGN.length:k==="contours"?CONTOURS.length:(GEO[k]||[]).length}
+/* 等高线按精度分两组：contours=厂区实测 2 m，regioncon=全矿证 DEM */
+const regCont=()=>CONTOURS.filter(c=>c.k==="region");
+function layerCount(k){
+  return k==="parcels"?PARCELS.length:k==="design"?DESIGN.length
+    :k==="contours"?CONTOURS.length-regCont().length
+    :k==="regioncon"?regCont().length:(GEO[k]||[]).length}
 /* ============ 取样记录：和 /records.html 是同一份数据 ============ */
 const REC_URL="records.json";
 const MEDIA_BASE="https://ecobox-media.frankataix.workers.dev";
@@ -3372,14 +3390,16 @@ function allLayers(){
   out.push({id:"grp:nroad",name:"🛣 全国道路（OSM 全境）",count:NROAD.segs||1,kind:"vec",free:1,
     sub:`${NROAD.segs.toLocaleString()} 段已加载 · ${nrTot&&NROAD.have>=nrTot?"全国已存本机":"细节按视野加载"}`});
   for(const[k,n]of GEO_GROUPS)out.push({id:"grp:"+k,name:n,count:layerCount(k),kind:"vec"});
-  const cL=out.find(o=>o.id==="grp:contours");
-  if(cL){
-    const nReg=CONTOURS.filter(c=>c.k==="region").length;
+  const nReg=regCont().length,nSite=CONTOURS.length-nReg;
+  const sL=out.find(o=>o.id==="grp:contours");
+  if(sL)sL.sub=nSite?`${nSite} 条 · RTK/无人机实测地形，可量坡度、算土方`:"本资料包没有厂区实测线";
+  const rL=out.find(o=>o.id==="grp:regioncon");
+  if(rL){
     if(CONTMETA&&+CONTMETA.interval){
       const cov=(CONTMETA.covers||[]).filter(x=>x!==String(CONTMETA.licence));
-      cL.name=`等高线（厂区实测 + 全区 ${+CONTMETA.interval} m）`;
-      cL.sub=`厂区实测 2 m ${CONTOURS.length-nReg} 条 · 全区 ${+CONTMETA.interval} m ${nReg} 条（${CONTMETA.src}${cov.length?"，含 "+cov.join("、"):""}）`;
-    }else cL.sub=`${CONTOURS.length} 条`;
+      rL.name=`⛰ 等高线 · 全矿证 ${+CONTMETA.interval} m`;
+      rL.sub=`${nReg} 条 · ${CONTMETA.src}${cov.length?"，含 "+cov.join("、"):""}（卫星反演，只看向与坡向）`;
+    }else rL.sub=`${nReg} 条`;
   }
   out.push({id:"grp:samp",name:"📍 取样点（平台共享）",count:PLAT.length,kind:"vec",
     sub:PLAT.length?`${PLAT.length} 个已上传的取样点`:"平台上还没有取样点"});
@@ -3392,8 +3412,13 @@ function allLayers(){
   return out;
 }
 /* ============ 项目：一块地 + 一组图层存成一条，工地上点「定位」就回去 ============ */
-const PROJ_BUILTIN={id:"plant",name:"厂区（北区/南区）",note:"厂区设计 · 2 m 等高线 · 土地证地块",
-  layers:["grp:design","grp:contours","grp:parcels"],builtin:1,jump:"plant"};
+/* 内置两个项目：厂区（实测 2 m）与全矿证（DEM 5 m）。两套等高线精度差一个数量级，
+   各自成卡、各自开关，避免在野外把卫星反演的线当成实测线用。 */
+const PROJ_BUILTIN=[
+  {id:"plant",name:"厂区（北区/南区）",note:"厂区设计 · 2 m 实测等高线 · 土地证地块",
+   layers:["grp:design","grp:contours","grp:parcels"],builtin:1,jump:"plant"},
+  {id:"region5",name:"全矿证（5 m 等高线）",note:"42881 + 36413 · Copernicus GLO-30",
+   layers:["grp:regioncon"],builtin:1,jump:"regioncon"}];
 let GTAB="region", GTAB_READY=false;   // 地质页分栏：region 区域资料 / national 全国数据 / project 项目数据
 let GREG="", GREG_READY=false;         // 区域资料里正在看哪一张图幅；"" = 全部（存 kv.geo_region）
 let PROJ=[];                                  // 自建：{id,name,note,layers:[id],bb:[la1,lo1,la2,lo2]}
@@ -3407,7 +3432,7 @@ async function loadProj(){
   return PROJ;
 }
 const saveProj=()=>store.set("geo_projects",PROJ);
-const projAll=()=>[PROJ_BUILTIN].concat(PROJ);
+const projAll=()=>PROJ_BUILTIN.concat(PROJ);
 /* 本机读回来的一律洗一遍：别让半截数据把整页渲染打挂 */
 function cleanProj(v){
   if(!Array.isArray(v))return[];
@@ -4561,7 +4586,7 @@ if(pwaBtn)pwaBtn.onclick=doInstall;
 renderInstall();
 
 /* ============ 版本检查：发布新版本后自动弹「更新」条 ============ */
-const APP_VER="20261209-1005";
+const APP_VER="20261209-1007";
 const APP_BUILD="SURV-8F3K"; /* 本 App 的唯一编号：矿区考察记录本 */
 const UPD_SNOOZE=30*60*1000; // 点「稍后」只压半小时；版本号一变立刻再提醒
 let updVer="",updSnoozedVer="",updSnoozedAt=0;

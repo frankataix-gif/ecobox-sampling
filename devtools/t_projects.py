@@ -68,8 +68,10 @@ with sync_playwright() as p:
     prj = tab_layers("project")
     check("道路/bold 在全国数据", {"grp:nroad", "grp:roadbold"} <= set(nat), str(nat))
     check("厂区三层 + 矿证/取样点在项目数据",
-          set(prj) == {"grp:design", "grp:contours", "grp:parcels", "grp:lic", "grp:samp"}, str(prj))
-    check("区域档不重复列厂区层", not {"grp:design", "grp:contours"} & set(reg), str(reg[:6]))
+          set(prj) == {"grp:design", "grp:contours", "grp:regioncon",
+                       "grp:parcels", "grp:lic", "grp:samp"}, str(prj))
+    check("区域档不重复列厂区层", not {"grp:design", "grp:contours", "grp:regioncon"} & set(reg),
+          str(reg[:6]))
     check("矿证/取样点不在区域档", not {"grp:lic", "grp:samp"} & set(reg), str(reg))
     check("岩性/断层/地质图矿点在区域档", {"grp:litho", "grp:faults", "grp:occs"} <= set(reg))
 
@@ -131,10 +133,15 @@ with sync_playwright() as p:
     # ---- 3. 自建项目 ----
     pg.evaluate("() => geoTab('project')")
     pg.wait_for_timeout(1200)
-    check("内置厂区有定位", pg.evaluate(
+    check("内置项目都有定位", pg.evaluate(
         "() => [...document.querySelectorAll('#geo_page button[data-pjump]')].map(b=>b.dataset.pjump)")
-        == ["plant"])
-    check("内置厂区不能删", pg.evaluate(
+        == ["plant", "region5"])
+    heads_board = pg.evaluate("() => [...document.querySelectorAll('#geo_page .card h3')]"
+                              ".map(h=>h.textContent.trim())")
+    check("两套等高线各成一张卡",
+          any("厂区" in h and "2 m" in h for h in heads_board)
+          and any("全矿证" in h and "5 m" in h for h in heads_board), " / ".join(heads_board))
+    check("内置项目不能删", pg.evaluate(
         "() => !document.querySelector('#geo_page button[data-pdel]')"))
 
     pg.click('#geo_page button[data-pjopen]')

@@ -221,11 +221,12 @@
   任何地方再自己索引 bbox 都是错的——两边数值都合理，顺序错了不会报错，只会「查不到」。
   `t_targets.py` 逐包断言这个置换。
 - 图层开关 `LAYER = {img:{},grp:{}}` 存 `kv.layer_sel`，**缺省=显示**；`layerOn("grp:x")` / `layerOn("img:x")` 是唯一判定，
-  `setLayer()` 改完立刻重绘。`DEF_OFF`（等高线、厂区设计、土地证地块）在新建仓 / 换设备时默认关。
-- **等高线两级，同一层（`grp:contours`）**：包内 `contours[]` 用 `k` 区分——`site`（厂区实测 2 m，153 条）与
-  `region`（全矿证区 DEM 5 m，273 条）。来源写在 `contour_meta.region`（licence / interval / src / vintage / covers），
-  别把两种精度混成一句「等高距 2 m」：区域线上下不准确，只能看走向和坡度。
-  `applyRegions()` 把这段元数据落到全局 `CONTMETA`，图层行名字与副标题据此生成，用户能一眼看出精度差别。
+  `setLayer()` 改完立刻重绘。`DEF_OFF`（两套等高线、厂区设计、土地证地块）在新建仓 / 换设备时默认关。
+- **等高线是两层两个开关，别合并**：包内 `contours[]` 用 `k` 区分——`site`（厂区实测 2 m，153 条，组 `grp:contours`）
+  与 `region`（全矿证 DEM 5 m，273 条，组 `grp:regioncon`）。两者精度差一个数量级，混在一个开关里野外会把
+  卫星反演的线当成实测线用。来源写在 `contour_meta.region`（licence / interval / src / vintage / covers），
+  `applyRegions()` 落到全局 `CONTMETA`，图层行名字与副标题据此生成，并各自只数自己那部分（`layerCount`）。
+  「项目数据」档里对应两张内置卡：厂区（2 m 实测）、全矿证（5 m），各带定位按钮（`JUMP.plant` / `JUMP.regioncon`）。
   **计曲线步长 = `CONTMETA.interval * 5`，别写死 50**：改等高距时（10 m→5 m→2 m）不跟着变，图上就全是同色细线。
 - **区域等高线只由 `devtools/build_contours.py` 生成**（默认 Copernicus GLO-30 的 COG 走 `/vsicurl/`
   只读本矿证窗口，`--interval` 定等高距，剪掉厂区，`--sheet docs/maps/xxx.pdf` 出 A3 图幅；`--dem terrarium`
