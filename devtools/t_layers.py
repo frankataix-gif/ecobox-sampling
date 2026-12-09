@@ -97,6 +97,8 @@ with sync_playwright() as p:
     pg.wait_for_timeout(900)
     shown = pg.eval_on_selector("#dlmodal", "e => !e.classList.contains('hidden')")
     check("点查看会跳到该区域", shown is False)
+    # 下载记录只留在面板里，不再往地图上画绿框（框会假装「这片能离线看」）
+    check("地图不画下载范围框", pg.evaluate("() => map.dlBoxes === undefined"))
     # 7. 把当前视野的瓦片都塞进缓存 → 面板应明确说"已下载完整"且按钮不可点
     pg.evaluate("""async () => {
       const v = viewJobs();

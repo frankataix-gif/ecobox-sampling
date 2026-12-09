@@ -486,7 +486,7 @@ progress{width:100%;height:10px;margin-top:8px}
 
     <div class="card">
       <h3>ℹ️ 关于</h3>
-      <p style="font-size:13px;margin:0 0 10px">版本 <b id="set_ver">20261209-1000</b> · 编号 <b id="set_build">SURV-8F3K</b></p>
+      <p style="font-size:13px;margin:0 0 10px">版本 <b id="set_ver">20261209-1001</b> · 编号 <b id="set_build">SURV-8F3K</b></p>
       <button class="btn primary block hidden" id="btn_now" style="margin-bottom:8px">⬆️ 立即更新到 <span id="now_ver"></span></button>
       <button class="btn secondary block" id="btn_update">🔄 检查更新</button>
       <div id="install_card" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border)">
@@ -2726,15 +2726,8 @@ function initMap(){if(map){map.draw();return}
   map.toLL=(px,py)=>{const w=cv.width/devicePixelRatio,h=cv.height/devicePixelRatio;
     const x=(px-w/2)/TILE+map.cx*scale(),y=(py-h/2)/TILE+map.cy*scale();
     return[y2lat(y,map.z),x2lon(x,map.z)]};
-  /* 已下载离线地图的区域框：从下载记录里读，画在地图上，一眼看出哪片下过 */
-  map.dlBoxes=[];
-  (async()=>{
-    try{
-      const log=(await store.get("dl_log"))||[];
-      map.dlBoxes=log.filter(e=>Array.isArray(e.bb)).map(e=>({bb:e.bb,label:e.label||"已下载",at:e.at}));
-      map.draw();
-    }catch(e){}
-  })();
+  /* 下载过的区域不再画在地图上：绿框只能表示「记过一笔」，不保证瓦片还在，
+     野外看到 ✅ 反而会误判。查哪儿下过请看下载面板的「📚 已下载的区域」。 */
   let _drawing=false,_again=false,_raf=0;
   map.draw=async()=>{ // 防重入：绘制中再调用则结束后补一次
     if(_drawing){_again=true;return}
@@ -2775,27 +2768,6 @@ function initMap(){if(map){map.draw();return}
         const cx=(p1[0]+p2[0])/2,cy=(p1[1]+p2[1])/2,iw=p2[0]-p1[0],ih=p2[1]-p1[1];
         ctx.save();ctx.translate(cx,cy);if(g.rot)ctx.rotate(-g.rot*Math.PI/180);
         ctx.globalAlpha=.85;ctx.drawImage(g._im,-iw/2,-ih/2,iw,ih);ctx.restore();}
-    }
-    // 已下载的离线地图区域（绿色虚框 + 标签）
-    if(map.dlBoxes&&map.dlBoxes.length){
-      const[w0,h0]=[cv.width/devicePixelRatio,cv.height/devicePixelRatio];
-      for(const d of map.dlBoxes){
-        const[lo1,la1,lo2,la2]=d.bb;
-        const[p1x,p1y]=map.toPx(la1,lo1),[p2x,p2y]=map.toPx(la2,lo2);
-        if(Math.max(p1x,p2x)<0||Math.min(p1x,p2x)>w0||Math.max(p1y,p2y)<0||Math.min(p1y,p2y)>h0)continue;
-        const x=Math.min(p1x,p2x),y=Math.min(p1y,p2y),bw=Math.abs(p2x-p1x),bh=Math.abs(p2y-p1y);
-        ctx.save();
-        ctx.setLineDash([8,5]);ctx.strokeStyle="rgba(22,163,74,.9)";ctx.lineWidth=2;
-        ctx.strokeRect(x,y,bw,bh);
-        ctx.setLineDash([]);
-        ctx.fillStyle="rgba(22,163,74,.10)";ctx.fillRect(x,y,bw,bh);
-        const tag="✅ 已下载 · "+d.label;
-        ctx.font="bold 11px sans-serif";
-        const tw=ctx.measureText(tag).width+12;
-        ctx.fillStyle="rgba(22,163,74,.92)";ctx.fillRect(x+6,y+6,tw,18);
-        ctx.fillStyle="#fff";ctx.fillText(tag,x+12,y+19);
-        ctx.restore();
-      }
     }
     // 标签避让：同一块屏幕上只写一条（白描边打底，压在填色上也看得清）
     const labBox=[];
@@ -4566,7 +4538,7 @@ if(pwaBtn)pwaBtn.onclick=doInstall;
 renderInstall();
 
 /* ============ 版本检查：发布新版本后自动弹「更新」条 ============ */
-const APP_VER="20261209-1000";
+const APP_VER="20261209-1001";
 const APP_BUILD="SURV-8F3K"; /* 本 App 的唯一编号：矿区考察记录本 */
 const UPD_SNOOZE=30*60*1000; // 点「稍后」只压半小时；版本号一变立刻再提醒
 let updVer="",updSnoozedVer="",updSnoozedAt=0;
