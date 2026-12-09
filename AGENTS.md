@@ -188,6 +188,10 @@
   原样放回；勾图层只走 `setLayer()` 不重排，否则现场点一下开关就被弹回页首。
 - **每张卡只写自己那几层**，全量加起来不重不漏（`allLayers()` = 三档 `input[data-lay]` 之和，`t_geo_cat.py` 盯着）。
   页面按钮和自动化都走 `geoTab(k)`（切档 + 重渲染 + 存 `kv.geo_tab`），不要在测试里点 DOM 之外另开路径。
+- **`grp:occs` 叫「地质图矿点」，不许简写回「矿点」**：那层是图幅资料包里自带的矿产地记录
+  （只有名称/矿种/坐标，点不动），和「📍 取样点」（我们自己采的，有化验值和照片）、
+  还有记录类型里的「矿点/民采点」（一条取样记录的分类值）是三个东西。三处文案
+  （图层行、图幅卡家底行、🗺 区域地质的说明段）要一起保持这个叫法（`t_geo_cat.py` 盯着）。
 - **项目 = 一块地 + 一组图层**：`PROJ_BUILTIN`（厂区，`builtin:1`，不可删）来自资料包里的
   `DESIGN` / `CONTOURS` / `PARCELS`；自建项目存 `kv.geo_projects`，每条
   `{id,name,note,layers:[layerId],bb:[latMin,lonMin,latMax,lonMax]}`。`bb` 取建项目时的地图视野

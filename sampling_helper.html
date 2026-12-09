@@ -486,7 +486,7 @@ progress{width:100%;height:10px;margin-top:8px}
 
     <div class="card">
       <h3>ℹ️ 关于</h3>
-      <p style="font-size:13px;margin:0 0 10px">版本 <b id="set_ver">20261207-1003</b> · 编号 <b id="set_build">SURV-8F3K</b></p>
+      <p style="font-size:13px;margin:0 0 10px">版本 <b id="set_ver">20261208-1000</b> · 编号 <b id="set_build">SURV-8F3K</b></p>
       <button class="btn primary block hidden" id="btn_now" style="margin-bottom:8px">⬆️ 立即更新到 <span id="now_ver"></span></button>
       <button class="btn secondary block" id="btn_update">🔄 检查更新</button>
       <div id="install_card" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border)">
@@ -702,7 +702,7 @@ let GEOIMG=[];
 /* ============ 图层开关（地质图页勾选，地图照此绘制） ============ */
 let LAYER={img:{},grp:{}}; // 缺省=显示，0=关闭
 const GEO_GROUPS=[["litho","岩性分区"],["abc","A/B/C 潜力分区"],["faults","断层线"],
-  ["veins","实测矿脉"],["occs","矿点"],["parcels","土地证地块"],
+  ["veins","实测矿脉"],["occs","地质图矿点"],["parcels","土地证地块"],
   ["design","厂区设计（北区/南区）"],["contours","厂区等高线 2m"]];
 // 新建仓/换设备时这三层默认关：等高线、厂区设计、土地证地块，是野外最容易糊住路的东西
 const DEF_OFF=new Set(["contours","design","parcels"]);
@@ -3529,7 +3529,7 @@ async function renderGeoPage(){
   const regCards=regs.filter(r=>!GREG||r.id===GREG).map(r=>{
     const st=regStats.get(r.id)||{};
     const on=!!(r.pack&&REG.sel.includes(r.pack.id));
-    const geoLine=st.has?`岩性 ${st.litho} · 断层 ${st.faults} · 矿脉 ${st.veins} · 矿点 ${st.occs}`
+    const geoLine=st.has?`岩性 ${st.litho} · 断层 ${st.faults} · 矿脉 ${st.veins} · 地质图矿点 ${st.occs}`
       :(r.pack?"资料包还没下载 · 选一次即缓存":"这张图幅还没有地质资料包");
     const n=(v)=>v==null?"—":v;
     return `<div class="card" data-regcard="${r.id}">
@@ -3616,7 +3616,7 @@ async function renderGeoPage(){
         :REG.sel.length?`已选 ${REG.sel.length} 张图幅`:"还没选图幅")}
       ${GEOIMG.map(g=>layOf("img:"+g.src)).join("")}
       ${layOf("grp:litho")}${layOf("grp:faults")}${layOf("grp:veins")}${layOf("grp:occs")}<div style="display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px dashed #eef0f3"><div style="flex:1;min-width:0"><div style="font-size:14px">🔤 图上文字标注</div><div style="font-size:12px;color:var(--muted);margin-top:2px">关掉只留图形和颜色，图上不出字</div></div><input type="checkbox" data-lab="1"${labOn()?" checked":""} style="width:22px;height:22px;flex:none"></div>
-      <p class="hint" style="margin-top:8px">图幅影像、岩性、断层、矿脉、矿点都来自选中的区域资料包${REG.sel.length>1?`（图上合并 ${REG.sel.length} 张）`:""}；文字标注关掉后图形和颜色仍然保留。厂区设计、厂区等高线、土地证地块、矿证和取样点都归在「项目数据」里。</p>
+      <p class="hint" style="margin-top:8px">图幅影像、岩性、断层、矿脉、地质图矿点都来自选中的区域资料包${REG.sel.length>1?`（图上合并 ${REG.sel.length} 张）`:""}；文字标注关掉后图形和颜色仍然保留。厂区设计、厂区等高线、土地证地块、矿证和取样点都归在「项目数据」里。</p>
     </div>`;
   /* 矿证 / 取样点：平台的公共数据，归在「项目数据」档；区域资料档只放图幅资料、地质和目标。
      图幅卡上仍然报「本张图幅范围内有多少证 / 多少个点」，那是图幅的属性，不是这里的列表。 */
@@ -4572,7 +4572,7 @@ if(pwaBtn)pwaBtn.onclick=doInstall;
 renderInstall();
 
 /* ============ 版本检查：发布新版本后自动弹「更新」条 ============ */
-const APP_VER="20261207-1003";
+const APP_VER="20261208-1000";
 const APP_BUILD="SURV-8F3K"; /* 本 App 的唯一编号：矿区考察记录本 */
 const UPD_SNOOZE=30*60*1000; // 点「稍后」只压半小时；版本号一变立刻再提醒
 let updVer="",updSnoozedVer="",updSnoozedAt=0;

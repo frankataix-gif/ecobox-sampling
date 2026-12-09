@@ -111,6 +111,16 @@ with sync_playwright() as p:
     }""")
     check("图幅卡带范围与数据量", "°E" in regstat["txt"] and "矿证" in regstat["txt"], regstat["txt"][:90])
     check("图幅卡能定位", regstat["jump"])
+    # 矿点单独一个「矿点」会和取样点混起来：说清是图幅资料自带的那批
+    check("图幅卡写「地质图矿点」", "地质图矿点" in regstat["txt"], regstat["txt"][:120])
+    occ_lab = pg.evaluate("""() => {
+      const i = document.querySelector('#geo_page input[data-lay="grp:occs"]');
+      const row = i && (i.closest('label') || i.parentElement.parentElement);
+      return row ? row.innerText.replace(/\\s+/g, ' ') : '';
+    }""")
+    check("图层开关写「地质图矿点」",
+          "地质图矿点" in occ_lab and "矿点" not in occ_lab.replace("地质图矿点", "").replace("实测矿脉", ""),
+          occ_lab[:90])
 
     pg.evaluate("() => geoTab('national')")
     pg.wait_for_timeout(1100)
