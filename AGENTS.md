@@ -200,9 +200,17 @@
   `{id,name,note,layers:[layerId],bb:[latMin,lonMin,latMax,lonMax]}`。`bb` 取建项目时的地图视野
   （`viewBB()`，没进过地图就取已选区域的并集）。「📍 定位」先把 `layers` 全部打开，再
   `goMapJump(p.jump)`（内置）或 `goMapJump("bb", p.bb)`（自建）。删项目不动 `layer_sel`。
-- **道路、全国底图、矿证/取样点不进项目**：道路是全国的，矿证/取样点在「项目数据」档里各有自己的卡
-  （`PJ_STANDALONE`），`projPickable()` 把 `grp:nroad` / `grp:roadbold` / `grp:lic` / `grp:samp`
-  和已被别的项目占用的层都排除掉；老项目里存过的这两层渲染时也滤掉，免得同一层出现两个开关。
+- **道路、全国底图、矿证/取样点/土地证地块不进项目**：道路是全国的，矿证/取样点/土地证地块在「项目数据」档里
+  各有自己的卡（`PJ_STANDALONE` + `pjStandalone()`），`projPickable()` 把 `grp:nroad` / `grp:roadbold` /
+  `grp:lic` / `grp:samp` / `grp:parcels*` 和已被别的项目占用的层都排除掉；老项目里存过的这些层渲染时也滤掉，
+  免得同一层出现两个开关。
+- **土地证地块按土地类型分开，一类一张卡**：包内 `parcel_meta = {default, types:[{id,name,zh,note}]}`，
+  本地区只有一类 `mute-farm` /「Mute Farm land」。图层 id 由类型决定——默认类型沿用 `grp:parcels`，
+  其他类型是 `grp:parcels:<id>`（`parcelKey()` / `parcelTidOfKey()`），这样老的 `kv.layer_sel`、
+  项目里的图层数组不会因为改名失效。新增地区要加类型时改包里的 `parcel_meta` 就行，代码不用动；
+  没带 `parcel_meta` 的老包会按默认类型兜底（`applyRegions()` 末尾），不至于把地块藏起来。
+  编号里的空值/`0` 占位、以及同坐标重复的编号不画也不计数（源图里有一批）。
+- **土地证 ≠ 矿证**：矿证是采矿权范围（红线），土地证是地表土地权属（绿面 + 界线），两种卡别合并、文案别混。
 - **卡片顺序就是页面顺序**，现场从上往下一条条确认，不提供批量开关。
 - **矿证是一个整体，不逐条列**：卡里只有「📜 矿证边界」一个开关（`grp:lic`），勾上就把
   `LIC_ROWS` 里全部有边界的证一起画到地图上，关掉一张都不画。40 多个证逐条列出没人看得完，

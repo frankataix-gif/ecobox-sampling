@@ -67,7 +67,7 @@ with sync_playwright() as p:
     nat = tab_layers("national")
     prj = tab_layers("project")
     check("道路/bold 在全国数据", {"grp:nroad", "grp:roadbold"} <= set(nat), str(nat))
-    check("厂区三层 + 矿证/取样点在项目数据",
+    check("厂区 + 全矿证 + 矿证/取样点/土地类型在项目数据",
           set(prj) == {"grp:design", "grp:contours", "grp:regioncon",
                        "grp:parcels", "grp:lic", "grp:samp"}, str(prj))
     check("区域档不重复列厂区层", not {"grp:design", "grp:contours", "grp:regioncon"} & set(reg),
@@ -141,6 +141,28 @@ with sync_playwright() as p:
     check("两套等高线各成一张卡",
           any("厂区" in h and "2 m" in h for h in heads_board)
           and any("全矿证" in h and "5 m" in h for h in heads_board), " / ".join(heads_board))
+    # 土地证地块不再挂在厂区项目里：按土地类型（Mute Farm land）单独一张卡
+    land = pg.evaluate("""() => {
+      const cards = [...document.querySelectorAll('#geo_page .card')];
+      const card = cards.find(c => (c.querySelector('h3')||{}).textContent
+                                   && c.querySelector('h3').textContent.includes('Mute Farm land'));
+      const plant = cards.find(c => (c.querySelector('h3')||{}).textContent
+                                    && c.querySelector('h3').textContent.includes('厂区（北区/南区）'));
+      return {
+        head: card ? card.querySelector('h3').textContent.trim() : null,
+        hasBox: !!(card && card.querySelector('input[data-lay="grp:parcels"]')),
+        sub: card ? card.textContent.slice(0, 80) : "",
+        inPlant: !!(plant && plant.querySelector('input[data-lay="grp:parcels"]')),
+        plantLays: plant ? [...plant.querySelectorAll('input[data-lay]')].map(e => e.dataset.lay) : []
+      };
+    }""")
+    check("Mute Farm land 单独成卡", bool(land["head"]) and "土地证地块" in (land["head"] or ""),
+          str(land["head"]))
+    check("地块开关就在这张卡里", land["hasBox"])
+    check("厂区项目不再带土地证地块", not land["inPlant"] and land["plantLays"] ==
+          ["grp:design", "grp:contours"], str(land["plantLays"]))
+    check("地块数按类型统计", pg.evaluate("() => layerCount('parcels')") == 113,
+        str(pg.evaluate("() => layerCount('parcels')")))
     check("内置项目不能删", pg.evaluate(
         "() => !document.querySelector('#geo_page button[data-pdel]')"))
 

@@ -486,7 +486,7 @@ progress{width:100%;height:10px;margin-top:8px}
 
     <div class="card">
       <h3>ℹ️ 关于</h3>
-      <p style="font-size:13px;margin:0 0 10px">版本 <b id="set_ver">20261209-1007</b> · 编号 <b id="set_build">SURV-8F3K</b></p>
+      <p style="font-size:13px;margin:0 0 10px">版本 <b id="set_ver">20261209-1008</b> · 编号 <b id="set_build">SURV-8F3K</b></p>
       <button class="btn primary block hidden" id="btn_now" style="margin-bottom:8px">⬆️ 立即更新到 <span id="now_ver"></span></button>
       <button class="btn secondary block" id="btn_update">🔄 检查更新</button>
       <div id="install_card" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border)">
@@ -702,15 +702,29 @@ let GEOIMG=[];
 /* ============ 图层开关（地质图页勾选，地图照此绘制） ============ */
 let LAYER={img:{},grp:{}}; // 缺省=显示，0=关闭
 const GEO_GROUPS=[["litho","岩性分区"],["abc","A/B/C 潜力分区"],["faults","断层线"],
-  ["occs","地质图矿点"],["parcels","土地证地块"],
+  ["occs","地质图矿点"],
   ["design","厂区设计（北区/南区）"],
   ["contours","⛰ 等高线 · 厂区实测 2 m"],["regioncon","⛰ 等高线 · 全矿证 5 m"]];
 // 新建仓/换设备时这几层默认关：两套等高线、厂区设计、土地证地块，是野外最容易糊住路的东西
 const DEF_OFF=new Set(["contours","regioncon","design","parcels"]);
+/* 土地证地块按土地类型分组（包里 parcel_meta）：本地区这类地叫 Mute Farm land。
+   类型 id 决定图层 id —— 包里的 default 类型沿用老的 grp:parcels，别的类型加 grp:parcels:<id>，
+   这样已存的 layer_sel / 项目图层不会因为改名而失效。 */
+const PARCEL_DEF={id:"mute-farm",name:"Mute Farm land",zh:"土地证地块"};
+let PMETA=null;
+const parcelTypes=()=>{
+  const t=(PMETA&&PMETA.types)||[];
+  return t.length?t.map(x=>({id:x.id,name:x.name,zh:x.zh||PARCEL_DEF.zh,note:x.note||""})):[PARCEL_DEF];
+};
+const parcelTid=p=>p.ty||(PMETA&&PMETA.default)||PARCEL_DEF.id;
+const parcelDefTid=()=>(PMETA&&PMETA.default)||PARCEL_DEF.id;
+const parcelKey=tid=>tid===parcelDefTid()?"grp:parcels":"grp:parcels:"+tid;
+const parcelTidOfKey=k=>k==="parcels"?parcelDefTid():k.slice(8);
+const parcelsOf=tid=>PARCELS.filter(p=>parcelTid(p)===tid);
 function layerOn(id){
   const i=id.indexOf(":"),key=id.slice(i+1);
   const v=(id.slice(0,i)==="img"?LAYER.img:LAYER.grp)[key];
-  return v===undefined?!DEF_OFF.has(key):v!==0;
+  return v===undefined?(!DEF_OFF.has(key)&&!key.startsWith("parcels")):v!==0;
 }
 const labOn=()=>layerOn("grp:lab"); // 资料图上的文字标注总开关
 async function setLayer(id,on){
@@ -2814,17 +2828,27 @@ function initMap(){if(map){map.draw();return}
         if(px<-10||py<-10||px>w+10||py>h+10)continue;
         ctx.save();ctx.translate(px,py);ctx.rotate(Math.PI/4);ctx.fillStyle='#f59e0b';ctx.fillRect(-4,-4,8,8);ctx.strokeStyle='#7c2d12';ctx.lineWidth=1;ctx.strokeRect(-4,-4,8,8);ctx.restore();
         ctx.fillStyle='#7c2d12';if(labOn()){ctx.font='10px sans-serif';ctx.fillText(P.m,px+7,py-4)}}
-      // 42881相关土地证地块：面=绿半透明、镇区线=红细线、编号=深色字（⛏随开关）
-      if(layerOn("grp:parcels"))for(const P of PARCELS){
-        if(P.t==='label'){if(!labOn())continue;const[px,py]=map.toPx(P.p[0],P.p[1]);
-          if(px<0||py<0||px>w||py>h)continue;
-          ctx.fillStyle='#0f172a';ctx.font='10px sans-serif';ctx.fillText(P.n,px+3,py-3);continue}
-        if(!inView(P.b))continue;
-        ctx.beginPath();const pts=P.t==='plot'?P.r:P.p;
-        pts.forEach((pt,i)=>{const[qx,qy]=map.toPx(pt[0],pt[1]);i?ctx.lineTo(qx,qy):ctx.moveTo(qx,qy)});
-        if(P.t==='plot'){ctx.closePath();ctx.save();ctx.globalAlpha=.25;ctx.fillStyle='#22c55e';ctx.fill();ctx.restore();
-          ctx.strokeStyle='#15803d';ctx.lineWidth=1.5;ctx.stroke()}
-        else{ctx.strokeStyle='rgba(239,68,68,.8)';ctx.lineWidth=1;ctx.stroke()}
+      // 土地证地块按土地类型分层（默认 Mute Farm land）：面=绿半透明、界线=红细线、编号=深色字
+      for(const T of parcelTypes()){
+        if(!layerOn(parcelKey(T.id)))continue;
+        const seenLab=new Set();
+        for(const P of PARCELS){
+          if(parcelTid(P)!==T.id)continue;
+          if(P.t==='label'){
+            const lb=String(P.n==null?"":P.n).trim();
+            // 源图里有一批编号是空的/0，还有同一点重复两遍：都不画，否则图上铺一层 0
+            if(!labOn()||!lb||lb==="0"||seenLab.has(lb+"@"+P.p[0]+","+P.p[1]))continue;
+            seenLab.add(lb+"@"+P.p[0]+","+P.p[1]);
+            const[px,py]=map.toPx(P.p[0],P.p[1]);
+            if(px<0||py<0||px>w||py>h)continue;
+            ctx.fillStyle='#0f172a';ctx.font='10px sans-serif';ctx.fillText(lb,px+3,py-3);continue}
+          if(!inView(P.b))continue;
+          ctx.beginPath();const pts=P.t==='plot'?P.r:P.p;
+          pts.forEach((pt,i)=>{const[qx,qy]=map.toPx(pt[0],pt[1]);i?ctx.lineTo(qx,qy):ctx.moveTo(qx,qy)});
+          if(P.t==='plot'){ctx.closePath();ctx.save();ctx.globalAlpha=.25;ctx.fillStyle='#22c55e';ctx.fill();ctx.restore();
+            ctx.strokeStyle='#15803d';ctx.lineWidth=1.5;ctx.stroke()}
+          else{ctx.strokeStyle='rgba(239,68,68,.8)';ctx.lineWidth=1;ctx.stroke()}
+        }
       }
     }
     // 厂区设计（北区生活区 / 南区重选工厂）
@@ -3169,6 +3193,14 @@ function initMap(){if(map){map.draw();return}
     if(map.z<13){map.z=13;map.draw()}
     toast("已定位到全矿证 5 m 等高线");
   };
+  JUMP.parcels=tid=>{ // 按土地类型定位（Mute Farm land 等）
+    const key=parcelKey(tid),items=parcelsOf(tid).filter(p=>p.b);
+    if(!items.length){toast("本区域没有这类地块");return}
+    if(!layerOn(key))setLayer(key,true);
+    const T=parcelTypes().find(t=>t.id===tid);
+    land(bboxOf(items,p=>p.b));
+    toast(`已定位到 ${T?T.name:"地块"}（${items.length} 个要素）`);
+  };
   JUMP.bb=(b,label)=>{ // 自建项目 / 图幅都只存了范围：直接按 bbox 落地
     if(!Array.isArray(b)||b.length<4){toast("这个项目没存范围 · 先打开地图或选一个区域再重建");return}
     const[a1,o1,a2,o2]=b.map(Number);
@@ -3203,7 +3235,8 @@ async function regPack(id){ // 包体：本机优先，联网自动下载
 }
 async function applyRegions(){ // 多选区：把选中的所有区域包合并进全局图层
   GEO={litho:[],abc:[],faults:[],occs:[]};
-  ZONES=[];PARCELS=[];DESIGN=[];CONTOURS=[];GEOIMG=[];CONTMETA=null;
+  ZONES=[];PARCELS=[];DESIGN=[];CONTOURS=[];GEOIMG=[];CONTMETA=null;PMETA=null;
+  const ptypes=[];
   for(const id of REG.sel){
     const p=await regPack(id);if(!p)continue;
     PACKC[id]=p;
@@ -3214,11 +3247,21 @@ async function applyRegions(){ // 多选区：把选中的所有区域包合并�
     GEO.occs.push(...(g.occs||[]));
     ZONES.push(...(p.zones||[]));
     PARCELS.push(...(p.parcels||[]));
+    const pm=p.parcel_meta;
+    if(pm&&Array.isArray(pm.types)){
+      if(!PMETA)PMETA={default:pm.default||(pm.types[0]||{}).id||PARCEL_DEF.id,types:[]};
+      for(const t of pm.types)if(t&&t.id&&!ptypes.some(x=>x.id===t.id)){ptypes.push(t);PMETA.types.push(t)}
+    }
     DESIGN.push(...(p.design||[]));
     CONTOURS.push(...(p.contours||[]));
     if(p.contour_meta&&p.contour_meta.region)CONTMETA=p.contour_meta.region;
     GEOIMG.push(...(p.geoimg||[]).map(g=>({...g})));
   }
+  // 有地块却没有 parcel_meta（老包）：仍按默认类型归类，别把地块藏起来
+  const known=new Set(parcelTypes().map(t=>t.id));
+  for(const p of PARCELS){const tid=parcelTid(p);
+    if(!known.has(tid)){known.add(tid);(PMETA=PMETA||{default:PARCEL_DEF.id,types:[]}).types.push(
+      {id:tid,name:tid,zh:PARCEL_DEF.zh,note:"资料包未标注土地类型"})}}
   await store.set("region",REG.sel);
   renderRegChips();if(map)map.draw();
   if($("pg-geo")&&!$("pg-geo").classList.contains("hidden"))renderGeoPage(); // 换区域后数量要跟着变
@@ -3254,7 +3297,8 @@ async function renderRegChips(){ // 地图上只挂已选区域的标签；地�
 /* 等高线按精度分两组：contours=厂区实测 2 m，regioncon=全矿证 DEM */
 const regCont=()=>CONTOURS.filter(c=>c.k==="region");
 function layerCount(k){
-  return k==="parcels"?PARCELS.length:k==="design"?DESIGN.length
+  if(k==="parcels"||k.startsWith("parcels:"))return parcelsOf(parcelTidOfKey(k)).length;
+  return k==="design"?DESIGN.length
     :k==="contours"?CONTOURS.length-regCont().length
     :k==="regioncon"?regCont().length:(GEO[k]||[]).length}
 /* ============ 取样记录：和 /records.html 是同一份数据 ============ */
@@ -3390,6 +3434,18 @@ function allLayers(){
   out.push({id:"grp:nroad",name:"🛣 全国道路（OSM 全境）",count:NROAD.segs||1,kind:"vec",free:1,
     sub:`${NROAD.segs.toLocaleString()} 段已加载 · ${nrTot&&NROAD.have>=nrTot?"全国已存本机":"细节按视野加载"}`});
   for(const[k,n]of GEO_GROUPS)out.push({id:"grp:"+k,name:n,count:layerCount(k),kind:"vec"});
+  // 土地证地块按土地类型各成一行（Mute Farm land …），不并进厂区
+  for(const T of parcelTypes()){
+    const items=parcelsOf(T.id),n=items.length;
+    const np=items.filter(p=>p.t==="plot").length,nl=items.filter(p=>p.t==="line").length;
+    // 编号只数真编号：源图里的空/0 占位和重复点都不上图
+    const nn=new Set(items.filter(p=>p.t==="label")
+      .map(p=>String(p.n==null?"":p.n).trim())
+      .filter(v=>v&&v!=="0")).size;
+    out.push({id:parcelKey(T.id),name:`🏞 ${T.zh}（${T.name}）`,count:n,kind:"vec",
+      sub:n?`${n} 个要素 · ${np?np+" 块面 · ":""}${nl} 条界线${nn?" · "+nn+" 个编号":""}`
+           :"本区域没有这类地块"});
+  }
   const nReg=regCont().length,nSite=CONTOURS.length-nReg;
   const sL=out.find(o=>o.id==="grp:contours");
   if(sL)sL.sub=nSite?`${nSite} 条 · RTK/无人机实测地形，可量坡度、算土方`:"本资料包没有厂区实测线";
@@ -3413,10 +3469,11 @@ function allLayers(){
 }
 /* ============ 项目：一块地 + 一组图层存成一条，工地上点「定位」就回去 ============ */
 /* 内置两个项目：厂区（实测 2 m）与全矿证（DEM 5 m）。两套等高线精度差一个数量级，
-   各自成卡、各自开关，避免在野外把卫星反演的线当成实测线用。 */
+   各自成卡、各自开关，避免在野外把卫星反演的线当成实测线用。
+   土地证地块不归在这里：它按土地类型单列（Mute Farm land 一张卡）。 */
 const PROJ_BUILTIN=[
-  {id:"plant",name:"厂区（北区/南区）",note:"厂区设计 · 2 m 实测等高线 · 土地证地块",
-   layers:["grp:design","grp:contours","grp:parcels"],builtin:1,jump:"plant"},
+  {id:"plant",name:"厂区（北区/南区）",note:"厂区设计 · 2 m 实测等高线",
+   layers:["grp:design","grp:contours"],builtin:1,jump:"plant"},
   {id:"region5",name:"全矿证（5 m 等高线）",note:"42881 + 36413 · Copernicus GLO-30",
    layers:["grp:regioncon"],builtin:1,jump:"regioncon"}];
 let GTAB="region", GTAB_READY=false;   // 地质页分栏：region 区域资料 / national 全国数据 / project 项目数据
@@ -3460,14 +3517,15 @@ function viewBB(){
   }
   return bb;
 }
-/* 矿证 / 取样点在「项目数据」档里各有自己的卡，不再挂到某个具体项目上（否则同一层会出现两个开关） */
+/* 矿证 / 取样点 / 土地证地块在「项目数据」档里各有自己的卡，不再挂到某个具体项目上（否则同一层会出现两个开关） */
 const PJ_STANDALONE=new Set(["grp:lic","grp:samp"]);
-/* 能归到项目的图层：全国性的（道路）、资料包自带的图幅、上面那两张卡除外，已被别的项目占用的也不重复列 */
+/* 能归到项目的图层：全国性的（道路）、资料包自带的图幅、上面那几张卡除外，已被别的项目占用的也不重复列 */
+const pjStandalone=id=>PJ_STANDALONE.has(id)||id.startsWith("grp:parcels");
 function projPickable(){
   const taken=new Set();
   for(const p of projAll())for(const id of p.layers||[])taken.add(id);
   return allLayers().filter(L=>L.id!=="grp:nroad"&&L.id!=="grp:roadbold"&&L.kind!=="img"&&
-    !PJ_STANDALONE.has(L.id)&&!taken.has(L.id));
+    !pjStandalone(L.id)&&!taken.has(L.id));
 }
 const htx=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 
@@ -3630,7 +3688,7 @@ async function renderGeoPage(){
         :REG.sel.length?`已选 ${REG.sel.length} 张图幅`:"还没选图幅")}
       ${GEOIMG.map(g=>layOf("img:"+g.src)).join("")}
       ${layOf("grp:litho")}${layOf("grp:faults")}${layOf("grp:occs")}<div style="display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px dashed #eef0f3"><div style="flex:1;min-width:0"><div style="font-size:14px">🔤 图上文字标注</div><div style="font-size:12px;color:var(--muted);margin-top:2px">关掉只留图形和颜色，图上不出字</div></div><input type="checkbox" data-lab="1"${labOn()?" checked":""} style="width:22px;height:22px;flex:none"></div>
-      <p class="hint" style="margin-top:8px">图幅影像、岩性、断层、地质图矿点都来自选中的区域资料包${REG.sel.length>1?`（图上合并 ${REG.sel.length} 张）`:""}；文字标注关掉后图形和颜色仍然保留。厂区设计、等高线、土地证地块、矿证和取样点都归在「项目数据」里。</p>
+      <p class="hint" style="margin-top:8px">图幅影像、岩性、断层、地质图矿点都来自选中的区域资料包${REG.sel.length>1?`（图上合并 ${REG.sel.length} 张）`:""}；文字标注关掉后图形和颜色仍然保留。厂区设计、两套等高线、土地证地块（按土地类型单列，如 Mute Farm land）、矿证和取样点都归在「项目数据」里。</p>
     </div>`;
   /* 矿证 / 取样点：平台的公共数据，归在「项目数据」档；区域资料档只放图幅资料、地质和目标。
      图幅卡上仍然报「本张图幅范围内有多少证 / 多少个点」，那是图幅的属性，不是这里的列表。 */
@@ -3644,6 +3702,14 @@ async function renderGeoPage(){
       <div class="row" style="margin-top:10px"><button class="btn secondary" data-jump="samp" style="flex:none">📍 定位到取样点</button></div>
       <p class="hint" style="margin-top:8px">这里只有<strong>已经上传到平台</strong>的取样点，所有员工共享同一份。野外刚采、还没上传的在「数据」页，地图上显示为橙色点（平台的是蓝点）。</p>
     </div>`;
+  /* 土地证地块：按土地类型各成一张卡（本地区是 Mute Farm land），不塞进厂区项目里 */
+  const cardLand=parcelTypes().map(T=>{
+    const n=parcelsOf(T.id).length;
+    return `<div class="card">${hd("🏞 "+htx(T.name),`${T.zh} · ${n} 个要素`)}
+      ${layOf(parcelKey(T.id))}
+      <div class="row" style="margin-top:10px"><button class="btn secondary" data-jpcl="${htx(T.id)}" style="flex:none">📍 定位到${htx(T.zh)}</button></div>
+      <p class="hint" style="margin-top:8px">这些地块按<strong>土地类型</strong>归类，本地区这类叫 ${htx(T.name)}${T.note?`（${htx(T.note)}）`:""}。绿色面是地块范围，红线是界线，编号照图上的原样标。它和矿证不是一回事：矿证是采矿权，这里记的是地表的土地权属。</p>
+    </div>`}).join("");
   /* ---- 全国数据 ---- */
   const cardRoad=()=>`<div class="card">${hd("🛣 道路","越详细越好 · 野外最常用")}
       ${layOf("grp:nroad")}${layOf("grp:roadbold")}
@@ -3661,7 +3727,7 @@ async function renderGeoPage(){
     </div>`;
   /* ---- 项目数据：矿证 / 取样点（平台公共数据）+ 内置厂区 + 自建项目 ---- */
   const projCards=projAll().map(p=>{
-    const ids=(p.layers||[]).filter(id=>!PJ_STANDALONE.has(id)&&allL.some(x=>x.id===id)); // 早先存进项目的、以及已下线的层都滤掉
+    const ids=(p.layers||[]).filter(id=>!pjStandalone(id)&&allL.some(x=>x.id===id)); // 早先存进项目的、以及已下线的层都滤掉
     const rows=ids.map(id=>{const o=allL.find(x=>x.id===id);return o?layerRow(o):""}).filter(Boolean);
     const sub=[p.note,p.bb?"已存范围":"",`${rows.length} 个图层`].filter(Boolean).join(" · ");
     return `<div class="card">${hd((p.builtin?"🏭 ":"📌 ")+htx(p.name),sub)}
@@ -3700,7 +3766,7 @@ async function renderGeoPage(){
   // 后台补齐路网/换底图也会重画这一页：画完把阅读位置放回去，别把人从正在看的卡片上弹走
   const y0=window.scrollY;
   el.innerHTML=tabs+(GTAB==="national"?cardRoad()+cardBase()
-    :GTAB==="project"?cardLic+cardSamp+cardProj
+    :GTAB==="project"?cardLic+cardSamp+cardLand+cardProj
     :regChips+(regCards||'<p class="hint">图幅清单还没加载</p>')+cardGeo+tgCard);
   window.scrollTo(0,y0);
   const nm=$("pj_name"),nt=$("pj_note");
@@ -3756,6 +3822,7 @@ async function renderGeoPage(){
       await Promise.all((p.layers||[]).map(id=>setLayer(id,true))); // 定位时把它那几层一起打开
       return p.jump?goMapJump(p.jump):goMapJump("bb",p.bb);
     }
+    if(b.dataset.jpcl!=null)return goMapJump("parcels",b.dataset.jpcl); // 土地类型定位
     if(b.dataset.reg!=null){ // 图幅切换：只换「在看哪一张」，不改地图上的选区
       GREG=b.dataset.reg;
       await store.set("geo_region",GREG);
@@ -4586,7 +4653,7 @@ if(pwaBtn)pwaBtn.onclick=doInstall;
 renderInstall();
 
 /* ============ 版本检查：发布新版本后自动弹「更新」条 ============ */
-const APP_VER="20261209-1007";
+const APP_VER="20261209-1008";
 const APP_BUILD="SURV-8F3K"; /* 本 App 的唯一编号：矿区考察记录本 */
 const UPD_SNOOZE=30*60*1000; // 点「稍后」只压半小时；版本号一变立刻再提醒
 let updVer="",updSnoozedVer="",updSnoozedAt=0;
