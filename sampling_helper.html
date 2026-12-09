@@ -486,7 +486,7 @@ progress{width:100%;height:10px;margin-top:8px}
 
     <div class="card">
       <h3>ℹ️ 关于</h3>
-      <p style="font-size:13px;margin:0 0 10px">版本 <b id="set_ver">20261209-1008</b> · 编号 <b id="set_build">SURV-8F3K</b></p>
+      <p style="font-size:13px;margin:0 0 10px">版本 <b id="set_ver">20261209-1009</b> · 编号 <b id="set_build">SURV-8F3K</b></p>
       <button class="btn primary block hidden" id="btn_now" style="margin-bottom:8px">⬆️ 立即更新到 <span id="now_ver"></span></button>
       <button class="btn secondary block" id="btn_update">🔄 检查更新</button>
       <div id="install_card" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border)">
@@ -701,12 +701,16 @@ let DESIGN=[],CONTOURS=[],CONTMETA=null; // CONTMETA = 区域等高线的来源�
 let GEOIMG=[];
 /* ============ 图层开关（地质图页勾选，地图照此绘制） ============ */
 let LAYER={img:{},grp:{}}; // 缺省=显示，0=关闭
-const GEO_GROUPS=[["litho","岩性分区"],["abc","A/B/C 潜力分区"],["faults","断层线"],
+const GEO_GROUPS=[["litho","岩性分区"],["faults","断层线"],
   ["occs","地质图矿点"],
   ["design","厂区设计（北区/南区）"],
   ["contours","⛰ 等高线 · 厂区实测 2 m"],["regioncon","⛰ 等高线 · 全矿证 5 m"]];
 // 新建仓/换设备时这几层默认关：两套等高线、厂区设计、土地证地块，是野外最容易糊住路的东西
-const DEF_OFF=new Set(["contours","regioncon","design","parcels"]);
+// zone / abc（靶区、A/B/C 潜力分区）目前没有开关，也一起默认关，别让它们无声地画在图上
+const DEF_OFF=new Set(["contours","regioncon","design","parcels","zone","abc"]);
+/* 靶区 / A/B/C 潜力分区：区域资料正在重新整理，暂时不列开关、也不上图（数据仍在包里，
+   ZONES / GEO.abc 照常读）。整理好之后把这里改 true，并在「区域资料」里加回图层行。 */
+const TGT_LAYERS_ON=false;
 /* 土地证地块按土地类型分组（包里 parcel_meta）：本地区这类地叫 Mute Farm land。
    类型 id 决定图层 id —— 包里的 default 类型沿用老的 grp:parcels，别的类型加 grp:parcels:<id>，
    这样已存的 layer_sel / 项目图层不会因为改名而失效。 */
@@ -2807,12 +2811,12 @@ function initMap(){if(map){map.draw();return}
       // A/B/C 联合分区：B=最优(橙色填充+粗边)，A=第二目标(红色浅填充)，C=灰虚线
       // 一个字母由几十个面片拼成，只在最大的那片上标一次名，否则同名字叠成一片糊
       const abcLab={};
-      if(layerOn("grp:abc")){for(const P of GEO.abc){const a=abcLab[P.no];
+      if(TGT_LAYERS_ON&&layerOn("grp:abc")){for(const P of GEO.abc){const a=abcLab[P.no];
           const span=P.b?[P.b[2]-P.b[0],P.b[3]-P.b[1]]:[0,0];const area=span[0]*span[1];
           if(!a||area>a.area)abcLab[P.no]={area,r:P.r}}}
       const abcTxt={A:'A区·第二目标',B:'B区·最优潜力',C:'C区'};
       const abcDy={A:-15,B:0,C:15}; // 三块区域常常叠在一起，错开一行才不会连成一串
-      if(layerOn("grp:abc"))for(const P of GEO.abc){if(!inView(P.b))continue;
+      if(TGT_LAYERS_ON&&layerOn("grp:abc"))for(const P of GEO.abc){if(!inView(P.b))continue;
         plot(P.r);const c=P.no==='A'?'#e41a1c':P.no==='B'?'#ff7f00':'#999999';
         if(P.no==='B'){ctx.save();ctx.globalAlpha=.3;ctx.fillStyle=c;ctx.fill();ctx.restore()}
         else if(P.no==='A'){ctx.save();ctx.globalAlpha=.16;ctx.fillStyle=c;ctx.fill();ctx.restore()}
@@ -2925,7 +2929,7 @@ function initMap(){if(map){map.draw();return}
       ctx.restore();
     }
     // 野外目标（黄色）：实线=实测，虚线=推测待核实
-    if(layerOn("grp:zone")){
+    if(TGT_LAYERS_ON&&layerOn("grp:zone")){
       ctx.save();ctx.lineWidth=3;ctx.strokeStyle="rgba(180,83,9,.95)";
       for(const Z of ZONES){
         const[a1,o1,a2,o2]=Z.bb;
@@ -3176,11 +3180,6 @@ function initMap(){if(map){map.draw();return}
     land(bboxOf(LIC_ROWS,s=>s.bb));
     toast(`已定位到 ${LIC_ROWS.length} 个矿证范围`);
   };
-  JUMP.zone=()=>{
-    if(!ZONES.length){toast("未嵌入靶区数据");return}
-    land(bboxOf(ZONES,s=>s.bb));
-    toast(`已定位到 ${ZONES.length} 个野外目标`);
-  };
   JUMP.plant=()=>{
     if(!DESIGN.length){toast("厂区数据还没加载 · 先在「区域资料」里选一个资料包",4000);return}
     land(bboxOf(DESIGN,s=>s.b));
@@ -3206,13 +3205,6 @@ function initMap(){if(map){map.draw();return}
     const[a1,o1,a2,o2]=b.map(Number);
     land({a1,o1,a2,o2,span:Math.max(a2-a1,o2-o1)});
     toast(label?`已定位到 ${label}`:"已定位到项目范围");
-  };
-  JUMP.tg=key=>{ // 单个野外目标：先确保那一层的开关是开的，再缩过去
-    const t=targets().find(x=>x.key===key);
-    if(!t||!Array.isArray(t.bb)){toast("这个目标没有可用的范围");return}
-    const lid=t.src==="abc"?"grp:abc":"grp:zone";
-    const go=()=>{land(bboxOf([t],s=>s.bb));toast(`已定位到 ${t.name}`)};
-    if(!layerOn(lid))setLayer(lid,true).then(go);else go();
   };
   setTimeout(resumeDl,1500); // 有未完成下载则自动续传
   initRegions(); // 区域包：恢复上次选区或按视野自动选
@@ -3461,8 +3453,6 @@ function allLayers(){
     sub:PLAT.length?`${PLAT.length} 个已上传的取样点`:"平台上还没有取样点"});
   out.push({id:"grp:lic",name:"📜 矿证边界",count:LIC_ROWS.length,kind:"vec",free:1,
     sub:`${LIC_ROWS.length} 个证 · 红线标范围`});
-  out.push({id:"grp:zone",name:"🟡 靶区轮廓",count:ZONES.length,kind:"vec",
-    sub:"资料包里手画的靶区"});
   out.push({id:"grp:roadbold",name:"🖍 道路加粗描边",count:1,kind:"vec",free:1,
     sub:"显示选项，不是数据"}); // 记录表里的取样点
   return out;
@@ -3587,28 +3577,25 @@ async function renderGeoPage(){
   if(GTAB==="region")for(const r of regs){
     const body=r.pack?await packLocal(r.pack.id):null;
     const g=(body&&body.geo)||{};
-    const tg=body?packTargets(body).filter(t=>t.parts&&t.parts.length):null;
     regStats.set(r.id,{body,has:!!body,
       litho:(g.litho||[]).length,faults:(g.faults||[]).length,
       occs:(g.occs||[]).length,
-      zones:body?(body.zones||[]).length:null,tgt:tg?tg.length:null,
       lic:licsIn(r).length,samp:sampsIn(r).length});
   }
   const row=(title,sub,right)=>`<div style="display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--border)">
     <div style="flex:1;min-width:0"><div style="font-size:14px">${title}</div>
     ${sub?`<div style="font-size:12px;margin-top:2px;color:var(--muted)">${sub}</div>`:""}</div>${right||""}</div>`;
-  /* 一张图幅一张卡：范围内的地质、目标、矿证、取样点都挂在它下面 */
+  /* 一张图幅一张卡：范围内的地质、矿证、取样点都挂在它下面 */
   const regCards=regs.filter(r=>!GREG||r.id===GREG).map(r=>{
     const st=regStats.get(r.id)||{};
     const on=!!(r.pack&&REG.sel.includes(r.pack.id));
     const geoLine=st.has?`岩性 ${st.litho} · 断层 ${st.faults} · 地质图矿点 ${st.occs}`
       :(r.pack?"资料包还没下载 · 选一次即缓存":"这张图幅还没有地质资料包");
-    const n=(v)=>v==null?"—":v;
     return `<div class="card" data-regcard="${r.id}">
       <h3>🗺 ${htx(r.name)}${on?' <span style="font-weight:400;color:var(--primary);font-size:12px">已上图</span>':""}</h3>
       <div class="hint">${fmtRange(r.bb)}</div>
       <div class="hint" style="margin-top:4px">${geoLine}</div>
-      <div class="hint" style="margin-top:2px">靶区 ${n(st.zones)} · 野外目标 ${n(st.tgt)} · 矿证 ${st.lic||0} · 取样点 ${st.samp||0}</div>
+      <div class="hint" style="margin-top:2px">矿证 ${st.lic||0} · 取样点 ${st.samp||0}</div>
       <div class="row" style="margin-top:10px">
         ${r.pack?`<button class="btn ${on?"primary":"secondary"}" data-pack="${r.pack.id}" style="flex:1">${on?"✓ 已选":"选择上图"}</button>`:""}
         ${r.bb?`<button class="btn secondary" data-regjump="${r.id}" style="flex:1">📍 定位</button>`:""}
@@ -3648,39 +3635,6 @@ async function renderGeoPage(){
   const licHolders=new Set(LIC_LIST.map(l=>l.holder||licMeta(l.no).holder).filter(Boolean)).size;
   const hd=(title,sub)=>`<h3>${title} <span style="font-weight:400;color:var(--muted);font-size:12px">${sub}</span></h3>`;
   const allL=allLayers(),layOf=id=>{const o=allL.find(x=>x.id===id);return o?layerRow(o):""};
-  /* 野外目标：按用途分组；看图幅时只列这一张图幅的目标 */
-  const seenP=greg&&regStats.get(greg.id)?regStats.get(greg.id).body:null;
-  const tgs=(greg&&seenP?packTargets(seenP):targets()).filter(t=>t.parts&&t.parts.length);
-  const TGBB={};   // 图幅内的目标：key → 范围，定位不受「这区有没有上图」影响
-  const tRow=t=>{
-    const full=t.full&&t.full!==t.name?t.full:"";
-    const key=greg?`${greg.id}:${t.key}`:"";
-    if(greg&&Array.isArray(t.bb))TGBB[key]={bb:t.bb,name:t.name,src:t.src,
-      pack:greg.pack?greg.pack.id:""};
-    const attr=greg?`data-tgbb="${key}"`:`data-tg="${t.key}"`;
-    return `<div style="display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px dashed #eef0f3">
-      <div style="flex:1;min-width:0">
-        <div style="font-size:14px;line-height:1.35">${t.name}
-          <span style="font-size:11px;padding:1px 6px;border-radius:9px;border:1px solid #d6dbe2;color:var(--muted);white-space:nowrap">${t.certainty==="measured"?"实测":"推测"}</span></div>
-        ${full?`<div style="font-size:12px;color:var(--muted);margin-top:2px;line-height:1.35">${full}</div>`:""}
-      </div>
-      <button class="btn secondary" ${attr} style="padding:6px 11px;font-size:12px;flex:none">定位</button></div>`;
-  };
-  const grpOf=u=>tgs.filter(t=>t.use===u);
-  const sampleG=grpOf("sample"),verifyG=grpOf("verify");
-  const tgEmpty=greg&&!seenP;
-  const tgBody=tgEmpty
-    ?`<p class="hint" style="margin-top:10px">这张图幅的资料包还没下载：在上面点「选择上图」，联网时自动缓存，目标就出来了。</p>`
-    :`<div style="margin-top:12px;font-size:12px;color:var(--muted)">取样目标 · 去这里取样</div>
-      ${sampleG.map(tRow).join("")||'<p class="hint">本区域还没有取样目标</p>'}
-      <div style="margin-top:12px;font-size:12px;color:var(--muted)">验证目标 · 去这里核实真假</div>
-      ${verifyG.map(tRow).join("")||'<p class="hint">本区域还没有验证目标</p>'}`;
-  const tgCard=`<div class="card">${hd("🎯 野外目标",`${greg?htx(greg.name)+" · ":""}${sampleG.length} 个取样 · ${verifyG.length} 个验证`)}
-      ${layOf("grp:zone")}${layOf("grp:abc")}
-      ${tgBody}
-      <div class="row" style="margin-top:10px"><button class="btn secondary" data-jump="zone" style="flex:none">🎯 定位到全部目标</button></div>
-      <p class="hint" style="margin-top:8px">实线是走过、测过的；虚线是从图面或影像推出来的，<strong>必须现场核实</strong>。</p>
-    </div>`;
   /* ---- 区域资料 ---- */
   const geoOn=greg?!!(greg.pack&&REG.sel.includes(greg.pack.id)):null;
   const cardGeo=`<div class="card">${hd("🗺 区域地质",greg
@@ -3767,7 +3721,7 @@ async function renderGeoPage(){
   const y0=window.scrollY;
   el.innerHTML=tabs+(GTAB==="national"?cardRoad()+cardBase()
     :GTAB==="project"?cardLic+cardSamp+cardLand+cardProj
-    :regChips+(regCards||'<p class="hint">图幅清单还没加载</p>')+cardGeo+tgCard);
+    :regChips+(regCards||'<p class="hint">图幅清单还没加载</p>')+cardGeo);
   window.scrollTo(0,y0);
   const nm=$("pj_name"),nt=$("pj_note");
   if(nm)nm.oninput=()=>{PJ_DRAFT.name=nm.value};
@@ -3837,14 +3791,6 @@ async function renderGeoPage(){
     else if(b.dataset.dlbase)setBasemap(b.dataset.dlbase).then(()=>{renderGeoPage();openDl()});
     else if(b.dataset.pack)toggleRegion(b.dataset.pack).then(()=>renderGeoPage());
     else if(b.dataset.jump)goMapJump(b.dataset.jump);
-    else if(b.dataset.tgbb){ // 图幅里的目标：按范围落地，顺带把该开的层开上
-      const g=TGBB[b.dataset.tgbb];if(!g)return;
-      if(g.pack&&!REG.sel.includes(g.pack))await toggleRegion(g.pack);
-      const lid=g.src==="abc"?"grp:abc":"grp:zone";
-      if(!layerOn(lid))await setLayer(lid,true);
-      return goMapJump("bb",g.bb,g.name);
-    }
-    else if(b.dataset.tg)goMapJump("tg",b.dataset.tg);
     else if(b.dataset.dl)openDl();
     else if(b.dataset.nrdl)nrFillBase((i,n)=>b.textContent=`${i}/${n}`).then(have=>{
       toast(`全国道路已存 ${have} 片，断网也能画`,4000);renderGeoPage()});
@@ -3990,8 +3936,9 @@ function targetsOf(zones,abcParts){ // 野外目标：靶区（手画，逐个�
   }
   return out;
 }
+/* 目标口径还留着（A/B/C 按字母合并、bbox 取整组外接框），但「区域资料」重新整理期间
+   页面不列目标、地图也不画靶区/潜力分区；整理好之后直接复用这两个函数。 */
 function targets(){return targetsOf(ZONES,GEO.abc||[])}
-const packTargets=p=>p?targetsOf(p.zones||[],(p.geo||{}).abc||[]):[];
 
 function trkDist(pts){let d=0;const p=(pts||[]).slice().sort((a,b)=>a.t-b.t);for(let i=1;i<p.length;i++)d+=hav(p[i-1].lat,p[i-1].lon,p[i].lat,p[i].lon);return d}
 async function updTrk(){
@@ -4653,7 +4600,7 @@ if(pwaBtn)pwaBtn.onclick=doInstall;
 renderInstall();
 
 /* ============ 版本检查：发布新版本后自动弹「更新」条 ============ */
-const APP_VER="20261209-1008";
+const APP_VER="20261209-1009";
 const APP_BUILD="SURV-8F3K"; /* 本 App 的唯一编号：矿区考察记录本 */
 const UPD_SNOOZE=30*60*1000; // 点「稍后」只压半小时；版本号一变立刻再提醒
 let updVer="",updSnoozedVer="",updSnoozedAt=0;

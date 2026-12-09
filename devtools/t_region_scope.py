@@ -2,9 +2,9 @@
 """区域资料按图幅归类：一张地质图一条，范围内所有数据都挂在它下面。
 
   1. 顶部图幅切换条 = 全部 + 每张图幅
-  2. 默认「全部图幅」：一张图幅一张卡，卡上有范围/地质/目标/矿证/取样点条数
+  2. 默认「全部图幅」：一张图幅一张卡，卡上有范围/地质/矿证/取样点条数
   3. 选 Serenje：只剩这张卡，卡上报的矿证/取样点条数跟着收到这张图幅
-  4. 图幅里的目标用范围定位（data-tgbb），不要求先上图
+  4. 区域资料重新整理期间：图幅卡不报目标条数，也没有目标定位按钮/目标列表
   5. 刷新后还停在选中的那张图幅
   6. 「全部图幅」能退回去
   7. 矿证 / 取样点两张卡在「项目数据」档，区域资料档不再列它们
@@ -43,8 +43,7 @@ def snap(pg):
               regs: cards.map(c => c.querySelector('h3').textContent.trim()),
               heads: h3,
               lic: cards.map(c => cnt(c, '矿证')),
-              samp: cards.map(c => cnt(c, '取样点')),
-              tg: [...document.querySelectorAll('#geo_page button[data-tgbb]')].map(b => b.dataset.tgbb)};
+              samp: cards.map(c => cnt(c, '取样点'))};
     }""")
 
 
@@ -124,27 +123,16 @@ with sync_playwright() as p:
       await renderGeoPage();
     }""")
 
-    # ---- 这张图幅还没上图时，目标也要能定位（按范围） ----
-    if not pg.evaluate("() => REG.sel.length"):
-        check("未上图时提示去选择", "选择上图" in pg.evaluate(
-            "() => document.querySelector('#geo_page [data-regcard]').innerText"))
-    pg.click('#geo_page [data-regcard] button[data-pack]')
-    pg.wait_for_timeout(4000)
-    pg.click('nav button[data-pg="pg-geo"]')   # 选完会重画，回来看一眼
-    pg.wait_for_timeout(2500)
-    ser2 = snap(pg)
-    check("上图后可列出目标", len(ser2["tg"]) > 0, "%d 个" % len(ser2["tg"]))
-    check("目标都挂在本图幅下", all(k.startswith("serenje_1330nw:") or k.startswith("pack:") is False
-                                for k in ser2["tg"]) and len(ser2["tg"]) > 0, str(ser2["tg"][:3]))
-
-    # 点第一个目标：切地图 + 目标层打开
-    pg.click('#geo_page button[data-tgbb]')
-    pg.wait_for_timeout(3000)
-    on = pg.evaluate("() => ({map: !document.getElementById('pg-map').classList.contains('hidden'),"
-                     " zone: layerOn('grp:zone') || layerOn('grp:abc'), z: map.z})")
-    check("目标定位进地图", on["map"] is True)
-    check("目标图层自动开", on["zone"] is True)
-    check("缩到目标范围", on["z"] >= 9, "z=%s" % on["z"])
+    # ---- 区域资料重新整理：图幅卡上不再挂目标，也没有目标定位按钮 ----
+    noTg = pg.evaluate("""() => ({
+      btns: document.querySelectorAll('#geo_page button[data-tg],#geo_page button[data-tgbb]').length,
+      txt: document.querySelector('#geo_page [data-regcard]').innerText.replace(/\\s+/g, ' '),
+      all: document.querySelector('#geo_page').innerText
+    })""")
+    check("图幅卡不报目标条数", "靶区" not in noTg["txt"] and "野外目标" not in noTg["txt"],
+          noTg["txt"][:90])
+    check("区域资料没有目标按钮", noTg["btns"] == 0, "%d 个" % noTg["btns"])
+    check("区域资料没有目标列表", "取样目标" not in noTg["all"] and "验证目标" not in noTg["all"])
 
     # ---- 刷新记得这张图幅 ----
     pg.reload(wait_until="load")

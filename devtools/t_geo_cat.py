@@ -97,9 +97,9 @@ with sync_playwright() as p:
       const j = cards.findIndex(c => c.querySelector('h3').textContent.includes('区域地质'));
       return i >= 0 && j > i;
     }""")
-    ok_order = (len(heads) >= 4 and first_is_region and region_before_geo
+    ok_order = (len(heads) >= 3 and first_is_region and region_before_geo
                 and any("区域地质" in h for h in heads)
-                and any("野外目标" in h for h in heads)
+                and not any("野外目标" in h for h in heads)
                 and not any("离线底图" in h or "道路" in h for h in heads)
                 and not any("我在哪" in h for h in heads))
     check("区域资料档的卡片顺序", ok_order, " / ".join(heads))

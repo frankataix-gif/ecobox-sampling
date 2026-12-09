@@ -47,8 +47,11 @@ with sync_playwright() as p:
     has_regions = pg.eval_on_selector_all("#geo_page [data-regcard]", "els => els.length") >= 1
     check("三块内容齐全", has_regions and all(any(n in c for c in cards) for n in need),
           " / ".join(cards))
-    boxes = pg.eval_on_selector_all("#geo_page input[data-lay]", "els => els.length")
-    check("勾选项已渲染", boxes >= 4, "%d 个" % boxes)
+    boxes = pg.eval_on_selector_all("#geo_page input[data-lay]",
+                                    "els => els.map(e => e.dataset.lay)")
+    # 区域档固定这三层（图片行按资料包另有 img: 开关）；靶区/潜力分区已下线，不再出现
+    check("勾选项已渲染", {"grp:litho", "grp:faults", "grp:occs"} <= set(boxes), str(boxes))
+    check("区域档没有靶区/潜力分区", not {"grp:zone", "grp:abc"} & set(boxes), str(boxes))
 
     # 2. 关掉「岩性分区」→ 状态写入本机
     pg.eval_on_selector('input[data-lay="grp:litho"]', "e => { if (e.checked) e.click() }")
