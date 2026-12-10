@@ -449,29 +449,25 @@ progress{width:100%;height:10px;margin-top:8px}
       <h3>💾 数据</h3>
       <div class="stat" id="set_stat"></div>
       <p id="cloud_state" style="font-size:13px;line-height:1.7;margin:10px 0 0"></p>
-      <button class="btn primary block" id="btn_backup" style="margin-top:12px">📤 导出完整备份</button>
-      <p class="hint" style="margin:6px 0 10px">记录 + 照片 + 轨迹打包成一个文件，存 Drive 或发邮件都行。</p>
-      <button class="btn secondary block" id="btn_import">📥 从备份文件恢复</button>
-      <button class="btn secondary block" id="btn_pull" style="margin-top:8px">☁️ 从云端恢复记录</button>
-      <input type="file" id="file_import" accept=".json,application/json" class="hidden">
-      <p id="pull_info" class="hint" style="margin-top:6px"></p>
+      <div id="admin_backup" class="hidden" style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border)">
+        <p class="hint" style="margin:0 0 8px">管理员工具。数据平时自动上传云端，下面这些只在救援 / 归档时用。</p>
+        <button class="btn secondary block" id="btn_backup">📦 导出完整备份</button>
+        <button class="btn secondary block" id="btn_import" style="margin-top:8px">📥 从备份文件恢复</button>
+        <button class="btn secondary block" id="btn_pull" style="margin-top:8px">☁️ 从云端恢复记录</button>
+        <input type="file" id="file_import" accept=".json,application/json" class="hidden">
+        <p id="pull_info" class="hint" style="margin-top:6px"></p>
+      </div>
       <div class="hint" id="set_health" style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border)"></div>
       <details style="margin-top:10px">
-        <summary style="font-size:12px;color:var(--muted);cursor:pointer">导出 GPX / KML / CSV（轨迹与表格）</summary>
-        <button class="btn secondary block" id="btn_gpx" style="margin-top:8px">GPX 轨迹（QGIS 用）</button>
-        <button class="btn secondary block" id="btn_kml" style="margin-top:8px">KML 轨迹（Google Earth 用）</button>
-        <button class="btn secondary block" id="btn_csv" style="margin-top:8px">CSV 表格（Excel 用）</button>
-        <button class="btn secondary block" id="btn_trk_clear" style="margin-top:8px;display:none">清空轨迹点</button>
+        <summary style="font-size:12px;color:var(--muted);cursor:pointer">📱 换新手机怎么办</summary>
+        <p class="hint" style="margin:8px 0;line-height:1.8">
+          <b>什么都不用做。</b><br>
+          记完一条就自动传云端，手机上只是当期缓存。<br>
+          新手机打开 <code>sampling.ecoboxmine.com</code>，登录同一个记录人，直接接着记就行。<br>
+          历史数据都在云端，需要查看时在电脑上打开后台。
+        </p>
       </details>
-      <details style="margin-top:10px">
-        <summary style="font-size:12px;color:var(--muted);cursor:pointer">换手机 / 换过网址：把旧数据搬过来</summary>
-        <ol style="font-size:13px;line-height:1.7;padding-left:18px;margin:10px 0 8px">
-          <li>用旧地址打开 App：<br><code style="word-break:break-all">https://frankataix-gif.github.io/ecobox-sampling/sampling_helper.html</code></li>
-          <li>「设置 → 📤 导出完整备份」，把文件存到手机</li>
-          <li>回到这里点「📥 从备份文件恢复」，选那个文件</li>
-          <li>核对记录条数和照片，再删掉旧地址的桌面图标</li>
-        </ol>
-      </details>
+
       <details style="margin-top:10px">
         <summary style="font-size:12px;color:var(--muted);cursor:pointer;color:#b91c1c">🩺 数据体检 / 从镜像修复</summary>
         <button class="btn secondary block" id="btn_health" style="margin-top:8px">🩺 数据体检 / 从镜像修复</button>
@@ -485,8 +481,17 @@ progress{width:100%;height:10px;margin-top:8px}
     </div>
 
     <div class="card">
+      <h3>📤 分享给同事</h3>
+      <p style="font-size:13px;color:var(--muted);margin:0 0 12px;line-height:1.7">
+        把 App 发给同事，他打开就能用。加到手机桌面后跟原生 App 一样。
+      </p>
+      <button class="btn primary block" id="btn_share">📤 转发给同事</button>
+      <button class="btn secondary block" id="btn_copy_link" style="margin-top:8px">📋 复制链接</button>
+      <p class="hint" style="margin:10px 0 0">链接 <code id="share_url_txt"></code></p>
+    </div>
+    <div class="card">
       <h3>ℹ️ 关于</h3>
-      <p style="font-size:13px;margin:0 0 10px">版本 <b id="set_ver">20261209-1015</b> · 编号 <b id="set_build">SURV-8F3K</b></p>
+      <p style="font-size:13px;margin:0 0 10px">版本 <b id="set_ver">20261210-1000</b> · 编号 <b id="set_build">SURV-8F3K</b></p>
       <button class="btn primary block hidden" id="btn_now" style="margin-bottom:8px">⬆️ 立即更新到 <span id="now_ver"></span></button>
       <button class="btn secondary block" id="btn_update">🔄 检查更新</button>
       <div id="install_card" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border)">
@@ -2051,6 +2056,50 @@ B("syncbtn").onclick = async () => {
 };
 
 /* ---- 一键备份：生成完整 JSON 文件，走系统分享存 Google Drive ---- */
+/* ============ 分享给同事 ============ */
+const SHARE_URL = "https://sampling.ecoboxmine.com/";
+const SHARE_TITLE = "\u0045\u0043\u004f\u0042\u004f\u0058 \u91ce\u5916\u53d6\u6837\u8bb0\u5f55\u672c";
+const SHARE_TEXT = "\u624b\u673a\u91ce\u5916\u53d6\u6837\u5de5\u5177\uff1a\u62cd\u7167 + GPS + \u542b\u91cf\u8bb0\u5f55\uff0c\u79bb\u7ebf\u53ef\u7528\u3002\u6253\u5f00\u540e\u70b9\u300c\u5b89\u88c5\u300d\u52a0\u5230\u624b\u673a\u684c\u9762\u3002";
+(function(){const e=$("share_url_txt");if(e)e.textContent="sampling.ecoboxmine.com"})();
+async function copyShareLink(){
+  try{
+    await navigator.clipboard.writeText(SHARE_URL);
+    toast("\u94fe\u63a5\u5df2\u590d\u5236\uff0c\u53d1\u7ed9\u540c\u4e8b\u5c31\u884c",4000);
+  }catch(err){
+    const ta=document.createElement("textarea");
+    ta.value=SHARE_URL;ta.style.position="fixed";ta.style.opacity="0";
+    document.body.appendChild(ta);ta.select();
+    let ok=false;
+    try{ok=document.execCommand("copy")}catch(err2){}
+    document.body.removeChild(ta);
+    if(ok)toast("\u94fe\u63a5\u5df2\u590d\u5236",4000);
+    else prompt("\u590d\u5236\u8fd9\u4e2a\u94fe\u63a5\u53d1\u7ed9\u540c\u4e8b\uff1a",SHARE_URL);
+  }
+}
+(function(){
+  const bs=$("btn_share");
+  if(bs)bs.onclick=async()=>{
+    if(navigator.share){
+      try{await navigator.share({title:SHARE_TITLE,text:SHARE_TEXT,url:SHARE_URL});return}
+      catch(err){if(err&&err.name==="AbortError")return}
+    }
+    copyShareLink();
+  };
+  const bc=$("btn_copy_link");
+  if(bc)bc.onclick=copyShareLink;
+})();
+
+/* ============ \u7ba1\u7406\u5458\u533a\uff1a\u5907\u4efd / \u6062\u590d\u4ec5 frank \u53ef\u89c1 ============ */
+async function applyAdminGate(){
+  const box=$("admin_backup");if(!box)return;
+  let login="",name="";
+  try{login=(await store.get("user_login"))||""}catch(e){}
+  try{name=(await store.get("user"))||""}catch(e){}
+  if(!login){try{login=($("f_recorder").value||"").trim()}catch(e){}}
+  const isAdmin=/^frank$/i.test(login)||/^frank$/i.test(name);
+  box.classList.toggle("hidden", !isAdmin);
+}
+
 B("btn_backup").onclick =async()=>{
   const all=await S.all(),trips=await TRIPS.all();
   // 照片转 base64 一起备份
@@ -2081,6 +2130,7 @@ async function loadSet(){
   $("s_worker").value=w||$("s_worker").value; // 默认已填 Worker 地址
   $("s_token").value=(await store.get("app_token"))||"";
   renderCloudState();
+  applyAdminGate();
 }
 async function renderCloudState(){
   const el=$("cloud_state");if(!el)return;
@@ -2089,10 +2139,12 @@ async function renderCloudState(){
   let pend=0;
   try{pend=(await S.all()).filter(x=>x.status!=="synced").length}catch(e){}
   el.innerHTML = c.token
-    ? `✅ 云端已就绪：联网即自动上传${pend?`，还有 <b>${pend}</b> 条待传`:"，本机记录都已上传"}。`
+    ? (pend
+        ? '<span style="color:#b45309">\u23f3 还有 <b>'+pend+'</b> 条等待上传</span>\u3000联网后自动补传，不用管。'
+        : '<span style="color:#15803d">\u2713 全部已自动上传</span>\u3000不用手动操作。')
     : (navigator.onLine
-        ? '⚠️ 还没登记本机身份：联网后自动完成，记录先存本机。'
-        : '⚠️ 当前离线：记录先存本机，联网后自动上传。');
+        ? '<span style="color:#b45309">\u26a0\ufe0f 云端还没登记</span>\u3000数据已安全存在手机里，联网后会自动补传。'
+        : '<span style="color:#64748b">\U0001F4F4 当前离线</span>\u3000记录先存手机，一有网就自动上传。');
 }
 B("btn_saveset").onclick =async()=>{
   const tok=$("s_token").value.trim()||((await store.get("app_token"))||"");
@@ -4783,7 +4835,7 @@ if(pwaBtn)pwaBtn.onclick=doInstall;
 renderInstall();
 
 /* ============ 版本检查：发布新版本后自动弹「更新」条 ============ */
-const APP_VER="20261209-1015";
+const APP_VER="20261210-1000";
 const APP_BUILD="SURV-8F3K"; /* 本 App 的唯一编号：矿区考察记录本 */
 const UPD_SNOOZE=30*60*1000; // 点「稍后」只压半小时；版本号一变立刻再提醒
 let updVer="",updSnoozedVer="",updSnoozedAt=0;
@@ -5123,6 +5175,7 @@ async function submitLogin(){
   await store.set("recorder",p.name);
   $("f_recorder").value=p.name;
   if($("set_user"))$("set_user").textContent=p.name;
+  applyAdminGate();
   const hw=$("hdr_who");if(hw)hw.textContent=p.name;
   $("loginmodal").classList.add("hidden");
   loginMust=false;loginTemp=false;
