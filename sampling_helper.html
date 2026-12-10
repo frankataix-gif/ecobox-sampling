@@ -486,7 +486,7 @@ progress{width:100%;height:10px;margin-top:8px}
 
     <div class="card">
       <h3>ℹ️ 关于</h3>
-      <p style="font-size:13px;margin:0 0 10px">版本 <b id="set_ver">20261209-1013</b> · 编号 <b id="set_build">SURV-8F3K</b></p>
+      <p style="font-size:13px;margin:0 0 10px">版本 <b id="set_ver">20261209-1014</b> · 编号 <b id="set_build">SURV-8F3K</b></p>
       <button class="btn primary block hidden" id="btn_now" style="margin-bottom:8px">⬆️ 立即更新到 <span id="now_ver"></span></button>
       <button class="btn secondary block" id="btn_update">🔄 检查更新</button>
       <div id="install_card" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border)">
@@ -724,9 +724,14 @@ const pzRGBA=(m,a)=>{const n=parseInt(pzColor(m).slice(1),16);
 const PZ_CLASSES={A:"三矿种强叠合",B:"双矿种强叠合",C:"弱叠合/小型",D:"单矿种高潜力",E:"单矿种大面积",F:"参考"};
 const pzName=m=>(PZ_MIN.find(x=>x[0]===m)||[m,m])[1];
 let PZ_FILT=new Set(PZ_MIN.map(x=>x[0])), PZ_FILT_READY=false;
-/* 缩放越小只留叠合越密的块：412 块全画在手机上糊成一片。pzAt 用同一把尺子，
-   免得点在空白处却弹出一块没画出来的面。 */
-const pzMinN=z=>z>=12?1:z>=10?2:3;
+/* 抽稀只在多个矿种同时开时才做：颜色互相打架才糊。只看一个矿种就全画 —— 173 块
+   铍单独画也不挤，抽稀反而会让人以为没数据。pzAt 用同一把尺子，免得点在
+   空白处却弹出一块没画出来的面。 */
+const pzMinN=z=>{
+  if(PZ_FILT.size<=1)return 1;
+  if(PZ_FILT.size===2)return z>=10?1:2;
+  return z>=12?1:z>=10?2:3;
+};
 /* 土地证地块按土地类型分组（包里 parcel_meta）：本地区这类地叫 Mute Farm land。
    类型 id 决定图层 id —— 包里的 default 类型沿用老的 grp:parcels，别的类型加 grp:parcels:<id>，
    这样已存的 layer_sel / 项目图层不会因为改名而失效。 */
@@ -3007,7 +3012,7 @@ function initMap(){if(map){map.draw();return}
       ctx.restore();
     }
     // 13A 理论潜力区：按矿种上色（钽铌/铍/锂），只画勾上的矿种。
-    // 412 块全画在手机上会糊成一片：缩得远只留叠合最密的（n≥3），z≥10 放到 n≥2，z≥12 才全画。
+    // 三个矿种全开时 412 块会糊成一片，靠 pzMinN 按缩放抽稀；只看一个矿种就全画。
     if(layerOn("grp:pz")&&PZONES.length){
       ctx.save();ctx.setLineDash([]);
       for(const Z of PZONES){
@@ -3019,7 +3024,8 @@ function initMap(){if(map){map.draw();return}
         Z.r.forEach((p,i)=>{const[qx,qy]=map.toPx(p[0],p[1]);lcx+=qx;lcy+=qy;
           i?ctx.lineTo(qx,qy):ctx.moveTo(qx,qy)});
         ctx.closePath();
-        if(map.z>=11){ctx.fillStyle=pzRGBA(Z.m,.10);ctx.fill()} // 缩放小的时候只留轮廓，不把底图盖住
+        // 只看一个矿种时永远填色，缩得远也一眼看得出范围在哪；三个一起看才只在放大后填
+        if(map.z>=11||PZ_FILT.size===1){ctx.fillStyle=pzRGBA(Z.m,.12);ctx.fill()}
         // 线宽按叠合矿种数：三种矿都压在这里的最粗，一眼看出哪里最值得去
         ctx.lineWidth=Z.n>=3?1.8:Z.n===2?1.3:.9;ctx.strokeStyle=pzColor(Z.m);ctx.stroke();
         // 编号只在放大到能分开块的时候标，否则 412 个号会盖住地图
@@ -3297,6 +3303,8 @@ function initMap(){if(map){map.draw();return}
     if(!items.length){toast("没有勾上的矿种");return}
     if(!layerOn("grp:pz"))setLayer("grp:pz",true);
     land(bboxOf(items,z=>z.bb));
+    // 整组的范围铺满整张图幅时 fitZoom 会退到 z9，块小得看不见；潜力区定位最低给到 z10
+    if(map&&map.z<10){map.z=10;map.draw()}
     toast(key&&key!=="*"?`已定位到${pzName(key)}全部 ${items.length} 块`
       :`已定位到 ${items.length} 块潜力区（${[...PZ_FILT].map(pzName).join("、")}）`);
   };
@@ -4775,7 +4783,7 @@ if(pwaBtn)pwaBtn.onclick=doInstall;
 renderInstall();
 
 /* ============ 版本检查：发布新版本后自动弹「更新」条 ============ */
-const APP_VER="20261209-1013";
+const APP_VER="20261209-1014";
 const APP_BUILD="SURV-8F3K"; /* 本 App 的唯一编号：矿区考察记录本 */
 const UPD_SNOOZE=30*60*1000; // 点「稍后」只压半小时；版本号一变立刻再提醒
 let updVer="",updSnoozedVer="",updSnoozedAt=0;

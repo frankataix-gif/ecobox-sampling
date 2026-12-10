@@ -19,6 +19,20 @@ BASE = os.environ.get("SAMPLING_URL", "https://sampling.ecoboxmine.com").rstrip(
 UA = ("Mozilla/5.0 (Linux; Android 12; SM-G991B) AppleWebKit/537.36 "
       "(KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36")
 bad = 0
+# 数画布上某种矿种颜色的像素：图层到底画了没有，肉眼容易误判，用像素说话
+PX = """() => {
+  const cv = document.querySelector('#pg-map canvas');
+  const c = cv.getContext('2d');
+  const d = c.getImageData(0, 0, cv.width, cv.height).data;
+  const cnt = hex => {
+    const n = parseInt(hex.slice(1), 16), R = n >> 16 & 255, G = n >> 8 & 255, B = n & 255;
+    let k = 0;
+    for (let i = 0; i < d.length; i += 4)
+      if (Math.abs(d[i] - R) < 14 && Math.abs(d[i + 1] - G) < 14 && Math.abs(d[i + 2] - B) < 14) k++;
+    return k;
+  };
+  return {be: cnt('#0369a1'), li: cnt('#15803d'), tanb: cnt('#a21caf')};
+}"""
 
 
 def check(name, ok, extra=""):
@@ -107,7 +121,42 @@ with sync_playwright() as p:
     left = pg.evaluate("() => [...PZ_FILT]")
     check("至少留一个矿种", left == ["Be"], str(left))
 
+    # ---- 单勾一个矿种必须全画（这曾经是 bug：抽稀把 173 块砍到 37 块，看着像没数据）----
+    pg.click('nav button[data-pg="pg-map"]')
+    pg.wait_for_timeout(2000)
+    single = pg.evaluate("""async () => {
+      const out = {};
+      for (const m of ['Be', 'LiCs']) {
+        PZ_FILT = new Set([m]);
+        map.pinned = true; map.z = 9;
+        map.cx = lon2x(30.25, 12); map.cy = lat2y(-13.25, 12);
+        await map.draw();
+        out[m] = {minN: pzMinN(9), total: PZONES.filter(z => z.m === m).length};
+      }
+      return out;
+    }""")
+    check("单勾铍 z9 不抽稀", single["Be"]["minN"] == 1, "n≥%d / %d 块" % (single["Be"]["minN"], single["Be"]["total"]))
+    check("单勾锂 z9 不抽稀", single["LiCs"]["minN"] == 1, "n≥%d / %d 块" % (single["LiCs"]["minN"], single["LiCs"]["total"]))
+
+    # 画布上真有这个矿种颜色的像素（当前只有锂勾着）
+    pg.wait_for_timeout(1200)
+    px = pg.evaluate(PX)
+    check("锂在图上有可见像素", px["li"] > 200, "锂 %d px" % px["li"])
+
+    pg.evaluate("async () => { PZ_FILT = new Set(['Be']); await store.set('pz_filt', ['Be']); await map.draw(); }")
+    pg.wait_for_timeout(1500)
+    px2 = pg.evaluate(PX)
+    check("铍在图上有可见像素", px2["be"] > 200, "铍 %d px" % px2["be"])
+
+    # 定位单个矿种不该退到看不清的 z9
+    pg.evaluate("() => goMapJump('pz', 'LiCs')")
+    pg.wait_for_timeout(2000)
+    zj = pg.evaluate("() => map.z")
+    check("定位矿种后不缩成 z9", zj >= 10, "z%d" % zj)
+
     # ---- 定位：铍全部 ----
+    pg.click('nav button[data-pg="pg-geo"]')
+    pg.wait_for_timeout(2000)
     pg.click('#geo_page [data-pzjump="Be"]')
     pg.wait_for_timeout(2400)
     jump = pg.evaluate("""() => {
@@ -123,13 +172,17 @@ with sync_playwright() as p:
     check("定位切到地图页", jump["page"])
     check("图上开着潜力区", jump["on"])
     check("落在铍全部面的范围里", jump["inBB"], "%d 块 %s" % (jump["n"], jump["center"]))
-    lod = pg.evaluate("""() => ({
-      z: map.z, minN: pzMinN(map.z),
-      dense: PZONES.filter(z => PZ_FILT.has(z.m) && +z.n >= pzMinN(map.z)).length,
-      all: PZONES.filter(z => PZ_FILT.has(z.m)).length,
-      z13: pzMinN(13)
-    })""")
-    check("缩得远只画叠合密的块", lod["minN"] >= 2 and lod["dense"] < lod["all"],
+    lod = pg.evaluate("""async () => {
+      PZ_FILT = new Set(['TaNb', 'Be', 'LiCs']);
+      await map.draw();
+      return {
+        z: map.z, minN: pzMinN(map.z),
+        dense: PZONES.filter(z => PZ_FILT.has(z.m) && +z.n >= pzMinN(map.z)).length,
+        all: PZONES.filter(z => PZ_FILT.has(z.m)).length,
+        z13: pzMinN(13)
+      };
+    }""")
+    check("三矿全开时缩远才抽稀", lod["minN"] >= 2 and lod["dense"] < lod["all"],
           "z%d n≥%d：%d/%d 块" % (lod["z"], lod["minN"], lod["dense"], lod["all"]))
     check("放大到 z13 全画", lod["z13"] == 1, str(lod["z13"]))
 
