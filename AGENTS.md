@@ -304,10 +304,26 @@
   目标口径没走样（都有几何、只有两类、A/B/C 合并）、bbox 置换，以及「我在哪」不许复活。
 
 
+## 7.2 13A 理论潜力区（pzones）
+
+Serenje 1330NW 的 13A 物探潜力区已经进包（`geo_packs/serenje.json` 的 `pzones`，412 块，v8 起就有）。
+它是**独立于 `zones` / `parcels` 的第 4 类面**：导入时只新增 `pzones`，不许覆盖原有的 `zones`、`parcels`。
+
+- 数据字段：`{no, c(A–F 级), m(矿种), t(构造单元), k(面积 km²), n(叠合矿种数), e(平均高程), d(距 42851 米), r(环), bb}`
+  口径与桌面端导出一致，**别在外面重算坐标或重算面积**；`pzones_meta` 里写了分级含义。
+- 分级是桌面端综合评分给的，App 只负责显示：`PZ_CLASSES` / `PZ_COLOR` 控制文案和配色。
+  **默认只画 A+B**（`PZ_FILT`，选择存 `pz_filt`），412 块全画在手机上糊成一片；用户按级勾选，列表和地图同步。
+- 图上挂在图幅卡（`地质 → 区域资料 → Serenje 1330NW`）里：级 chips、按级排序的列表（默认 30 条 + 展开全部）、
+  每行「定位」（`JUMP.pz`）。图层 id 是 `grp:pz`，不属于 `DEF_OFF`，所以默认开。
+- 点地图上任意位置：先看取样点，再看潜力区（`pzAt` 取**面积最小**的那一块，同一点常压着好几块），最后看矿证。
+- 顶上提示写清「理论、零实测支撑」，别让人当成矿体边界。
+- `devtools/t_pzones.py` 盯着：条数 412、chips 与勾选状态、列表条数、定位落点、点面出气泡。
+
 ## 8. 数据包与全国路网
 
 - **`geo_packs/<id>.json`** 结构：`{id,name,v,geo{litho[{s,r,b}],bounds[{t,p,b}],abc[],faults[],veins[],occs[{p,s}]},
-  zones[{no,zone,name,ring,bb,use,certainty}], rights[{no,ring,b}], geoimg[], design[], contours[]}`；坐标一律 `[lat,lon]`，环只存外环且不闭合。
+  zones[{no,zone,name,ring,bb,use,certainty}], rights[{no,ring,b}], geoimg[], design[], contours[],
+  pzones[{no,c,m,t,k,n,e,d,r,bb}], pzones_meta{src,n,classes}`；坐标一律 `[lat,lon]`，环只存外环且不闭合。
   `use` 缺省 `sample`，`certainty` 缺省 `inferred`；两者都只影响显示与排序，缺了不会崩。
 - **包里没有 `roads`**：早期 Chitambo 包内嵌的 635 段 OSM 道路与 `roads_national` 同源同覆盖（最近顶点距离中位数 0 m），
   只是同色重画一遍 + 96 KB。道路只有一处数据源，加道路样式只改 `nrDraw()`。
