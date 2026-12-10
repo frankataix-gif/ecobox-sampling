@@ -449,6 +449,8 @@ progress{width:100%;height:10px;margin-top:8px}
       <h3>💾 数据</h3>
       <div class="stat" id="set_stat"></div>
       <p id="cloud_state" style="font-size:13px;line-height:1.7;margin:10px 0 0"></p>
+      <div id="sync_warn" class="hidden" style="margin-top:10px;padding:10px 12px;border-radius:10px;
+        background:#fef2f2;border:1px solid #fecaca;color:#b91c1c;font-size:13px;line-height:1.7"></div>
       <div id="admin_backup" class="hidden" style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border)">
         <p class="hint" style="margin:0 0 8px">管理员工具。数据平时自动上传云端，下面这些只在救援 / 归档时用。</p>
         <button class="btn secondary block" id="btn_backup">📦 导出完整备份</button>
@@ -487,11 +489,16 @@ progress{width:100%;height:10px;margin-top:8px}
       </p>
       <button class="btn primary block" id="btn_share">📤 转发给同事</button>
       <button class="btn secondary block" id="btn_copy_link" style="margin-top:8px">📋 复制链接</button>
+      <div style="text-align:center;margin:14px 0 4px">
+        <canvas id="share_qr" width="185" height="185"
+          style="width:148px;height:148px;image-rendering:pixelated;border:1px solid var(--border);border-radius:10px;background:#fff;padding:0"></canvas>
+        <div class="hint" style="margin-top:6px">扫码打开（电脑上给同事扫）</div>
+      </div>
       <p class="hint" style="margin:10px 0 0">链接 <code id="share_url_txt"></code></p>
     </div>
     <div class="card">
       <h3>ℹ️ 关于</h3>
-      <p style="font-size:13px;margin:0 0 10px">版本 <b id="set_ver">20261210-1000</b> · 编号 <b id="set_build">SURV-8F3K</b></p>
+      <p style="font-size:13px;margin:0 0 10px">版本 <b id="set_ver">20261210-1001</b> · 编号 <b id="set_build">SURV-8F3K</b></p>
       <button class="btn primary block hidden" id="btn_now" style="margin-bottom:8px">⬆️ 立即更新到 <span id="now_ver"></span></button>
       <button class="btn secondary block" id="btn_update">🔄 检查更新</button>
       <div id="install_card" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border)">
@@ -2061,6 +2068,48 @@ const SHARE_URL = "https://sampling.ecoboxmine.com/";
 const SHARE_TITLE = "\u0045\u0043\u004f\u0042\u004f\u0058 \u91ce\u5916\u53d6\u6837\u8bb0\u5f55\u672c";
 const SHARE_TEXT = "\u624b\u673a\u91ce\u5916\u53d6\u6837\u5de5\u5177\uff1a\u62cd\u7167 + GPS + \u542b\u91cf\u8bb0\u5f55\uff0c\u79bb\u7ebf\u53ef\u7528\u3002\u6253\u5f00\u540e\u70b9\u300c\u5b89\u88c5\u300d\u52a0\u5230\u624b\u673a\u684c\u9762\u3002";
 (function(){const e=$("share_url_txt");if(e)e.textContent="sampling.ecoboxmine.com"})();
+/* ---- \u5206\u4eab\u4e8c\u7ef4\u7801\uff08\u9884\u751f\u6210\u77e9\u9635\uff0c\u79bb\u7ebf\u53ef\u7528\uff09---- */
+const QR_N = 29, QR_HEX = "1fcfeb7f,1044f541,1757a75d,17596a5d,175c3f5d,10590041,1fd5557f,001f5200,17ca187c,0fb9eff1,09fcf550,1593a39a,09e56a2c,1a3c3ff1,064809fc,10325622,07d0080c,179de7f5,1246f174,162391d2,13db4df7,00130d1f,1fcb3b5c,105e7712,175709f6,175a550f,175dfffe,1041912a,1fdf085c";
+function drawShareQR(){
+  const cv=$("share_qr"); if(!cv||!cv.getContext) return;
+  const rows=QR_HEX.split(",");
+  if(rows.length!==QR_N) return;
+  const QZ=4, SC=5, size=(QR_N+QZ*2)*SC;
+  cv.width=size; cv.height=size;
+  const g=cv.getContext("2d");
+  g.fillStyle="#ffffff"; g.fillRect(0,0,size,size);
+  g.fillStyle="#000000";
+  for(let y=0;y<QR_N;y++){
+    const v=parseInt(rows[y],16);
+    for(let x=0;x<QR_N;x++){
+      if((v>>>(QR_N-1-x))&1) g.fillRect((QZ+x)*SC,(QZ+y)*SC,SC,SC);
+    }
+  }
+}
+(function(){ try{ drawShareQR() }catch(e){} })();
+
+/* ---- \u540c\u6b65\u5065\u5eb7\uff1a\u8d85\u8fc7 3 \u5929\u672a\u4e0a\u4f20\u5c31\u63d0\u9192\u8054\u7cfb\u7ba1\u7406\u5458 ---- */
+async function checkSyncHealth(){
+  const box=$("sync_warn"); if(!box) return;
+  let all=[]; try{ all=await S.all() }catch(e){ box.classList.add("hidden"); return }
+  const pend=all.filter(x=>x && x.status!=="synced");
+  if(!pend.length){ box.classList.add("hidden"); box.textContent=""; return }
+  const now=Date.now(); let oldest=now;
+  for(const x of pend){
+    const t=Date.parse(x.created_at||x.sample_time||"");
+    if(isFinite(t) && t<oldest) oldest=t;
+  }
+  const days=(now-oldest)/86400000;
+  if(days>=3){
+    box.classList.remove("hidden");
+    box.innerHTML="\u26a0\ufe0f \u6709 <b>"+pend.length+"</b> \u6761\u8bb0\u5f55\u8d85\u8fc7 <b>"+Math.floor(days)+
+      "</b> \u5929\u672a\u4e0a\u4f20\u3002\u8bf7\u8fde\u63a5\u7f51\u7edc\u540e\u7b49\u5f85\u81ea\u52a8\u8865\u4f20\uff1b"+
+      "\u82e5\u6301\u7eed\u4e0d\u884c\uff0c\u8bf7\u8054\u7cfb\u7ba1\u7406\u5458\u3002";
+  }else{
+    box.classList.add("hidden"); box.textContent="";
+  }
+}
+
 async function copyShareLink(){
   try{
     await navigator.clipboard.writeText(SHARE_URL);
@@ -2145,6 +2194,7 @@ async function renderCloudState(){
     : (navigator.onLine
         ? '<span style="color:#b45309">\u26a0\ufe0f 云端还没登记</span>\u3000数据已安全存在手机里，联网后会自动补传。'
         : '<span style="color:#64748b">\U0001F4F4 当前离线</span>\u3000记录先存手机，一有网就自动上传。');
+  checkSyncHealth().catch(()=>{});
 }
 B("btn_saveset").onclick =async()=>{
   const tok=$("s_token").value.trim()||((await store.get("app_token"))||"");
@@ -4835,7 +4885,7 @@ if(pwaBtn)pwaBtn.onclick=doInstall;
 renderInstall();
 
 /* ============ 版本检查：发布新版本后自动弹「更新」条 ============ */
-const APP_VER="20261210-1000";
+const APP_VER="20261210-1001";
 const APP_BUILD="SURV-8F3K"; /* 本 App 的唯一编号：矿区考察记录本 */
 const UPD_SNOOZE=30*60*1000; // 点「稍后」只压半小时；版本号一变立刻再提醒
 let updVer="",updSnoozedVer="",updSnoozedAt=0;
