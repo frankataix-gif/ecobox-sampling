@@ -160,7 +160,7 @@
   - **区域资料**（`region`，默认）：图幅切换条 `#reg_chips` → 一张图幅一张卡 → 🗺 区域地质
     （🎯 野外目标整卡已于 2026-12 下线，正在重新整理，见本节末尾）
   - **全国数据**（`national`）：🛣 道路（全国路网 + 加粗描边）→ 📥 离线底图（地理图 / 卫星图 / 最新影像）
-  - **项目数据**（`project`）：📜 矿证 → 📍 取样点 → 🏭 厂区（内置）+ 自建项目 + ➕ 新建项目
+  - **项目数据**（`project`）：📜 矿证 → 📍 取样点 → 🏭 Serenje 厂区（内置）+ 自建项目 + ➕ 新建项目
 - **区域资料按地质图幅归类（不是按资料包文件）**：`regions()` 把 `areas.json` 的每条矿区当成一张图幅
   （`Serenje 1330NW` = `serenje_1330nw`，`map_pack` 挂到 `geo_packs/serenje.json`），范围取矿区 `bbox`；
   没编进 areas 的包用 `pack:id` 单列一条。**范围内的东西都挂在这张图幅下**：
@@ -195,7 +195,7 @@
   （只有名称/矿种/坐标，点不动），和「📍 取样点」（我们自己采的，有化验值和照片）、
   还有记录类型里的「矿点/民采点」（一条取样记录的分类值）是三个东西。三处文案
   （图层行、图幅卡家底行、🗺 区域地质的说明段）要一起保持这个叫法（`t_geo_cat.py` 盯着）。
-- **项目 = 一块地 + 一组图层**：`PROJ_BUILTIN`（厂区，`builtin:1`，不可删）来自资料包里的
+- **项目 = 一块地 + 一组图层**：`PROJ_BUILTIN`（Serenje 厂区，`builtin:1`，不可删）来自资料包里的
   `DESIGN` / `CONTOURS` / `PARCELS`；自建项目存 `kv.geo_projects`，每条
   `{id,name,note,layers:[layerId],bb:[latMin,lonMin,latMax,lonMax]}`。`bb` 取建项目时的地图视野
   （`viewBB()`，没进过地图就取已选区域的并集）。「📍 定位」先把 `layers` 全部打开，再
@@ -234,7 +234,7 @@
   与 `region`（全矿证 DEM 5 m，273 条，组 `grp:regioncon`）。两者精度差一个数量级，混在一个开关里野外会把
   卫星反演的线当成实测线用。来源写在 `contour_meta.region`（licence / interval / src / vintage / covers），
   `applyRegions()` 落到全局 `CONTMETA`，图层行名字与副标题据此生成，并各自只数自己那部分（`layerCount`）。
-  「项目数据」档里对应两张内置卡：厂区（2 m 实测）、全矿证（5 m），各带定位按钮（`JUMP.plant` / `JUMP.regioncon`）。
+  「项目数据」档里对应两张内置卡：Serenje 厂区（2 m 实测）、全矿证（5 m），各带定位按钮（`JUMP.plant` / `JUMP.regioncon`）。
   **计曲线步长 = `CONTMETA.interval * 5`，别写死 50**：改等高距时（10 m→5 m→2 m）不跟着变，图上就全是同色细线。
 - **区域等高线只由 `devtools/build_contours.py` 生成**（默认 Copernicus GLO-30 的 COG 走 `/vsicurl/`
   只读本矿证窗口，`--interval` 定等高距，剪掉厂区，`--sheet docs/maps/xxx.pdf` 出 A3 图幅；`--dem terrarium`

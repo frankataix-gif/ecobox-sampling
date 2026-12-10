@@ -486,7 +486,7 @@ progress{width:100%;height:10px;margin-top:8px}
 
     <div class="card">
       <h3>ℹ️ 关于</h3>
-      <p style="font-size:13px;margin:0 0 10px">版本 <b id="set_ver">20261209-1014</b> · 编号 <b id="set_build">SURV-8F3K</b></p>
+      <p style="font-size:13px;margin:0 0 10px">版本 <b id="set_ver">20261209-1015</b> · 编号 <b id="set_build">SURV-8F3K</b></p>
       <button class="btn primary block hidden" id="btn_now" style="margin-bottom:8px">⬆️ 立即更新到 <span id="now_ver"></span></button>
       <button class="btn secondary block" id="btn_update">🔄 检查更新</button>
       <div id="install_card" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border)">
@@ -3275,9 +3275,9 @@ function initMap(){if(map){map.draw();return}
     toast(`已定位到 ${LIC_ROWS.length} 个矿证范围`);
   };
   JUMP.plant=()=>{
-    if(!DESIGN.length){toast("厂区数据还没加载 · 先在「区域资料」里选一个资料包",4000);return}
+    if(!DESIGN.length){toast("Serenje 厂区数据还没加载 · 先在「区域资料」里选一个资料包",4000);return}
     land(bboxOf(DESIGN,s=>s.b));
-    toast("已定位到厂区（北区 / 南区）");
+    toast("已定位到 Serenje 厂区（北区 / 南区）");
   };
   JUMP.regioncon=()=>{
     if(!regCont().length){toast("全区等高线还没加载 · 先在「区域资料」里选一个资料包",4000);return}
@@ -3576,7 +3576,7 @@ function allLayers(){
    各自成卡、各自开关，避免在野外把卫星反演的线当成实测线用。
    土地证地块不归在这里：它按土地类型单列（Mute Farm land 一张卡）。 */
 const PROJ_BUILTIN=[
-  {id:"plant",name:"厂区（北区/南区）",note:"厂区设计 · 2 m 实测等高线",
+  {id:"plant",name:"Serenje 厂区（北区/南区）",note:"Serenje 厂区设计 · 2 m 实测等高线",
    layers:["grp:design","grp:contours"],builtin:1,jump:"plant"},
   {id:"region5",name:"全矿证（5 m 等高线）",note:"42881 + 36413 · Copernicus GLO-30",
    layers:["grp:regioncon"],builtin:1,jump:"regioncon"}];
@@ -4783,7 +4783,7 @@ if(pwaBtn)pwaBtn.onclick=doInstall;
 renderInstall();
 
 /* ============ 版本检查：发布新版本后自动弹「更新」条 ============ */
-const APP_VER="20261209-1014";
+const APP_VER="20261209-1015";
 const APP_BUILD="SURV-8F3K"; /* 本 App 的唯一编号：矿区考察记录本 */
 const UPD_SNOOZE=30*60*1000; // 点「稍后」只压半小时；版本号一变立刻再提醒
 let updVer="",updSnoozedVer="",updSnoozedAt=0;

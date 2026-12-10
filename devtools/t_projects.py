@@ -139,15 +139,17 @@ with sync_playwright() as p:
     heads_board = pg.evaluate("() => [...document.querySelectorAll('#geo_page .card h3')]"
                               ".map(h=>h.textContent.trim())")
     check("两套等高线各成一张卡",
-          any("厂区" in h and "2 m" in h for h in heads_board)
+          any("Serenje 厂区" in h and "2 m" in h for h in heads_board)
           and any("全矿证" in h and "5 m" in h for h in heads_board), " / ".join(heads_board))
+    check("厂区卡写明站点", any("Serenje 厂区（北区/南区）" in h for h in heads_board),
+          " / ".join(heads_board))
     # 土地证地块不再挂在厂区项目里：按土地类型（Mute Farm land）单独一张卡
     land = pg.evaluate("""() => {
       const cards = [...document.querySelectorAll('#geo_page .card')];
       const card = cards.find(c => (c.querySelector('h3')||{}).textContent
                                    && c.querySelector('h3').textContent.includes('Mute Farm land'));
       const plant = cards.find(c => (c.querySelector('h3')||{}).textContent
-                                    && c.querySelector('h3').textContent.includes('厂区（北区/南区）'));
+                                    && c.querySelector('h3').textContent.includes('Serenje 厂区'));
       return {
         head: card ? card.querySelector('h3').textContent.trim() : null,
         hasBox: !!(card && card.querySelector('input[data-lay="grp:parcels"]')),
