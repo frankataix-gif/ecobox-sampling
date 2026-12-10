@@ -1,12 +1,12 @@
 # -*- coding: utf-8 -*-
-"""13A 理论潜力区在 App 里能看见、能点、能上图。
+"""13A 理论潜力区按矿种分组：钽铌 / 铍 / 锂 三组，不列单块。
 
   1. Serenje 1330NW 卡下多出「理论潜力区（13A）」，报 412 块
-  2. 默认只勾 A+B（三矿种/双矿种强叠合），列表按级从 A 往下排
-  3. 点级 chips：列表和地图上的勾选跟着变，至少留一级
-  4. 图层开关能上图，地图上真画出面（PZONES 有 412 条、当前级有 N 条）
-  5. 点「定位」跳到地图并落在那一块的范围里
-  6. 点地图上的面能弹出这块的编号/分级
+  2. 只有三个矿种 chips（钽铌 130 / 铍 173 / 锂 109），没有单块编号
+  3. 默认三个矿种全开；列表就是三行，各报块数、面积、分级构成
+  4. 点 chip 取消一个矿种：地图跟着少画这个矿种，至少留一个
+  5. 每行「定位」跳地图并落在该矿种全部面的范围里
+  6. 点地图上的面：气泡先说矿种（铍），再报这块和铍全区的量
 """
 import os
 import sys
@@ -38,11 +38,10 @@ with sync_playwright() as p:
     pg.goto(BASE + "/", wait_until="load", timeout=60000)
     pg.wait_for_timeout(1500)
     as_user(pg, "elizabeth")
-    # 选上 Serenje 资料包、停在区域资料档，潜力区才有数据
     pg.evaluate("""async () => {
       await store.set('geo_region', 'serenje_1330nw');
       await store.set('geo_tab', 'region');
-      await store.set('pz_filt', ['A', 'B']);
+      await store.set('pz_filt', ['TaNb', 'Be', 'LiCs']);
     }""")
     pg.reload(wait_until="load")
     pg.wait_for_timeout(2000)
@@ -53,77 +52,99 @@ with sync_playwright() as p:
 
     st = pg.evaluate("""() => {
       const card = document.querySelector('#geo_page [data-regcard="serenje_1330nw"]');
+      const txt = card.innerText.replace(/\\s+/g, ' ');
       const chips = [...card.querySelectorAll('#pz_chips button')].map(x => x.textContent.trim());
       const onChips = [...card.querySelectorAll('#pz_chips button.on')].map(x => x.textContent.trim());
-      const rows = [...card.querySelectorAll('[data-pzjump]')];
+      const rows = [...card.querySelectorAll('[data-pzjump]')].map(x => x.closest('div[style*="display:flex"]').innerText.replace(/\\s+/g, ' '));
       const lay = card.querySelector('input[data-lay="grp:pz"]');
+      const per = {};
+      for (const z of PZONES) {
+        const o = per[z.m] = per[z.m] || {n: 0, k: 0};
+        o.n++; o.k += +z.k || 0;
+      }
       return {
-        title: (card.querySelector('div') || {}).innerText || '',
-        text: card.innerText.replace(/\\s+/g, ' '),
-        chips, onChips,
-        rows: rows.length,
-        first: rows.length ? rows[0].closest('div[style*="display:flex"]').innerText.replace(/\\s+/g, ' ') : '',
+        text: txt, chips, onChips, rows,
         layOn: lay ? lay.checked : null,
-        pz: PZONES.length,
-        filt: [...PZ_FILT].sort(),
-        has412: card.innerText.includes(PZONES.length + ' 块'),
+        pz: PZONES.length, filt: [...PZ_FILT].sort(), per,
+        has412: txt.includes(PZONES.length + ' 块'),
         mapLayer: allLayers().some(l => l.id === 'grp:pz' && l.count === PZONES.length),
-        more: !!card.querySelector('[data-pzmore]')
+        blockNo: /[A-Za-z]+-[A-Z]\\d+-\\d+/.test(txt),
       };
     }""")
-    check("Serenje 卡下有潜力区块", "理论潜力区" in st["text"], st["text"][:70])
+    check("Serenje 卡下有潜力区块", "理论潜力区" in st["text"], st["text"][:60])
     check("条数与包体一致（412）", st["pz"] == 412 and st["has412"], "%d 条" % st["pz"])
-    check("按级列出 chips", st["chips"][:2] == ["A 106", "B 49"] if st["pz"] else False, str(st["chips"]))
-    check("默认勾 A+B", st["filt"] == ["A", "B"], str(st["onChips"]))
-    check("列表默认列 A 级在前", st["rows"] > 0 and "A 级" in st["first"], st["first"][:80])
+    check("只有三个矿种 chips",
+          st["chips"] == ["钽铌 130", "铍 173", "锂 109"], str(st["chips"]))
+    check("默认三个矿种全开",
+          st["filt"] == ["Be", "LiCs", "TaNb"] and len(st["onChips"]) == 3, str(st["onChips"]))
+    check("列表就是三行，不列单块", len(st["rows"]) == 3 and not st["blockNo"], str(len(st["rows"])))
+    ok_rows = all(str(st["per"][k]["n"]) + " 块" in st["rows"][i]
+                  and ("%.1f km²" % st["per"][k]["k"]) in st["rows"][i]
+                  for i, k in enumerate(["TaNb", "Be", "LiCs"]))
+    check("每行报块数和面积", ok_rows, " | ".join(st["rows"])[:110])
     check("图层清单一并收录", st["mapLayer"])
     check("图层默认已开", st["layOn"] is True, str(st["layOn"]))
-    n_ab = pg.evaluate("() => PZONES.filter(z => PZ_FILT.has(z.c)).length")
-    check("列表先给前 30 块", st["rows"] == min(30, n_ab) and st["more"], "%d/%d" % (st["rows"], n_ab))
-    pg.click('#geo_page [data-pzmore]')
-    pg.wait_for_timeout(1200)
-    check("展开后列全", pg.evaluate("() => document.querySelectorAll('#geo_page [data-pzjump]').length") == n_ab,
-          "%d/%d" % (pg.evaluate("() => document.querySelectorAll('#geo_page [data-pzjump]').length"), n_ab))
 
-    # ---- 点级：只留 A，列表和地图一起收 ----
-    pg.click('#pz_chips button[data-pz="B"]')
+    # ---- 取消一个矿种：地图少画这一组，列表三行还在 ----
+    pg.click('#pz_chips button[data-pz="LiCs"]')
     pg.wait_for_timeout(1200)
     st2 = pg.evaluate("""() => ({
       filt: [...PZ_FILT].sort(),
+      drawn: PZONES.filter(z => PZ_FILT.has(z.m)).length,
+      li: PZONES.filter(z => z.m === 'LiCs').length,
       rows: document.querySelectorAll('#geo_page [data-pzjump]').length,
-      a: PZONES.filter(z => z.c === 'A').length
     })""")
-    check("取消 B 后只剩 A", st2["filt"] == ["A"], str(st2["filt"]))
-    check("列表跟着只剩 A", st2["rows"] == min(30, st2["a"]), "%d/%d" % (st2["rows"], st2["a"]))
+    check("取消锂后只剩钽铌+铍", st2["filt"] == ["Be", "TaNb"], str(st2["filt"]))
+    check("地图少画锂那一组", st2["drawn"] == 412 - st2["li"],
+          "%d（锂 %d 块）" % (st2["drawn"], st2["li"]))
+    check("三行仍在（锂变灰）", st2["rows"] == 3, str(st2["rows"]))
 
-    # 只剩一级时不许再取消
-    pg.click('#pz_chips button[data-pz="A"]')
+    # 只剩一个矿种时不许再取消
+    pg.click('#pz_chips button[data-pz="TaNb"]')
+    pg.wait_for_timeout(1000)
+    pg.click('#pz_chips button[data-pz="Be"]')
     pg.wait_for_timeout(900)
-    st3 = pg.evaluate("() => [...PZ_FILT]")
-    check("至少留一级", st3 == ["A"], str(st3))
+    left = pg.evaluate("() => [...PZ_FILT]")
+    check("至少留一个矿种", left == ["Be"], str(left))
 
-    # ---- 定位：先回到 A+B，再点第一块的定位 ----
-    pg.click('#pz_chips button[data-pz="B"]')
-    pg.wait_for_timeout(1200)
-    first_no = pg.evaluate("() => document.querySelector('#geo_page [data-pzjump]').dataset.pzjump")
-    pg.click('#geo_page [data-pzjump]')
-    pg.wait_for_timeout(2200)
-    jump = pg.evaluate("""(no) => {
-      const Z = PZONES.find(z => z.no === no);
+    # ---- 定位：铍全部 ----
+    pg.click('#geo_page [data-pzjump="Be"]')
+    pg.wait_for_timeout(2400)
+    jump = pg.evaluate("""() => {
+      const zs = PZONES.filter(z => z.m === 'Be');
+      const bb = [Math.min(...zs.map(z => z.bb[0])), Math.min(...zs.map(z => z.bb[1])),
+                  Math.max(...zs.map(z => z.bb[2])), Math.max(...zs.map(z => z.bb[3]))];
       const [la, lo] = map.toLL(map.cv.width / devicePixelRatio / 2, map.cv.height / devicePixelRatio / 2);
-      return {no, center: [la, lo], bb: Z.bb,
-              inBB: la >= Z.bb[0] - 0.02 && la <= Z.bb[2] + 0.02 && lo >= Z.bb[1] - 0.02 && lo <= Z.bb[3] + 0.02,
-              page: document.querySelector('#pg-map').classList.contains('hidden') === false,
+      return {center: [la, lo], bb, n: zs.length,
+              inBB: la >= bb[0] && la <= bb[2] && lo >= bb[1] && lo <= bb[3],
+              page: !document.querySelector('#pg-map').classList.contains('hidden'),
               on: layerOn('grp:pz')};
-    }""", first_no)
+    }""")
     check("定位切到地图页", jump["page"])
     check("图上开着潜力区", jump["on"])
-    check("落在这一块范围里", jump["inBB"], "%s %s" % (jump["no"], jump["center"]))
+    check("落在铍全部面的范围里", jump["inBB"], "%d 块 %s" % (jump["n"], jump["center"]))
+    lod = pg.evaluate("""() => ({
+      z: map.z, minN: pzMinN(map.z),
+      dense: PZONES.filter(z => PZ_FILT.has(z.m) && +z.n >= pzMinN(map.z)).length,
+      all: PZONES.filter(z => PZ_FILT.has(z.m)).length,
+      z13: pzMinN(13)
+    })""")
+    check("缩得远只画叠合密的块", lod["minN"] >= 2 and lod["dense"] < lod["all"],
+          "z%d n≥%d：%d/%d 块" % (lod["z"], lod["minN"], lod["dense"], lod["all"]))
+    check("放大到 z13 全画", lod["z13"] == 1, str(lod["z13"]))
 
-    # ---- 点地图上的面：弹出这块的信息 ----
-    # 包围盒中心常落在凹多边形外、边上的点又会被 bbox 判断剔掉：在框里打网格，取离边界最远的点
-    pt = pg.evaluate("""(no) => {
-      const Z = PZONES.find(z => z.no === no);
+    # ---- 点地图上的铍面：气泡先说矿种，再报这块和全区 ----
+    # 缩得远只画叠合密的块，先放大到能看见所有块再点
+    pg.evaluate("""() => {
+      const zs = PZONES.filter(z => z.m === 'Be').sort((a, b) => (+b.k || 0) - (+a.k || 0));
+      const Z = zs[0];
+      map.z = 13;
+      map.centerOn((Z.bb[0] + Z.bb[2]) / 2, (Z.bb[1] + Z.bb[3]) / 2);
+    }""")
+    pg.wait_for_timeout(1500)
+    pt = pg.evaluate("""() => {
+      const zs = PZONES.filter(z => z.m === 'Be').sort((a, b) => (+b.k || 0) - (+a.k || 0));
+      const Z = zs[0];
       const [a1, o1, a2, o2] = Z.bb;
       const seg = (x, y, p, q) => {
         const dx = q[1] - p[1], dy = q[0] - p[0];
@@ -142,19 +163,18 @@ with sync_playwright() as p:
       const [px, py] = map.toPx(best[0], best[1]);
       const r = document.querySelector('#pg-map canvas').getBoundingClientRect();
       const at = pzAt(best[0], best[1]);
-      return {x: r.left + px, y: r.top + py, no: at && at.no, best};
-    }""", first_no)
-    check("找得到面内的一点", bool(pt and pt.get("no")), str(pt))
+      return {x: r.left + px, y: r.top + py, no: at && at.no, m: at && at.m};
+    }""")
+    check("找得到铍面内的一点", bool(pt and pt.get("m") == "Be"), str(pt and pt.get("no")))
     pg.mouse.click(pt["x"], pt["y"])
     pg.wait_for_timeout(900)
     pop = pg.evaluate("""() => {
       const el = document.getElementById('mappop');
       return {shown: !el.classList.contains('hidden'), text: el.innerText.replace(/\\s+/g, ' ')};
     }""")
-    check("点面弹出潜力区气泡", pop["shown"] and "🎯" in pop["text"] and "级" in pop["text"],
-          pop["text"][:70])
-    check("气泡报的就是点中的那块", pt["no"] in pop["text"], "%s vs %s" % (pt["no"], pop["text"][:40]))
-
+    check("点面弹出潜力区气泡", pop["shown"] and "🎯" in pop["text"], pop["text"][:60])
+    check("气泡先说矿种（铍）", pop["text"].startswith("🎯 铍"), pop["text"][:40])
+    check("气泡带铍全区的量", "铍全区" in pop["text"] and "173 块" in pop["text"], pop["text"][:120])
     check("没有脚本报错", not errs, "; ".join(errs[:2]))
     b.close()
 

@@ -486,7 +486,7 @@ progress{width:100%;height:10px;margin-top:8px}
 
     <div class="card">
       <h3>ℹ️ 关于</h3>
-      <p style="font-size:13px;margin:0 0 10px">版本 <b id="set_ver">20261209-1011</b> · 编号 <b id="set_build">SURV-8F3K</b></p>
+      <p style="font-size:13px;margin:0 0 10px">版本 <b id="set_ver">20261209-1013</b> · 编号 <b id="set_build">SURV-8F3K</b></p>
       <button class="btn primary block hidden" id="btn_now" style="margin-bottom:8px">⬆️ 立即更新到 <span id="now_ver"></span></button>
       <button class="btn secondary block" id="btn_update">🔄 检查更新</button>
       <div id="install_card" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border)">
@@ -714,15 +714,19 @@ const DEF_OFF=new Set(["contours","regioncon","design","parcels","zone","abc"]);
 /* 靶区 / A/B/C 潜力分区：区域资料正在重新整理，暂时不列开关、也不上图（数据仍在包里，
    ZONES / GEO.abc 照常读）。整理好之后把这里改 true，并在「区域资料」里加回图层行。 */
 const TGT_LAYERS_ON=false;
-/* 13A 理论潜力区：A–F 分级由桌面端综合评分给出，这里只负责显示，不改分级口径。
-   默认只画 A+B（三矿种/双矿种强叠合），其余级要手动勾 —— 412 块全画在手机上会糊成一片。 */
-const PZ_CLASSES=[["A","三矿种强叠合"],["B","双矿种强叠合"],["C","弱叠合/小型"],
-  ["D","单矿种高潜力"],["E","单矿种大面积"],["F","参考"]];
-const PZ_COLOR={A:"#b91c1c",B:"#ea580c",C:"#ca8a04",D:"#0f766e",E:"#1d4ed8",F:"#6b7280"};
-const pzColor=c=>PZ_COLOR[c]||PZ_COLOR.F;
-const pzRGBA=(c,a)=>{const n=parseInt(pzColor(c).slice(1),16);
+/* 13A 理论潜力区：野外只按矿种找（钽铌 / 铍 / 锂），A–F 分级是桌面端综合评分，留作说明不参与筛选。
+   一块面只归一个矿种（包里的 m），n=这块上叠了几个矿种，线宽据此区分。 */
+const PZ_MIN=[["TaNb","钽铌"],["Be","铍"],["LiCs","锂"]];
+const PZ_MIN_COLOR={TaNb:"#a21caf",Be:"#0369a1",LiCs:"#15803d"};
+const pzColor=m=>PZ_MIN_COLOR[m]||"#6b7280";
+const pzRGBA=(m,a)=>{const n=parseInt(pzColor(m).slice(1),16);
   return `rgba(${n>>16&255},${n>>8&255},${n&255},${a})`};
-let PZ_FILT=new Set(["A","B"]), PZ_FILT_READY=false, PZ_LIST_ALL=false;
+const PZ_CLASSES={A:"三矿种强叠合",B:"双矿种强叠合",C:"弱叠合/小型",D:"单矿种高潜力",E:"单矿种大面积",F:"参考"};
+const pzName=m=>(PZ_MIN.find(x=>x[0]===m)||[m,m])[1];
+let PZ_FILT=new Set(PZ_MIN.map(x=>x[0])), PZ_FILT_READY=false;
+/* 缩放越小只留叠合越密的块：412 块全画在手机上糊成一片。pzAt 用同一把尺子，
+   免得点在空白处却弹出一块没画出来的面。 */
+const pzMinN=z=>z>=12?1:z>=10?2:3;
 /* 土地证地块按土地类型分组（包里 parcel_meta）：本地区这类地叫 Mute Farm land。
    类型 id 决定图层 id —— 包里的 default 类型沿用老的 grp:parcels，别的类型加 grp:parcels:<id>，
    这样已存的 layer_sel / 项目图层不会因为改名而失效。 */
@@ -766,11 +770,12 @@ function licAt(lat,lon){
   }
   return null;
 }
-/* 点中哪块潜力区：同一点常压着大小好几块，取面积最小的（最具体的那块） */
+/* 点中哪块潜力区：先看勾上的矿种和当前缩放画得出来的块；同一点常压着好几块，取面积最小的 */
 function pzAt(lat,lon){
   let hit=null,area=Infinity;
+  const minN=pzMinN(map?map.z:20);
   for(const Z of PZONES){
-    if(!PZ_FILT.has(Z.c))continue;
+    if(!PZ_FILT.has(Z.m)||+Z.n<minN)continue;
     const[a1,o1,a2,o2]=Z.bb;
     if(lat<a1||lat>a2||lon<o1||lon>o2)continue;
     if(!insideRing(Z.r,lat,lon))continue;
@@ -2507,29 +2512,35 @@ function showLicPop(L){
   $("pop_center").onclick=()=>{if(map)map.centerOn((la1+la2)/2,(lo1+lo2)/2)};
   $("pop_close").onclick=()=>el.classList.add("hidden");
 }
-/* 潜力区气泡：点中哪块就报哪块。同一点可能压着大小好几块，pzAt 已经取了最小的那块。 */
+/* 潜力区气泡：先说这是哪个矿种的哪一块，再报这块的明细；同一点压着好几块时 pzAt 已取最小的那块。 */
 function showPzPop(Z){
   const el=$("mappop");if(!el)return;
-  const cls=PZ_CLASSES.find(x=>x[0]===Z.c),d=+Z.d||0;
+  const d=+Z.d||0,m=Z.m||"",grp=PZONES.filter(z=>z.m===m);
+  const gk=grp.reduce((a,z)=>a+(+z.k||0),0);
   const row=(k,v)=>`<div style="display:flex;justify-content:space-between;gap:10px;font-size:12px;margin-top:3px">
       <span style="color:var(--muted)">${k}</span><span>${xesc(v)}</span></div>`;
   el.innerHTML=
     `<div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline">
-       <b>🎯 ${xesc(Z.no)}</b>
-       <span style="font-size:12px;font-weight:600;color:${pzColor(Z.c)}">${Z.c} 级</span>
+       <b>🎯 ${xesc(pzName(m))} <span style="font-weight:400;font-size:12px;color:var(--muted)">${xesc(Z.no)}</span></b>
+       <span style="font-size:12px;font-weight:600;color:${pzColor(m)}">${Z.c} 级</span>
      </div>
-     <div style="font-size:12px;color:var(--muted);margin-top:2px">${xesc((cls&&cls[1])||"")}</div>
-     ${row("矿种",`${Z.m||""}${Z.n?`（${Z.n} 个叠合）`:""}`)}
+     <div style="font-size:12px;color:var(--muted);margin-top:2px">${xesc(PZ_CLASSES[Z.c]||"")}</div>
+     ${row("矿种叠合",Z.n?`${Z.n} 个矿种在这一块重叠`:"单矿种")}
      ${row("构造单元",Z.t||"—")}
      ${row("面积",(+Z.k||0).toFixed(2)+" km²")}
      ${row("距 42881",d>=1000?(d/1000).toFixed(1)+" km":Math.round(d)+" m")}
      ${Z.e!=null?row("平均高程",Math.round(Z.e)+" m"):""}
+     ${row(pzName(m)+"全区",`${grp.length} 块 · ${gk.toFixed(1)} km²`)}
      <div style="display:flex;gap:8px;margin-top:8px">
+       <button class="btn secondary" id="pop_pzall" style="flex:1.4;padding:6px 10px;font-size:13px">看${xesc(pzName(m))}全部</button>
        <button class="btn secondary" id="pop_center" style="flex:1;padding:6px 10px;font-size:13px">居中</button>
+     </div>
+     <div style="display:flex;gap:8px;margin-top:6px">
        <button class="btn secondary" id="pop_close" style="flex:1;padding:6px 10px;font-size:13px">关闭</button>
      </div>`;
   el.classList.remove("hidden");
   const[la1,lo1,la2,lo2]=Z.bb;
+  $("pop_pzall").onclick=()=>{el.classList.add("hidden");goMapJump("pz",m)};
   $("pop_center").onclick=()=>{if(map)map.centerOn((la1+la2)/2,(lo1+lo2)/2)};
   $("pop_close").onclick=()=>el.classList.add("hidden");
 }
@@ -2995,23 +3006,26 @@ function initMap(){if(map){map.draw();return}
       }
       ctx.restore();
     }
-    // 13A 理论潜力区：按 A–F 分级上色，只画勾上的级（默认 A+B）
+    // 13A 理论潜力区：按矿种上色（钽铌/铍/锂），只画勾上的矿种。
+    // 412 块全画在手机上会糊成一片：缩得远只留叠合最密的（n≥3），z≥10 放到 n≥2，z≥12 才全画。
     if(layerOn("grp:pz")&&PZONES.length){
       ctx.save();ctx.setLineDash([]);
       for(const Z of PZONES){
-        if(!PZ_FILT.has(Z.c)||!Array.isArray(Z.r)||Z.r.length<3)continue;
+        if(!PZ_FILT.has(Z.m)||!Array.isArray(Z.r)||Z.r.length<3)continue;
+        if(+Z.n<pzMinN(map.z))continue;
         const[a1,o1,a2,o2]=Z.bb;
         if(a2<Math.min(vLa,vLb)||a1>Math.max(vLa,vLb)||o2<Math.min(vLo,vLo2)||o1>Math.max(vLo,vLo2))continue;
         ctx.beginPath();let lcx=0,lcy=0;
         Z.r.forEach((p,i)=>{const[qx,qy]=map.toPx(p[0],p[1]);lcx+=qx;lcy+=qy;
           i?ctx.lineTo(qx,qy):ctx.moveTo(qx,qy)});
         ctx.closePath();
-        ctx.fillStyle=pzRGBA(Z.c,Z.c==="A"?.18:.13);ctx.fill();
-        ctx.lineWidth=Z.c==="A"?1.9:1.3;ctx.strokeStyle=pzColor(Z.c);ctx.stroke();
+        if(map.z>=11){ctx.fillStyle=pzRGBA(Z.m,.10);ctx.fill()} // 缩放小的时候只留轮廓，不把底图盖住
+        // 线宽按叠合矿种数：三种矿都压在这里的最粗，一眼看出哪里最值得去
+        ctx.lineWidth=Z.n>=3?1.8:Z.n===2?1.3:.9;ctx.strokeStyle=pzColor(Z.m);ctx.stroke();
         // 编号只在放大到能分开块的时候标，否则 412 个号会盖住地图
         if(map.z>=13&&labOn()){
           const lx=lcx/Z.r.length,ly=lcy/Z.r.length;
-          labDraw(Z.no,lx,ly,pzColor(Z.c),"bold 10px -apple-system,sans-serif");
+          labDraw(Z.no,lx,ly,pzColor(Z.m),"bold 10px -apple-system,sans-serif");
         }
       }
       ctx.restore();
@@ -3274,19 +3288,17 @@ function initMap(){if(map){map.draw();return}
     land(bboxOf(items,p=>p.b));
     toast(`已定位到 ${T?T.name:"地块"}（${items.length} 个要素）`);
   };
-  JUMP.pz=no=>{ // 定位一块潜力区（no）或当前勾选级的全部（"*"）
+  JUMP.pz=key=>{ // 定位一个矿种的全部潜力区（TaNb/Be/LiCs）；不传就按当前勾选的矿种
     if(!PZONES.length){toast("潜力区数据还没加载 · 先在「区域资料」里选一次资料包",4000);return}
-    let items=PZONES.filter(z=>PZ_FILT.has(z.c));
-    if(no&&no!=="*"){
-      const z=PZONES.find(x=>x.no===no);
-      if(!z){toast("找不到潜力区 "+no);return}
-      if(!PZ_FILT.has(z.c)){PZ_FILT.add(z.c);store.set("pz_filt",[...PZ_FILT])}
-      items=[z];
-    }
-    if(!items.length){toast("当前分级没有勾选任何潜力区");return}
+    if(key&&key!=="*"&&!PZ_MIN.some(x=>x[0]===key))key="";
+    let items=PZONES.filter(z=>PZ_FILT.has(z.m)&&(!key||key==="*"||z.m===key));
+    if(key&&key!=="*"&&!PZ_FILT.has(key)){PZ_FILT.add(key);store.set("pz_filt",[...PZ_FILT]);
+      items=PZONES.filter(z=>z.m===key)}
+    if(!items.length){toast("没有勾上的矿种");return}
     if(!layerOn("grp:pz"))setLayer("grp:pz",true);
     land(bboxOf(items,z=>z.bb));
-    toast(no&&no!=="*"?`已定位到 ${no}`:`已定位到 ${items.length} 块潜力区（${[...PZ_FILT].sort().join("+")}）`);
+    toast(key&&key!=="*"?`已定位到${pzName(key)}全部 ${items.length} 块`
+      :`已定位到 ${items.length} 块潜力区（${[...PZ_FILT].map(pzName).join("、")}）`);
   };
   JUMP.bb=(b,label)=>{ // 自建项目 / 图幅都只存了范围：直接按 bbox 落地
     if(!Array.isArray(b)||b.length<4){toast("这个项目没存范围 · 先打开地图或选一个区域再重建");return}
@@ -3518,7 +3530,7 @@ function allLayers(){
   for(const[k,n]of GEO_GROUPS)out.push({id:"grp:"+k,name:n,count:layerCount(k),kind:"vec"});
   // 13A 理论潜力区（图幅卡里也有自己的一行，这里是给项目/图层清单用的同一条）
   out.push({id:"grp:pz",name:"🎯 理论潜力区（13A）",count:PZONES.length,kind:"vec",
-    sub:PZONES.length?`${PZONES.length} 块 · 分 A–F 级，默认只画勾上的级`
+    sub:PZONES.length?`${PZONES.length} 块 · 分钽铌 / 铍 / 锂，勾哪个画哪个`
       :"本区域没有潜力区数据（选一次图幅资料包）"});
   // 土地证地块按土地类型各成一行（Mute Farm land …），不并进厂区
   for(const T of parcelTypes()){
@@ -3663,10 +3675,10 @@ async function renderGeoPage(){
     GREG=typeof s==="string"?s:"";
     GREG_READY=true;
   }
-  if(!PZ_FILT_READY){ // 13A 潜力区上次勾了哪几级
+  if(!PZ_FILT_READY){ // 13A 潜力区上次勾了哪几个矿种
     const s=await store.get("pz_filt");
     if(Array.isArray(s)){
-      const keep=s.filter(c=>PZ_COLOR[c]);
+      const keep=s.filter(k=>PZ_MIN_COLOR[k]);
       if(keep.length)PZ_FILT=new Set(keep);
     }
     PZ_FILT_READY=true;
@@ -3699,44 +3711,47 @@ async function renderGeoPage(){
     </div>`;
   };
   const allL=allLayers(),layOf=id=>{const o=allL.find(x=>x.id===id);return o?layerRow(o):""};
-  /* 13A 理论潜力区：挂在图幅卡里（Serenje 1330NW 项下），级 chips 同时控制列表和地图 */
+  /* 13A 理论潜力区：挂在图幅卡里（Serenje 1330NW 项下）。野外按矿种找，不列单块：
+     chips 和列表都是三组（钽铌/铍/锂），勾哪个矿种就画哪个矿种的全部面。 */
   const pzBlock=(r,st)=>{
     const rows=st.pz||[];if(!rows.length)return "";
     const on=!!(r.pack&&REG.sel.includes(r.pack.id));
-    const cnt={};for(const z of rows)cnt[z.c]=(cnt[z.c]||0)+1;
-    const ord=c=>PZ_CLASSES.findIndex(x=>x[0]===c);
-    const chips=PZ_CLASSES.filter(([c])=>cnt[c]).map(([c])=>
-      `<button data-pz="${c}" class="${PZ_FILT.has(c)?"on":""}">${c} ${cnt[c]}</button>`).join("");
-    const list=rows.filter(z=>PZ_FILT.has(z.c)).sort((a,b)=>(ord(a.c)-ord(b.c))||(+b.k-+a.k));
-    const shown=PZ_LIST_ALL?list:list.slice(0,30);
-    const km2=v=>(+v||0).toFixed(2);
-    const item=z=>{
-      const d=+z.d||0,dc=d>=1000?(d/1000).toFixed(1)+" km":Math.round(d)+" m";
-      return `<div style="display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px dashed #eef0f3">
-        <span style="flex:none;width:5px;height:24px;border-radius:3px;background:${pzColor(z.c)}"></span>
+    const byMin={};for(const z of rows)(byMin[z.m]=byMin[z.m]||[]).push(z);
+    const chips=PZ_MIN.filter(([k])=>(byMin[k]||[]).length).map(([k,n])=>
+      `<button data-pz="${k}" class="${PZ_FILT.has(k)?"on":""}">${n} ${byMin[k].length}</button>`).join("");
+    const sel=rows.filter(z=>PZ_FILT.has(z.m));
+    const tot=sel.reduce((a,z)=>a+(+z.k||0),0);
+    const mix=zs=>{
+      const c={};for(const z of zs)c[z.c]=(c[z.c]||0)+1;
+      return Object.keys(c).sort().map(g=>`${g} ${c[g]}`).join(" · ");
+    };
+    const item=([k,n])=>{
+      const zs=byMin[k]||[];if(!zs.length)return "";
+      const on1=PZ_FILT.has(k);
+      const kk=zs.reduce((a,z)=>a+(+z.k||0),0);
+      return `<div style="display:flex;align-items:center;gap:8px;padding:9px 0;border-top:1px dashed #eef0f3;opacity:${on1?1:.42}">
+        <span style="flex:none;width:5px;height:30px;border-radius:3px;background:${pzColor(k)}"></span>
         <div style="flex:1;min-width:0">
-          <div style="font-size:13px;font-weight:600">${htx(z.no)}</div>
-          <div style="font-size:11px;color:var(--muted);margin-top:1px">${z.c} 级 · ${htx(z.m)} · ${km2(z.k)} km² · 距 42881 ${dc}${z.e!=null?` · 海拔 ${Math.round(z.e)} m`:""}</div>
+          <div style="font-size:14px;font-weight:600">${n} <span style="font-weight:400;color:var(--muted);font-size:12px">${k}</span></div>
+          <div style="font-size:11px;color:var(--muted);margin-top:1px">${zs.length} 块 · ${kk.toFixed(1)} km² · ${mix(zs)}</div>
         </div>
-        <button class="btn secondary" data-pzjump="${htx(z.no)}" data-pzreg="${htx(r.id)}" style="padding:5px 10px;font-size:12px;flex:none">定位</button>
+        <button class="btn secondary" data-pzjump="${k}" data-pzreg="${htx(r.id)}" style="padding:5px 10px;font-size:12px;flex:none">定位</button>
       </div>`;
     };
-    const tot=list.reduce((a,z)=>a+(+z.k||0),0);
     return `<div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border)">
       <div style="display:flex;align-items:center;gap:10px">
         <div style="flex:1;min-width:0">
           <div style="font-size:14px;font-weight:600">🎯 理论潜力区（13A）</div>
-          <div style="font-size:12px;color:var(--muted);margin-top:2px">${rows.length} 块 · A–F 分级 · 上图后点面看情报</div>
+          <div style="font-size:12px;color:var(--muted);margin-top:2px">${rows.length} 块 · 分钽铌 / 铍 / 锂三组 · 上图后点面看情报</div>
         </div>
         <input type="checkbox" data-lay="grp:pz"${!on?" disabled":""}${layerOn("grp:pz")?" checked":""} style="width:22px;height:22px;flex:none">
       </div>
       <div class="chips" id="pz_chips" style="margin-top:10px">${chips}</div>
       <div style="font-size:12px;color:var(--muted);margin-top:2px">
-        勾上的级：${[...PZ_FILT].sort().join("、")||"无"} · ${list.length} 块 · ${tot.toFixed(1)} km²${on?"":" · 资料包还没上图，地图上不画"}
+        勾上的矿种：${[...PZ_FILT].map(pzName).join("、")||"无"} · ${sel.length} 块 · ${tot.toFixed(1)} km²${on?"":" · 资料包还没上图，地图上不画"}
       </div>
-      ${shown.map(item).join("")||'<p class="hint" style="margin-top:8px">这一级还没勾上，点上面的级看列表</p>'}
-      ${list.length>shown.length?`<div class="row" style="margin-top:8px"><button class="btn secondary block" data-pzmore="1">展开全部 ${list.length} 块</button></div>`:""}
-      <p class="hint" style="margin-top:8px">物探 + 地质 + 构造推出来的<strong>理论</strong>潜力区，没有任何化学分析或钻探实测支撑：用来排踏勘路线可以，别当矿体边界。</p>
+      ${PZ_MIN.map(item).join("")}
+      <p class="hint" style="margin-top:8px">一块面只归最主的一个矿种；“A–F 级”是叠合强度：A 三矿种强叠合、B 双矿种强叠合，往下是弱叠合和单矿种。物探 + 地质 + 构造推出来的<strong>理论</strong>潜力区，没有任何化学分析或钻探实测支撑：用来排踏勘路线可以，别当矿体边界。</p>
     </div>`;
   };
   /* 一张图幅一张卡：范围内的地质、矿证、取样点都挂在它下面 */
@@ -3921,20 +3936,18 @@ async function renderGeoPage(){
       return p.jump?goMapJump(p.jump):goMapJump("bb",p.bb);
     }
     if(b.dataset.jpcl!=null)return goMapJump("parcels",b.dataset.jpcl); // 土地类型定位
-    if(b.dataset.pz!=null){ // 13A 潜力区：一级一级勾，列表和地图一起变
-      const c=b.dataset.pz;
-      if(PZ_FILT.has(c)){
-        if(PZ_FILT.size===1){toast("至少要留一级");return}
-        PZ_FILT.delete(c);
-      }else PZ_FILT.add(c);
-      PZ_LIST_ALL=false;
+    if(b.dataset.pz!=null){ // 13A 潜力区：按矿种勾，列表和地图一起变
+      const k=b.dataset.pz;
+      if(PZ_FILT.has(k)){
+        if(PZ_FILT.size===1){toast("至少要留一个矿种");return}
+        PZ_FILT.delete(k);
+      }else PZ_FILT.add(k);
       await store.set("pz_filt",[...PZ_FILT]);
       if(map)map.draw();
       await renderGeoPage();
       return;
     }
-    if(b.dataset.pzmore){PZ_LIST_ALL=!PZ_LIST_ALL;await renderGeoPage();return}
-    if(b.dataset.pzjump){ // 先确保这块地的资料包已上图，再落过去
+    if(b.dataset.pzjump){ // 先确保这块地的资料包已上图，再落到该矿种的全部面
       const r=regions().find(x=>x.id===b.dataset.pzreg);
       if(r&&r.pack&&!REG.sel.includes(r.pack.id))await toggleRegion(r.pack.id);
       return goMapJump("pz",b.dataset.pzjump);
@@ -4762,7 +4775,7 @@ if(pwaBtn)pwaBtn.onclick=doInstall;
 renderInstall();
 
 /* ============ 版本检查：发布新版本后自动弹「更新」条 ============ */
-const APP_VER="20261209-1011";
+const APP_VER="20261209-1013";
 const APP_BUILD="SURV-8F3K"; /* 本 App 的唯一编号：矿区考察记录本 */
 const UPD_SNOOZE=30*60*1000; // 点「稍后」只压半小时；版本号一变立刻再提醒
 let updVer="",updSnoozedVer="",updSnoozedAt=0;
