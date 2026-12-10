@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#1668dc">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -58,7 +58,7 @@ body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;backgr
 .mstat{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 2px}
 .mstat button{border:1.5px solid #cbd5e1;background:#fff;color:#1e293b;border-radius:14px;padding:5px 10px;font-size:12.5px}
 .mstat button.on{background:var(--primary);border-color:var(--primary);color:#fff}
-header{position:sticky;top:0;z-index:50;background:#111;color:#fff;padding:6px 12px;display:flex;align-items:center;gap:10px}
+header{position:sticky;top:0;z-index:50;background:#111;color:#fff;padding:6px 12px;padding-top:calc(6px + env(safe-area-inset-top));display:flex;align-items:center;gap:10px}
 .netdot{width:10px;height:10px;border-radius:50%;background:var(--ok)}
 .netdot.off{background:var(--danger)}
 .appname{font-size:15px;font-weight:700;letter-spacing:.5px;white-space:nowrap;color:#fff;flex:0 0 auto}
@@ -459,6 +459,14 @@ progress{width:100%;height:10px;margin-top:8px}
         <input type="file" id="file_import" accept=".json,application/json" class="hidden">
         <p id="pull_info" class="hint" style="margin-top:6px"></p>
       </div>
+      <details style="margin-top:10px">
+        <summary style="font-size:12px;color:var(--muted);cursor:pointer">📤 导出 GPX / KML / CSV（轨迹、样品）</summary>
+        <button class="btn secondary block" id="btn_gpx" style="margin-top:8px">GPX 轨迹（QGIS 用）</button>
+        <button class="btn secondary block" id="btn_kml" style="margin-top:8px">KML 轨迹（Google Earth 用）</button>
+        <button class="btn secondary block" id="btn_csv" style="margin-top:8px">CSV 表格（Excel 用）</button>
+        <button class="btn secondary block" id="btn_trk_clear" style="margin-top:8px;display:none">清空轨迹点</button>
+        <p class="hint" style="margin:8px 0 0">导出的是这台手机上现有的记录和轨迹。</p>
+      </details>
       <div class="hint" id="set_health" style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border)"></div>
       <details style="margin-top:10px">
         <summary style="font-size:12px;color:var(--muted);cursor:pointer">📱 换新手机怎么办</summary>
@@ -498,7 +506,7 @@ progress{width:100%;height:10px;margin-top:8px}
     </div>
     <div class="card">
       <h3>ℹ️ 关于</h3>
-      <p style="font-size:13px;margin:0 0 10px">版本 <b id="set_ver">20261210-1001</b> · 编号 <b id="set_build">SURV-8F3K</b></p>
+      <p style="font-size:13px;margin:0 0 10px">版本 <b id="set_ver">20261210-1002</b> · 编号 <b id="set_build">SURV-8F3K</b></p>
       <button class="btn primary block hidden" id="btn_now" style="margin-bottom:8px">⬆️ 立即更新到 <span id="now_ver"></span></button>
       <button class="btn secondary block" id="btn_update">🔄 检查更新</button>
       <div id="install_card" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border)">
@@ -615,6 +623,7 @@ progress{width:100%;height:10px;margin-top:8px}
   <p id="login_err" style="color:var(--danger);font-size:13px;min-height:18px;margin-top:6px"></p>
   <button class="btn primary block" id="login_ok">进入</button>
   <button class="btn secondary block hidden" id="login_tmp" style="margin-top:8px">临时记录（不写名字，联网后再登记）</button>
+  <button class="btn secondary block hidden" id="login_cancel" style="margin-top:8px">取消</button>
 </div></div>
 <div class="modal hidden" id="offready"><div class="box" style="text-align:left">
   <h3 style="display:flex;align-items:center;gap:8px">✅ 离线就绪，可以进山了</h3>
@@ -1240,14 +1249,17 @@ function compress(file){ // 压到最长边1600，省空间；无法解码/HEIC 
       const c=document.createElement("canvas");c.width=w;c.height=h;
       c.getContext("2d").drawImage(img,0,0,w,h);
       c.toBlob(b=>{if(b)res(b);else rej(new Error("toBlob"));},"image/jpeg",0.75);URL.revokeObjectURL(url)};
-    img.onerror=()=>rej(new Error("decode"));img.src=url});
+    img.onerror=()=>{URL.revokeObjectURL(url);rej(new Error("decode"))};img.src=url});
 }
+let thumbURLs=[]; // renderThumbs 生成的对象 URL，重画前统一回收
 function renderThumbs(){
   const full=photos.length>=6;
   $("btn_cam").disabled=full;$("btn_album").disabled=full;
   $("btn_cam").style.opacity=full?0.4:1;$("btn_album").style.opacity=full?0.4:1;
+  (thumbURLs||[]).forEach(u=>URL.revokeObjectURL(u)); // 每次重画都换新 url，旧的必须收回
+  thumbURLs=photos.map(p=>p.blob?URL.createObjectURL(p.blob):"");
   $("thumbs").innerHTML=photos.map((p,i)=>`<div class="th">
-    <img src="${p.blob?URL.createObjectURL(p.blob):(p.url||"")}" data-v="${i}" style="cursor:pointer">
+    <img src="${thumbURLs[i]||p.url||""}" data-v="${i}" style="cursor:pointer">
     <button class="thtag ${p.kind==="assay"?"on":""}" data-i="${i}">${p.kind==="assay"?"🧪 含量读数":"标记为含量"}</button>
     ${p.kind==="assay"?`<button class="thai" data-i="${i}">🤖 AI识别</button>`:""}
     <button class="thdel" data-i="${i}">✕</button></div>`).join("");
@@ -1440,6 +1452,10 @@ B("btn_save").onclick =async()=>{
     status:"pending",created_at:new Date().toISOString(),
   };
   if(editingSample){ // 编辑模式：编号/时间/记录人保持原值，坐标以表单为准（可修正）
+    if((editingSample.synced_at||editingSample.rev)&&
+       (Math.abs((+editingSample.latitude||0)-lat)>1e-7||Math.abs((+editingSample.longitude||0)-lon)>1e-7)){
+      toast("这条已经上传到平台，坐标不能改；要改位置请删掉重新记一条",8000);return;
+    }
     rec.id=editingSample.id;rec.sample_id=editingSample.sample_id;
     rec.sample_time=editingSample.sample_time;
     rec.recorder=editingSample.recorder||rec.recorder;
@@ -1451,6 +1467,7 @@ B("btn_save").onclick =async()=>{
     rec.ops_at="";
   }
   await S.put(rec);await refreshSampleCache();
+  await tombDel(rec.sample_id);   // 用同一个编号重新记：撤掉删除墓碑
   await store.set("recorder",rec.recorder);
   if(editingSample){                       // 编辑：不改编号，直接收尾
     autoSync(rec);await clearDraft();
@@ -1685,11 +1702,31 @@ let editingSample=null;
 const closeSamEdit=()=>{editingSample=null;$("samedit").classList.add("hidden")}; // 取消时务必清掉，否则下一条保存会覆盖旧记录
 B("samedit").onclick =e=>{if(e.target.id==="samedit")closeSamEdit()};
 B("samedit_no").onclick =closeSamEdit;
+/* 删除一条记录：本机立刻删，云端同步软删；删不动的（没网 / 别人传的）靠墓碑挡住复活 */
+async function deleteSample(s){
+  if(!s||s.id==null)return false;
+  const sid=s.sample_id||"";
+  await S.del(s.id);
+  if(!sid)return true;
+  await tombAdd(sid);
+  if(navigator.onLine){
+    try{
+      const creds=await ensureDevice();
+      if(creds&&creds.token){
+        const r=await fetch(API_BASE+"/sample/"+encodeURIComponent(sid),
+          {method:"DELETE",headers:{Authorization:"Bearer "+creds.token}});
+        if(r.ok)await tombDel(sid);
+      }
+    }catch(e){/* 留在墓碑里，下次拉取也不会复活 */}
+  }
+  return true;
+}
 B("samedit_del").onclick =async()=>{
   if(!editingSample)return;
   if(!confirm("确认删除这条记录？不可恢复"))return;
-  await S.del(editingSample.id);editingSample=null;
+  const s=editingSample;editingSample=null;
   $("samedit").classList.add("hidden");
+  await deleteSample(s);
   await refreshSampleCache();renderList();refreshPend();
 };
 B("samedit_edit").onclick =async()=>{
@@ -1707,10 +1744,16 @@ B("samedit_edit").onclick =async()=>{
   $("f_recorder").value=s.recorder||"";$("f_remark").value=s.remark||"";
   photos=(s.photos||[]).map(p=>({name:p.name,kind:p.kind,blob:p.blob,key:p.key,url:p.url,size:p.size}));renderThumbs();
   $("assays").innerHTML="";(s.assays||[]).forEach(a=>addAssay(a.element,a.value,a.unit));updateElGrid();
-  $("btn_gps").disabled=true;$("btn_pick").disabled=false;$("btn_viewpos").disabled=false; // 编辑时：GPS禁用，地图选点可修正，定位查看可用
+  $("btn_gps").disabled=true;
+  // 已经上了平台的记录，坐标也锁死：服务端按不变式拒绝改坐标（immutable_gps），
+  // 让用户改了再传只会得到一条永远传不上去的失败记录
+  const onServer=!!(s.synced_at||s.rev);
+  $("btn_pick").disabled=onServer;
+  $("btn_viewpos").disabled=false; // 编辑时：GPS禁用，未上传的可地图选点修正，定位查看可用
   $("btn_save").textContent="💾 更新记录（覆盖原记录）";
   document.querySelector('nav button[data-pg="pg-form"]').click();
-  toast("编辑模式：编号/时间/地址锁定，点击地图选点可修正坐标");
+  toast(onServer?"编辑模式：编号/时间/坐标锁定，只能改描述、备注、含量和照片"
+    :"编辑模式：编号/时间锁定，点地图选点可修正坐标",6000);
 };
 function exitEdit(){
   if(!editingSample)return;editingSample=null;
@@ -1752,6 +1795,8 @@ function viewDetail(s){
     ${fromRec?"":`<a class="btn secondary block" href="sampling_history.html?sid=${encodeURIComponent(s.sample_id)}" style="margin-top:8px;text-decoration:none;text-align:center;display:block">🧪 完善化验结果 / AI 解读 →</a>`}
     ${fromCloud?`<button class="btn primary block" data-save style="margin-top:8px">📥 存到本机（可编辑）</button>`:""}
     ${s.status!=="synced"&&!fromCloud&&!fromRec?`<button class="btn primary block" data-sync style="margin-top:8px">🔄 立即同步这条</button>`:""}
+    ${!fromCloud&&!fromRec?`<button class="btn secondary block" data-edit style="margin-top:10px">✏️ 修改这条（坐标 / 描述 / 照片）</button>
+    <button class="btn danger block" data-del style="margin-top:8px">🗑 删除这条记录</button>`:""}
     <button class="btn secondary block" data-close style="margin-top:8px">关闭</button></div>`;
   const close=()=>{urls.forEach(u=>URL.revokeObjectURL(u));$("viewer").classList.add("hidden");m.remove()};
   m.querySelectorAll("[data-close]").forEach(b=>b.onclick=close);
@@ -1780,6 +1825,16 @@ function viewDetail(s){
   m.querySelectorAll("img").forEach(im=>im.onclick=()=>{ // 点照片全屏查看
     $("vimg").src=im.src;$("viewer").classList.remove("hidden");
   });
+  const ed=m.querySelector("[data-edit]");
+  if(ed)ed.onclick=()=>{close();openSamEdit(s)};
+  const dn=m.querySelector("[data-del]");
+  if(dn)dn.onclick=async()=>{
+    if(!confirm(`确认删除 ${s.sample_id}？不可恢复`))return;
+    close();
+    await deleteSample(s);
+    await refreshSampleCache();refreshPend();await renderList();
+    toast(`已删除 ${s.sample_id}`,4000);
+  };
   document.body.appendChild(m);
 }
 async function refreshPend(){
@@ -1984,6 +2039,33 @@ async function syncAll(quiet){
 }
 
 /* ============ 下行同步：把云端（D1）的记录拉回本机 ============ */
+/* 删除墓碑：本机删掉的 sample_id 记一份。否则换手机 / 清浏览器数据后重拉，
+   已经删掉的记录会自己回来；别人的记录在云端删不动（not_owner），也靠这份墓碑挡住。 */
+const TOMB_KEY="samp_deleted_v1";
+async function tombAll(){
+  try{const v=await store.get(TOMB_KEY);return Array.isArray(v)?v:[]}catch(e){return []}
+}
+async function tombAdd(id){
+  if(!id)return;
+  const l=await tombAll();
+  if(l.some(x=>x.id===id))return;
+  l.push({id,at:Date.now()});
+  await store.set(TOMB_KEY,l.slice(-500));
+}
+async function tombDel(id){
+  const l=await tombAll();
+  const n=l.filter(x=>x.id!==id);
+  if(n.length!==l.length)await store.set(TOMB_KEY,n);
+}
+/* 云端一条 vs 本机一条，怎么处理：del / tomb / keep / skip / add / upd */
+function pullDecision(rs,l,tombs){
+  if(!rs||!rs.sample_id)return "skip";
+  if(rs.deleted)return "del";
+  if(tombs&&tombs.has(rs.sample_id))return "tomb";
+  if(l&&l.status!=="synced")return "keep";
+  if(l&&(rs.rev||0)<=(l.rev||0))return "skip";
+  return l?"upd":"add";
+}
 /* 只补不改：本机没上传的改动不会被覆盖；照片只留 R2 地址，不占本机配额 */
 async function pullCloud(opts){
   opts=opts||{};
@@ -1996,6 +2078,7 @@ async function pullCloud(opts){
   }
   const local=await S.all();
   const byId=new Map();local.forEach(s=>{if(s.sample_id)byId.set(s.sample_id,s)});
+  const tombs=new Set((await tombAll()).map(x=>x.id));
   let since=(await store.get("cloud_pull_at"))||"";
   const st={add:0,upd:0,keep:0,del:0,mark:since};
   for(let page=0;page<8;page++){
@@ -2007,18 +2090,20 @@ async function pullCloud(opts){
     for(const rs of items){
       const id=rs.sample_id;if(!id)continue;
       const l=byId.get(id);
-      if(rs.deleted){
+      const act=pullDecision(rs,l,tombs);
+      if(act==="del"){
         if(l&&l.id!=null){await S.del(l.id);byId.delete(id);st.del++}
+        await tombDel(id);tombs.delete(id);
         continue;
       }
-      if(l&&l.status!=="synced"){st.keep++;continue}
-      if(l&&(rs.rev||0)<=(l.rev||0))continue;
+      if(act==="tomb"||act==="skip")continue;
+      if(act==="keep"){st.keep++;continue}
       const rec={...rs,status:"synced",rev:rs.rev||1};
       delete rec.id;delete rec.deleted;delete rec.device_id;delete rec.server_updated_at;
       rec.photos=(rs.photos||[]).map(p=>({name:p.name,kind:p.kind,key:p.key,url:p.url,size:p.size}));
       if(l)rec.id=l.id;
       await S.put(rec);byId.set(id,rec);
-      if(l)st.upd++;else st.add++;
+      if(act==="upd")st.upd++;else st.add++;
     }
     const last=items.length?items[items.length-1].server_updated_at:"";
     if(last)st.mark=last;
@@ -2369,6 +2454,14 @@ async function applyBackup(j,onProg){
       const k=String(t.t0||t.start||("id:"+t.id));
       if(seen.has(k)){tSkip++;continue}
       const rec={...t};delete rec.id;await TRIPS.put(rec);seen.add(k);tAdd++;
+    }
+  }
+  // 备份里带回来的编号：撤掉删除墓碑，避免以后从云端拉取时被挡掉
+  if(add||upd){
+    const tombs=await tombAll(),ids=new Set(arr.map(r=>r&&r.sample_id!=null?String(r.sample_id):""));
+    if(tombs.length){
+      const keep=tombs.filter(x=>!ids.has(x.id));
+      if(keep.length!==tombs.length)await store.set(TOMB_KEY,keep);
     }
   }
   return {add,upd,keep,skip,ph,tAdd,tSkip,total:arr.length};
@@ -4432,21 +4525,6 @@ setInterval(()=>{
 async function renderTripsLive(){ // 已并入主卡片，这里只刷新主卡片
   return await updTrk();
 }
-async function renderTripsLiveOld(){
-  const box=$("triplive");if(!box)return;
-  const on=(trackWatch!=null)||await store.get("track_on");
-  if(!on){if(box.innerHTML)box.innerHTML="";return}
-  if(!box.firstElementChild){
-    box.innerHTML=`<div class="card livecard">
-      <div style="display:flex;align-items:center;gap:8px"><span class="sid" id="live_name"></span><span class="badge" style="background:#dcfce7;color:#166534">● 记录中</span></div>
-      <div class="meta" id="live_meta"></div>
-      <div class="row" style="margin-top:8px"><button class="btn danger" id="btn_live_stop" style="padding:6px 12px;min-height:36px">■ 结束本次行程</button></div></div>`;
-    B("btn_live_stop").onclick =toggleTrack;
-  }
-  const t0=+(await store.get("trip_t0"))||Date.now(),name=(await store.get("trip_name"))||"行程";
-  $("live_name").textContent=name;
-  $("live_meta").textContent=`开始 ${new Date(t0).toLocaleTimeString()} · ⏱ ${fmtDur(Date.now()-t0)} · 📏 ${(trkDist(trackCache)/1000).toFixed(2)} km · ${trackCache.length} 个点`;
-}
 async function renderTrips(){
   const el=$("triplist");if(!el)return;
   const all=(await TRIPS.all()).sort((a,b)=>b.t0-a.t0);
@@ -4885,7 +4963,7 @@ if(pwaBtn)pwaBtn.onclick=doInstall;
 renderInstall();
 
 /* ============ 版本检查：发布新版本后自动弹「更新」条 ============ */
-const APP_VER="20261210-1001";
+const APP_VER="20261210-1002";
 const APP_BUILD="SURV-8F3K"; /* 本 App 的唯一编号：矿区考察记录本 */
 const UPD_SNOOZE=30*60*1000; // 点「稍后」只压半小时；版本号一变立刻再提醒
 let updVer="",updSnoozedVer="",updSnoozedAt=0;
@@ -5203,10 +5281,18 @@ async function openLogin(must){
   $("login_err").textContent="";
   // 只有「没网且没登记过」才给临时记录；有网一律必须选人
   $("login_tmp").classList.toggle("hidden",!(!navigator.onLine&&!cur));
+  // 第一次用 / 名字失效时必须选；从「更换」进来可以取消
+  $("login_cancel").classList.toggle("hidden",loginMust);
   $("loginmodal").classList.remove("hidden");   // 先弹出来，别等网络
   await loadAccounts();
   await loadPeople();
   fillPeople();
+}
+function closeLogin(){
+  if(loginMust)return false;
+  $("loginmodal").classList.add("hidden");
+  loginPick="";
+  return true;
 }
 async function submitLogin(){
   if(!PEOPLE.length){   // 名单没读到：先补拉一次再判断
@@ -5234,6 +5320,13 @@ async function submitLogin(){
 }
 B("btn_login").onclick =()=>openLogin(false);
 B("login_ok").onclick =submitLogin;
+B("login_cancel").onclick =closeLogin;
+B("loginmodal").onclick =e=>{if(e.target.id==="loginmodal")closeLogin()};
+document.addEventListener("keydown",e=>{
+  if(e.key!=="Escape")return;
+  if($("loginmodal").classList.contains("hidden"))return;
+  if(closeLogin())e.preventDefault();
+});
 addEventListener("online",()=>{
   const m=$("loginmodal");
   if(!$("f_recorder").value.trim()&&m&&m.classList.contains("hidden")){

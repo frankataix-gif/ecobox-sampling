@@ -399,6 +399,8 @@ Serenje 1330NW 的 13A 物探潜力区已经进包（`geo_packs/serenje.json` �
 - **数据页**（`drawList()`）= 本机还没上传的取样 / 标记 / 行程。`synced` 的直接跳过，不列历史；
   状态筛选（待同步 / 已同步 / 仅云端）连同 `cloudCache`、`hydrateCloud`、`listFilter` 一起删了。
   统计行口径：`待上传 N 条 · 野外取样 · 标记点 · 行程 · 其中失败 · 平台已有 M 条`。
+  点开一条本机记录 → 详情里能「✏️ 修改这条」「🗑 删除这条记录」；已上传副本（`synced_at`/`rev`）只能改
+  描述 / 备注 / 含量 / 照片，坐标按钮是锁死的（服务端 `immutable_gps` 会拒），要改位置就删掉重记。
 - **地图两层**：先画本机未上传（橙 `#f97316`，失败深红 `#dc2626`），再画平台蓝点（`#1d4ed8`）。
   点橙点只弹本机气泡（标「未上传」，没有记录表入口）；点蓝点走 `openRec()` → ops 只读详情。
   `#mapstats` 写 `🟠 n · ▲ n · 🔵 m`，两段计数分开。
@@ -416,6 +418,10 @@ Serenje 1330NW 的 13A 物探潜力区已经进包（`geo_packs/serenje.json` �
   媒体库那步用 `page.route` 拦下，不写线上。地图点按要在**同一个 `page.evaluate` 里**算坐标并派发
   `pointerdown/up`：地图会被定位挪动，分开算会点空。本地跑：先 `py -3.12 -m http.server 8787`，
   `SAMPLING_URL=http://127.0.0.1:8787/`（结尾斜杠不能少）。
+- 回归：`devtools/t_delete.py`（没网也能删、删完留 `samp_deleted_v1` 墓碑、云端再发同号不复活、
+  `pullDecision` 六种判定、已上传副本不能改坐标、同号重记会撤墓碑、记录表页也认这份墓碑）。
+- 回归：`devtools/t_settings.py`（五块卡片、恢复入口只有一个、GPX/KML/CSV 三件套真的吐出文件、
+  登录框能取消 / Esc 能关、出发前清单）。
 
 ## 11. 云上资源与 AI
 

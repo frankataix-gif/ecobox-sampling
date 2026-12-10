@@ -13,7 +13,8 @@ TESTS = ["t_version_sync", "t_update_bar", "t_update_prompt", "t_sync_api", "t_i
          "t_region_contours",
          "t_geo_cat", "t_projects", "t_draft", "t_records", "t_client_sync", "t_cloud_pull", "t_migrate",
          "t_nroad", "t_nroad_retry", "t_region_multi", "t_region_scope", "t_basemap", "t_s2",
-         "t_licence_build", "t_licences", "t_licence_ledger", "t_jump", "t_targets", "t_pzones"]
+         "t_licence_build", "t_licences", "t_licence_ledger", "t_jump", "t_targets", "t_pzones",
+         "t_delete"]
 # 本机 http.server 没有 /api、没有 D1/R2、也没有 Cloudflare 凭据
 NEEDS_LIVE = {"t_sync_api", "t_client_sync", "t_cloud_pull", "t_isolation", "t_ops_live"}
 

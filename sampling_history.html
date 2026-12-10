@@ -378,9 +378,12 @@ const maintOf=s=>s.maint_status||"sampled";
 const isMarker=s=>s.kind==="marker";
 async function buildRows(){
   const local=await S.all();
-  const ids=new Set(local.map(s=>s.sample_id));
-  const cloud=((cloudCache.items||[]).filter(c=>c&&c.sample_id&&!ids.has(c.sample_id))).map(c=>({...c,_src:"cloud"}));
-  rows=local.map(s=>({...s,_src:"local"})).concat(cloud)
+  /* 和野外取样页共用删除墓碑：删过的编号连云端那份也一起藏起来，不然下次拉取又冒出来 */
+  const tomb=new Set(((await store.get("samp_deleted_v1"))||[]).map(x=>x&&x.id).filter(Boolean));
+  const alive=local.filter(s=>!tomb.has(s.sample_id));
+  const ids=new Set(alive.map(s=>s.sample_id));
+  const cloud=((cloudCache.items||[]).filter(c=>c&&c.sample_id&&!ids.has(c.sample_id)&&!tomb.has(c.sample_id))).map(c=>({...c,_src:"cloud"}));
+  rows=alive.map(s=>({...s,_src:"local"})).concat(cloud)
     .sort((a,b)=>String(b.sample_time||b.created_at||"").localeCompare(String(a.sample_time||a.created_at||"")));
 }
 function matchRow(s){
@@ -808,6 +811,12 @@ async function openResultSheet(s0){
   q("#rs_del").onclick=async()=>{
     if(!confirm(`确认删除 ${s.sample_id}？删除后不可恢复`))return;
     await S.del(s.id);
+    if(s.sample_id){ // 墓碑：删过的编号不许被云端拉回来
+      const t=(await store.get("samp_deleted_v1"))||[];
+      if(!t.some(x=>x&&x.id===s.sample_id)){
+        t.push({id:s.sample_id,at:Date.now()});await store.set("samp_deleted_v1",t.slice(-500));
+      }
+    }
     await refreshSampleCache();refreshPend();
     close();renderList();
     toast("已删除",3000);
