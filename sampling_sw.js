@@ -2,7 +2,7 @@
 // 唯一目标：**页面本体一定要留在本机**，断网冷启动（关掉再打开）必须能进。
 // 做法：安装时抓一份页面并校验内容后写进 sampling-shell（activate 不清它）；
 // 导航请求缓存优先（不等网络），新缓存没拿到页面之前绝不删除旧缓存。
-const CACHE = "sampling-v189";
+const CACHE = "sampling-v192";
 const SHELL_CACHE = "sampling-shell"; // 只放校验过的页面本体
 const DATA = "sampling-data"; // 基础数据：全国路网 / 资料包 / 图幅，跨版本保留
 const BASE = new URL(self.registration.scope).pathname; // /ecobox-sampling/
@@ -275,6 +275,25 @@ self.addEventListener("fetch", (e) => {
   }
 
   // 主页面 / 裸目录 / 其它导航：缓存优先（断网秒开），后台悄悄刷新，刷新时校验内容不被劫持
+  // 例外：带 ?fresh= 的导航是用户刚点过「立即更新」，必须绕过缓存拿线上最新页面
+  if (u.searchParams.has("fresh")) {
+    e.respondWith((async () => {
+      try {
+        const r = await fetch(abs(MAIN_PAGE) + "?_sw=" + Date.now(), { cache: "no-store" });
+        if (r.ok) {
+          const t = await r.clone().text();
+          if (looksLikeShell(t)) {
+            putShell(await caches.open(CACHE), t).catch(() => {});
+            putShell(await caches.open(SHELL_CACHE), t).catch(() => {});
+            return new Response(t, { status: 200, headers: { "Content-Type": "text/html; charset=utf-8" } });
+          }
+        }
+      } catch (err) { /* 没网 → 退回缓存 */ }
+      const hit = await readCachedShell();
+      return hit || new Response(OFFLINE_HTML, { status: 200, headers: { "Content-Type": "text/html; charset=utf-8" } });
+    })());
+    return;
+  }
   if (!refreshing && Date.now() - lastRefresh > 30000) {
     refreshing = true;
     lastRefresh = Date.now();

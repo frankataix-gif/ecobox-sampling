@@ -152,6 +152,9 @@ textarea{min-height:64px;resize:vertical}
 .samcard .info{flex:1;min-width:0}
 .samcard .sid{font-weight:700;font-size:16px}
 .samcard .meta{font-size:13px;color:var(--muted);margin-top:2px;word-break:break-all}
+/* 数据页撑满可视区：记录少时整页不会缩在屏幕上半截，底部与其它页对齐 */
+#pg-list{display:flex;flex-direction:column}
+#pg-list #empty_tip{margin:auto 0}
 .badge{display:inline-block;font-size:12px;padding:2px 8px;border-radius:10px;margin-left:6px;vertical-align:middle;white-space:nowrap}
 .b-pend{background:#fef3c7;color:#92400e}
 .b-ok{background:#dcfce7;color:#166534}
@@ -506,7 +509,7 @@ progress{width:100%;height:10px;margin-top:8px}
     </div>
     <div class="card">
       <h3>ℹ️ 关于</h3>
-      <p style="font-size:13px;margin:0 0 10px">版本 <b id="set_ver">20261210-1003</b> · 编号 <b id="set_build">SURV-8F3K</b></p>
+      <p style="font-size:13px;margin:0 0 10px">版本 <b id="set_ver">20261210-1006</b> · 编号 <b id="set_build">SURV-8F3K</b></p>
       <button class="btn primary block hidden" id="btn_now" style="margin-bottom:8px">⬆️ 立即更新到 <span id="now_ver"></span></button>
       <button class="btn secondary block" id="btn_update">🔄 检查更新</button>
       <div id="install_card" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border)">
@@ -1092,8 +1095,16 @@ function fitMap(){
   const h=Math.max(240,Math.round(window.innerHeight-top-navH-8));
   if(Math.abs(w.getBoundingClientRect().height-h)>1){w.style.height=h+"px";try{if(map)map.draw()}catch(e){}}
 }
-addEventListener("resize",fitMap);
-addEventListener("orientationchange",()=>setTimeout(fitMap,150));
+/* 数据页最小高度 = 视口 - 页头 - 底部导航，让空状态/短列表垂直居中而不像“页面断了” */
+function fitListFrame(){
+  const sec=$("pg-list");if(!sec||sec.classList.contains("hidden"))return;
+  const nav=document.querySelector("nav");
+  const navH=nav?nav.getBoundingClientRect().height:0;
+  const top=sec.getBoundingClientRect().top+(window.scrollY||0);
+  sec.style.minHeight=Math.max(0,Math.round(window.innerHeight-top-navH-16))+"px";
+}
+addEventListener("resize",()=>{fitMap();fitListFrame()});
+addEventListener("orientationchange",()=>setTimeout(()=>{fitMap();fitListFrame()},150));
 
 /* ============ GPS ============ */
 let watchId=null,lastPos=null;
@@ -1687,6 +1698,7 @@ function drawList(local,extra={}){
     }
     openSamEdit(s);
   });
+  fitListFrame();
 }
 function openSamEdit(s){
   editingSample=s;
@@ -2507,9 +2519,12 @@ B("btn_synctest").onclick =async()=>{
 async function forceAppUpdate(){
   if(!navigator.onLine){toast("现在没网：清完缓存就打不开了，请连网再点",7000);return}
   toast("正在清理缓存并更新…");
+  // 只在「确实有新版」时才记 upd_from：设置页那个手动「现在更新」在已是最新时也会走这里，
+  // 记了就会重载回来误报「更新没生效」。
+  if(updVer&&updVer>APP_VER){try{await store.set("upd_from",APP_VER)}catch(e){}}
   try{const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)));
     const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.unregister()));}catch(e){}
-  setTimeout(()=>location.replace("./sampling_helper.html?r="+Date.now()),700);
+  setTimeout(()=>location.replace("./sampling_helper.html?fresh="+Date.now()),700);
 }
 B("btn_force_update").onclick =forceAppUpdate;
 const WIPE_PWD="987963";
@@ -4967,10 +4982,11 @@ if(pwaBtn)pwaBtn.onclick=doInstall;
 renderInstall();
 
 /* ============ 版本检查：发布新版本后自动弹「更新」条 ============ */
-const APP_VER="20261210-1003";
+const APP_VER="20261210-1006";
 const APP_BUILD="SURV-8F3K"; /* 本 App 的唯一编号：矿区考察记录本 */
 const UPD_SNOOZE=30*60*1000; // 点「稍后」只压半小时；版本号一变立刻再提醒
 let updVer="",updSnoozedVer="",updSnoozedAt=0;
+let updStuck=false; /* 自检判定「点了更新但版本没变」，红条不能被定时检查冲回黄色 */
 function hideUpdateTip(){const t=$("update_tip");if(!t)return;t.style.display="none";t.classList.remove("flash")}
 function markUpdateBtn(ver){ // 设置页也给一个确定的入口，别只靠底部条
   const b=$("btn_now"),d=$("setdot");
@@ -4983,10 +4999,16 @@ function showUpdateTip(ver){
   markUpdateBtn(updVer);
   if(updVer&&updVer===updSnoozedVer&&Date.now()-updSnoozedAt<UPD_SNOOZE)return;
   const t=$("update_tip");if(!t)return;
-  $("update_ver").textContent="🔄 有新版本"+(updVer?" "+updVer:"");
+  if(!updStuck){ // 清掉「更新没生效」那次的红色
+    t.style.background="";
+    const ub=$("update_now");if(ub&&ub.textContent!=="立即更新")ub.textContent="立即更新";
+    $("update_ver").textContent="🔄 有新版本"+(updVer?" "+updVer:"");
+  }else if(updVer){
+    $("update_ver").textContent="⚠️ 更新没生效（仍是 "+APP_VER+"），新版 "+updVer;
+  }
   if(t.style.display==="flex")return;
   t.style.display="flex";t.classList.remove("flash");void t.offsetWidth;t.classList.add("flash");
-  toast("🔄 有新版本，点下面「立即更新」",5000);
+  if(!updStuck)toast("🔄 有新版本，点下面「立即更新」",5000);
 }
 // 返回 "new"（有新版）/ "latest"（已最新）/ "err"（连不上）
 // 切回前台 / focus / 联网三件事常常一起触发（真机返回一次要问三遍），20 秒内只问一次
@@ -5027,6 +5049,30 @@ B("btn_update").onclick =async e=>{
   toast(st==="new"?"发现新版本 "+updVer+"，点下方「立即更新」":st==="latest"?"已是最新版本 "+APP_VER:"检查失败：确认联网后再试",4000);
 };
 setTimeout(checkUpdate,1500);
+/* 更新后落地页带着 ?fresh=：确认已拿到新版就把它从地址栏抹掉，
+   否则用户刷新/加到桌面时会一直带着这个临时参数。 */
+if(location.search.indexOf("fresh=")>=0){
+  try{history.replaceState(null,"",location.pathname+location.hash)}catch(e){}
+}
+/* 更新自检：点过「立即更新」重载回来版本却没变 = 老页面还留在缓存里（iOS 加到桌面最常见）。
+   这时不能装没事，要明确告诉用户怎么彻底换到新版。 */
+(async()=>{
+  let from="";
+  try{from=(await store.get("upd_from"))||""}catch(e){}
+  if(!from)return;
+  try{await store.set("upd_from","")}catch(e){}
+  if(from!==APP_VER)return;
+  updStuck=true;
+  const t=$("update_tip");
+  if(t){
+    $("update_ver").textContent="⚠️ 更新没生效（仍是最旧的 "+APP_VER+"）";
+    t.style.display="flex";
+    t.style.background="#b91c1c";
+    const btn=$("update_now");
+    if(btn)btn.textContent="再清一次缓存";
+  }
+  toast("⚠️ 更新没生效：这台手机上还留着旧页面。点「再清一次缓存」；还不行就从桌面删除 App 后重新打开网址添加。",15000);
+})();
 setInterval(checkUpdate,5*60*1000);
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")checkUpdate()});
 addEventListener("focus",checkUpdate);

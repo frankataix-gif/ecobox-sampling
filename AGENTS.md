@@ -65,7 +65,15 @@
 - 用户侧：`applyUpdate()` 点完把该版本静默 30 分钟（`updSnoozedVer`）；设置页「🔄 现在更新」始终可见。
 - 更新入口三处必须同时亮：底部条、导航「设置」红点（`#setdot`）、设置页 `#btn_now`，都走 `applyUpdate()`。
 - 看门狗：`devtools/t_version_sync.py`（本地/线上 `version.txt`、`APP_VER`、SW 缓存名）、
-  `devtools/t_update_bar.py`（打开 5 秒不弹新版条 + 版本漂移时部署被拦）。
+  `devtools/t_update_bar.py`（打开 5 秒不弹新版条 + 版本漂移时部署被拦）、
+  `devtools/t_update_fresh.py`（旧缓存顶掉普通打开但 `?fresh=` 必须穿透；落地后参数被抹掉；
+  更新没生效要红条报出来）。
+- **「立即更新」= 清缓存 + 注销 SW + `?fresh=<ts>` 重载**：`sampling_sw.js` 对带 `fresh` 的导航请求
+  一律走网络（不走 cache-first），否则 iOS 加到桌面后会一直拿到旧页面。落地后页面自己
+  `history.replaceState` 掉这个参数，别让它留在地址栏/桌面快捷方式里。
+- **更新自检**：点更新前把当前版本写进 kv `upd_from`；重载后版本没变 = 老页面还在
+  → `updStuck=true`，底部条变红、按钮换成「再清一次缓存」，且不能被 `checkUpdate()` 的
+  定时检查冲回黄色。读一次就清标记，避免每次重载都红。
 
 ## 4. 取样 Worker 与 API
 
@@ -141,6 +149,12 @@
 - 数据页（`sampling_history.html`）= 全部现场记录：本机样品 + 标记点（可编辑）、云端独有（只读，「☁️ 云端」
   标，点开自动 `ensureLocal` 落库后可编辑）、行程（可回放 / 编辑）、未保存的草稿（置顶一条）。
   筛选：搜索（编号 / 备注 / 地区 / 元素）+ 类型 / 维护状态 / 同步状态 chips；卡片显示 4 个化验值、照片数、AI 标记。
+- 数据页（`#pg-list`）**必须铺满到导航条**：`fitListFrame()` 按 `window.innerHeight - 顶部 - navH - 16`
+  给 `#pg-list` 设 `min-height`，`#empty_tip` 用 `margin:auto 0` 在剩余空间里居中。
+  记录少 / 0 条时页面原先缩在屏幕上半截、底部跟其它 tab 对不齐（用户原话「底部往上移了很多」），
+  改动后 `secBottom` 与「采集」页一致（差 5px 内），`devtools/t_listfill.py` 守着这条
+  （0 条、1 条、切页回来都要 ≤40px 留白）。别把 `#pg-list` 的 `display:flex;flex-direction:column` 删掉，
+  否则 `margin:auto` 失效、空状态卡片又会贴回顶部。
 - 设置 4 张卡（按「我是谁 → 出门前 → 平时 → 排障」）：👤 我（`#set_user` / `#btn_login` / `#set_startmap` / `#set_device`）、
   🚦 出发前（`#prep_list` 三项 + `#btn_prep_all`，旧云端地址与令牌收在 `#adv_box`）、
   💾 数据（统计、云端状态、备份 / 恢复 / 从云端恢复、GPX/KML/CSV、体检、清空）、
@@ -459,6 +473,8 @@ Serenje 1330NW 的 13A 物探潜力区已经进包（`geo_packs/serenje.json` �
   标 **SKIP** 不算失败——它们要真实 `/api`、D1/R2 或 Cloudflare 凭据，本机 `http.server` 给不了。
   发版前必须再对线上跑一遍，SKIP 不等于通过。`t_render.py` 只是抓图工具，没有 PASS/FAIL。
 - 草稿：`t_draft.py`（描述/备注都进草稿、点卡回填、空壳草稿不进数据页、只填区域也算内容）。
+- 数据页高度：`t_listfill.py`（0 条 / 1 条 / 切页回来，`#pg-list` 底边都要落在导航条上方 0–40px）。
+- 更新链路：`t_update_fresh.py`（旧缓存顶掉普通打开、`?fresh=` 必须穿透、落地抹参数、更新没生效要报红）。
 - 我加在 / 野外目标：`t_targets.py`（证内证外、距离误差、A/B/C 合并、分组、单目标定位、bbox 置换）。
 - 地质页分档：`t_projects.py`（三档位置、图层按档归位、建项目 → 存本机 → 刷新还在 → 定位开图层 → 删除）。
 - 区域资料按图幅：`t_region_scope.py`（切换条、一张图幅一张卡、卡上的矿证/取样点条数按图幅收窄、目标按范围定位、刷新记住、退回全部、两张数据卡在项目数据档）。
