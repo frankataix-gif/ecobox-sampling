@@ -152,7 +152,7 @@ textarea{min-height:64px;resize:vertical}
 .samcard .info{flex:1;min-width:0}
 .samcard .sid{font-weight:700;font-size:16px}
 .samcard .meta{font-size:13px;color:var(--muted);margin-top:2px;word-break:break-all}
-.badge{display:inline-block;font-size:12px;padding:2px 8px;border-radius:10px;margin-left:6px;vertical-align:middle}
+.badge{display:inline-block;font-size:12px;padding:2px 8px;border-radius:10px;margin-left:6px;vertical-align:middle;white-space:nowrap}
 .b-pend{background:#fef3c7;color:#92400e}
 .b-ok{background:#dcfce7;color:#166534}
 .b-fail{background:#fee2e2;color:#991b1b}
@@ -506,7 +506,7 @@ progress{width:100%;height:10px;margin-top:8px}
     </div>
     <div class="card">
       <h3>ℹ️ 关于</h3>
-      <p style="font-size:13px;margin:0 0 10px">版本 <b id="set_ver">20261210-1002</b> · 编号 <b id="set_build">SURV-8F3K</b></p>
+      <p style="font-size:13px;margin:0 0 10px">版本 <b id="set_ver">20261210-1003</b> · 编号 <b id="set_build">SURV-8F3K</b></p>
       <button class="btn primary block hidden" id="btn_now" style="margin-bottom:8px">⬆️ 立即更新到 <span id="now_ver"></span></button>
       <button class="btn secondary block" id="btn_update">🔄 检查更新</button>
       <div id="install_card" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border)">
@@ -1581,15 +1581,17 @@ function drawList(local,extra={}){
     if(s._type==="trip"){
       const pts=s.pts||[],t1=s.t1||(pts.length?pts[pts.length-1].t:s.t0);
       return`<div class="card samcard" data-tid="${s.id}" style="padding:10px 12px">
-        <div class="info" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
-          <span class="sid">🧭 ${xesc(s.name)}</span>
-          <span class="badge" style="background:#ede9fe;color:#5b21b6">行程</span>
-        </div>
-        <div class="meta" style="margin-top:2px;font-size:12.5px">${new Date(s.t0).toLocaleString()}${t1>s.t0?" → "+new Date(t1).toLocaleTimeString():""}</div>
-        <div class="meta" style="font-size:12.5px">⏱ ${fmtDur(Math.max(0,t1-s.t0))} · 📏 ${(trkDist(pts)/1000).toFixed(2)} km · ${pts.length} 个点</div>
-        <div class="row" style="margin-top:8px">
-          <button class="btn secondary act-replay" style="padding:6px 12px;min-height:34px">🗺 回放</button>
-          <button class="btn secondary act-tedit" style="padding:6px 12px;min-height:34px">⋯ 编辑</button>
+        <div class="info">
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+            <span class="sid">🧭 ${xesc(s.name)}</span>
+            <span class="badge" style="background:#ede9fe;color:#5b21b6">行程</span>
+          </div>
+          <div class="meta" style="font-size:12.5px">${new Date(s.t0).toLocaleString()}${t1>s.t0?" → "+new Date(t1).toLocaleTimeString():""}</div>
+          <div class="meta" style="font-size:12.5px">⏱ ${fmtDur(Math.max(0,t1-s.t0))} · 📏 ${(trkDist(pts)/1000).toFixed(2)} km · ${pts.length} 个点</div>
+          <div class="row" style="margin-top:8px">
+            <button class="btn secondary act-replay" style="padding:6px 12px;min-height:34px">🗺 回放</button>
+            <button class="btn secondary act-tedit" style="padding:6px 12px;min-height:34px">⋯ 编辑</button>
+          </div>
         </div>
       </div>`;
     }
@@ -1600,10 +1602,12 @@ function drawList(local,extra={}){
     const sub=[s.sample_type,s.loc_status].filter(Boolean).join(" · ");
     const hh=(s.sample_time||"").slice(11,16);
     return`<div class="card samcard" data-sid="${xesc(s.sample_id)}" style="padding:10px 12px">
-      <div class="info" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
-        <span class="sid">${xesc(s.sample_id)}</span>${b}
+      <div class="info">
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+          <span class="sid">${xesc(s.sample_id)}</span>${b}
+        </div>
+        <div class="meta" style="font-size:12.5px">${sub?xesc(sub)+" · ":""}${hh||"—"} · 🧭 ${gps} · 📷 ${nph}</div>
       </div>
-      <div class="meta" style="margin-top:2px;font-size:12.5px">${sub?xesc(sub)+" · ":""}${hh||"—"} · 🧭 ${gps} · 📷 ${nph}</div>
     </div>`;
   }
   const rows2=rows.filter(s=>{
@@ -4963,7 +4967,7 @@ if(pwaBtn)pwaBtn.onclick=doInstall;
 renderInstall();
 
 /* ============ 版本检查：发布新版本后自动弹「更新」条 ============ */
-const APP_VER="20261210-1002";
+const APP_VER="20261210-1003";
 const APP_BUILD="SURV-8F3K"; /* 本 App 的唯一编号：矿区考察记录本 */
 const UPD_SNOOZE=30*60*1000; // 点「稍后」只压半小时；版本号一变立刻再提醒
 let updVer="",updSnoozedVer="",updSnoozedAt=0;
