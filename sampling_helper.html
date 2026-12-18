@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#1668dc">
+<meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="野外取样">
@@ -15,7 +15,8 @@
 <style>
 :root{--primary:#1668dc;--bg:#f4f6f9;--card:#fff;--text:#1e293b;--muted:#64748b;--border:#e2e8f0;--danger:#ef4444;--ok:#22c55e;--warn:#f59e0b;--navh:64px}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--text);font-size:15px}
+body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--text);font-size:15px;
+  display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}
 #update_tip{position:fixed;left:0;right:0;bottom:calc(var(--navh,64px) + env(safe-area-inset-bottom));z-index:300;background:var(--warn);color:#fff;padding:10px 14px;text-align:center;font-size:14px;display:none;gap:10px;justify-content:center;align-items:center;box-shadow:0 -2px 14px rgba(15,23,42,.3)}
 #update_tip.flash{animation:updpulse 1.1s ease-in-out 2}
 @keyframes updpulse{0%,100%{filter:none}50%{filter:brightness(1.25)}}
@@ -58,7 +59,7 @@ body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;backgr
 .mstat{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 2px}
 .mstat button{border:1.5px solid #cbd5e1;background:#fff;color:#1e293b;border-radius:14px;padding:5px 10px;font-size:12.5px}
 .mstat button.on{background:var(--primary);border-color:var(--primary);color:#fff}
-header{position:sticky;top:0;z-index:50;background:#111;color:#fff;padding:6px 12px;padding-top:calc(6px + env(safe-area-inset-top));display:flex;align-items:center;gap:10px}
+header{position:sticky;top:0;z-index:50;background:#000;color:#fff;padding:6px 12px;padding-top:calc(6px + env(safe-area-inset-top));display:flex;align-items:center;gap:10px}
 .netdot{width:10px;height:10px;border-radius:50%;background:var(--ok)}
 .netdot.off{background:var(--danger)}
 .appname{font-size:15px;font-weight:700;letter-spacing:.5px;white-space:nowrap;color:#fff;flex:0 0 auto}
@@ -81,7 +82,8 @@ header{position:sticky;top:0;z-index:50;background:#111;color:#fff;padding:6px 1
 .daydiv{font-size:12px;color:var(--muted);font-weight:600;margin:10px 2px 6px;display:flex;align-items:center;gap:8px}
 .daydiv:after{content:"";flex:1;height:1px;background:var(--border)}
 .hbtn{background:rgba(255,255,255,.18);color:#fff;border:none;border-radius:8px;padding:6px 10px;font-size:13px;min-height:30px}
-main{padding:12px;padding-bottom:calc(var(--navh,64px) + env(safe-area-inset-bottom) + 28px);max-width:640px;margin:0 auto}
+main{padding:12px;padding-bottom:calc(var(--navh,64px) + env(safe-area-inset-bottom) + 28px);width:100%;max-width:640px;margin:0 auto;
+  flex:1 1 auto;display:flex;flex-direction:column}
 .card{background:var(--card);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
 .card h3{font-size:14px;color:var(--muted);margin-bottom:10px;font-weight:600}
 label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
@@ -152,8 +154,9 @@ textarea{min-height:64px;resize:vertical}
 .samcard .info{flex:1;min-width:0}
 .samcard .sid{font-weight:700;font-size:16px}
 .samcard .meta{font-size:13px;color:var(--muted);margin-top:2px;word-break:break-all}
-/* 数据页撑满可视区：记录少时整页不会缩在屏幕上半截，底部与其它页对齐 */
-#pg-list{display:flex;flex-direction:column}
+/* 数据页：撑满 header 与 nav 之间的空间（main 是 flex 列，这里吃掉剩余高度），
+   空列表的卡片靠 margin:auto 居中。纯 CSS，开机就在、不用等 JS 量一次高度 */
+#pg-list{display:flex;flex-direction:column;flex:1 0 auto}
 #pg-list #empty_tip{margin:auto 0}
 .badge{display:inline-block;font-size:12px;padding:2px 8px;border-radius:10px;margin-left:6px;vertical-align:middle;white-space:nowrap}
 .b-pend{background:#fef3c7;color:#92400e}
@@ -166,8 +169,12 @@ nav button.on{color:var(--primary);font-weight:600;background:rgba(22,104,220,.0
 #setdot{display:none;position:absolute;top:50%;left:calc(50% + 18px);transform:translateY(-50%);width:9px;height:9px;border-radius:50%;background:#dc2626;box-shadow:0 0 0 2px #fff}
 #setdot.on{display:block}
 .hidden{display:none!important}
-#mapwrap{position:relative;height:calc(100vh - var(--navh,64px) - 116px);height:calc(100svh - var(--navh,64px) - 116px);border-radius:12px;overflow:hidden;background:#dbe4ee}
-#map{width:100%;height:100%;display:block;touch-action:none}
+/* 地图页也整页撑满：高度由 flex 分配，不用「视口 - 固定 116px」这种猜出来的常量，
+   换机型、离线条出现、地址栏伸缩都会自己跟着变 */
+#pg-map{display:flex;flex-direction:column;flex:1 0 auto}
+#mapwrap{position:relative;flex:1 1 auto;min-height:200px;border-radius:12px;overflow:hidden;background:#dbe4ee}
+/* 画布用绝对定位铺满容器：它不再参与容器高度计算，容器高度就完全由 flex 说了算 */
+#map{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
 .mapctl{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:6px;z-index:10}
 .mapctl button{width:40px;height:40px;border-radius:8px;border:1px solid var(--border);background:#fff;font-size:18px}
 #mapinfo{position:absolute;left:10px;bottom:10px;background:rgba(255,255,255,.9);border-radius:8px;padding:4px 10px;font-size:12px;color:var(--muted);z-index:10}
@@ -179,7 +186,7 @@ progress{width:100%;height:10px;margin-top:8px}
 @media(max-width:640px){input,select,textarea{width:100%}input[type=date],input[type=time]{width:100%}}
 
 /* 启动失败兜底 / 离线状态条（P0） */
-#offbar{position:sticky;top:42px;z-index:45;display:flex;gap:8px;align-items:center;padding:8px 12px;font-size:12.5px;line-height:1.5;background:#fef3c7;color:#92400e;border-bottom:1px solid #fde68a}
+#offbar{position:sticky;top:var(--hdrh,42px);z-index:45;display:flex;gap:8px;align-items:center;padding:8px 12px;font-size:12.5px;line-height:1.5;background:#fef3c7;color:#92400e;border-bottom:1px solid #fde68a}
 #offbar.bad{background:#fee2e2;color:#991b1b;border-bottom-color:#fecaca}
 #offbar.hidden{display:none}
 #offbar button{margin-left:auto;flex:0 0 auto;border:none;border-radius:8px;padding:7px 10px;font-size:12px;font-weight:600;background:#92400e;color:#fff;min-height:30px}
@@ -509,7 +516,7 @@ progress{width:100%;height:10px;margin-top:8px}
     </div>
     <div class="card">
       <h3>ℹ️ 关于</h3>
-      <p style="font-size:13px;margin:0 0 10px">版本 <b id="set_ver">20261210-1006</b> · 编号 <b id="set_build">SURV-8F3K</b></p>
+      <p style="font-size:13px;margin:0 0 10px">版本 <b id="set_ver">20261218-1000</b> · 编号 <b id="set_build">SURV-8F3K</b></p>
       <button class="btn primary block hidden" id="btn_now" style="margin-bottom:8px">⬆️ 立即更新到 <span id="now_ver"></span></button>
       <button class="btn secondary block" id="btn_update">🔄 检查更新</button>
       <div id="install_card" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border)">
@@ -644,31 +651,34 @@ progress{width:100%;height:10px;margin-top:8px}
   </div>
   <p style="font-size:12.5px;line-height:1.8;color:var(--muted);margin:12px 0 0">
     ⚠️ 进山前请注意：<b>别清除浏览器数据</b>，否则手机里的记录和离线副本会一起消失。<br>
-    需要更细的矿区地图时，到「地图 → ⬇ 下载离线地图」按矿证下载。
+    需要更清晰的地图时，到「地图 → ⬇ 下载离线地图」选更高级别或补下当前视野。
   </p>
   <button class="btn primary block" id="offready_ok" style="margin-top:14px">知道了</button>
 </div></div>
 <div class="modal hidden" id="dlmodal"><div class="box">
   <h3>下载离线地图</h3>
   <div id="dl_have" style="font-size:14px;font-weight:600;color:#166534;margin-bottom:6px"></div>
+  <div id="dlzambia_blk">
+    <p style="font-size:13px;color:var(--muted)" id="dlzambia_hint"><b>全国底图</b>：赞比亚全境，只需下一次，永久有效。</p>
+    <label>全国底图范围</label>
+    <select id="dl_zoom"></select>
+    <div class="row" style="margin-top:10px">
+      <button class="btn primary" id="dlzambia">下载赞比亚全国底图</button>
+    </div>
+  </div>
+  <div id="dl_local_blk">
+    <p style="font-size:13px;color:var(--muted)" id="dl_local_hint"><b>最新影像</b>：矿区范围 Sentinel-2 10 m。</p>
+    <div class="row" style="margin-top:10px">
+      <button class="btn secondary" id="dl_local">下载最新影像</button>
+    </div>
+  </div>
+  <hr style="margin:14px 0;border:none;border-top:1px solid var(--border)">
   <div id="dlv" style="font-size:13px;line-height:1.6;margin-bottom:8px"></div>
   <p style="font-size:13px;color:var(--muted)"><b>任务区详图</b>：下载当前地图视野、缩放 <b id="dlz"></b> 级（z12 可看清矿区道路）。</p>
   <label>附带更大范围的概览（级别更小、范围更大）</label>
   <select id="dl_extra"></select>
   <div class="row" style="margin-top:10px">
-    <button class="btn primary" id="dlgo">下载当前视野</button>
-  </div>
-  <hr style="margin:14px 0;border:none;border-top:1px solid var(--border)">
-  <p style="font-size:13px;color:var(--muted)" id="dlmine_hint"><b>矿区范围</b>：42881+43131 两个矿权及周边 z6–z13，野外作业推荐。</p>
-  <div class="row" style="margin-top:10px">
-    <button class="btn secondary" id="dlmine">下载矿区范围底图</button>
-  </div>
-  <hr style="margin:14px 0;border:none;border-top:1px solid var(--border)">
-  <div id="dlzambia_blk">
-    <p style="font-size:13px;color:var(--muted)" id="dlzambia_hint"><b>全国底图</b>：赞比亚全境 z6–z10，只需下一次，永久有效。</p>
-    <div class="row" style="margin-top:10px">
-      <button class="btn secondary" id="dlzambia">下载赞比亚全国底图</button>
-    </div>
+    <button class="btn secondary" id="dlgo">下载当前视野</button>
   </div>
   <div class="row" style="margin-top:10px">
     <button class="btn secondary" id="dlcancel">关闭</button>
@@ -1078,7 +1088,7 @@ document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{
   $(b.dataset.pg).classList.remove("hidden");
   store.set("cur_page",b.dataset.pg); // 刷新后回到当前页
   if(b.dataset.pg!=="pg-map"){pickMode=false;pickPreview=null;if(map)map.draw();$("picktip").classList.add("hidden");$("pickbar").classList.add("hidden");$("mappop").classList.add("hidden")}
-  if(b.dataset.pg==="pg-map"){viewTrip=null;fitMap();initMap();refreshSampleCache().then(()=>{if(map)map.draw()}).catch(()=>{})}
+  if(b.dataset.pg==="pg-map"){viewTrip=null;initMap();refreshSampleCache().then(()=>{if(map)map.draw()}).catch(()=>{})}
       if(b.dataset.pg==="pg-set"){renderSetStats();renderOffStat();}
   if(b.dataset.pg==="pg-geo"){renderGeoPage()}
   // 先落草稿再画列表：不 await 的话「刚打两个字就点数据」会看到上一版摘要
@@ -1086,25 +1096,13 @@ document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{
   window.scrollTo(0,0);
 });
 
-/* 地图容器高度：跟着视口和底部导航走，保证不压到导航条下面 */
-function fitMap(){
-  const w=$("mapwrap");if(!w)return;
-  const nav=document.querySelector("nav");
-  const navH=nav?nav.getBoundingClientRect().height:0;
-  const top=w.getBoundingClientRect().top+(window.scrollY||0);
-  const h=Math.max(240,Math.round(window.innerHeight-top-navH-8));
-  if(Math.abs(w.getBoundingClientRect().height-h)>1){w.style.height=h+"px";try{if(map)map.draw()}catch(e){}}
+/* 页头实际高度写进 --hdrh：离线条（sticky）要贴着页头下沿，页头高度会随安全区/字号变 */
+function syncHeaderVar(){
+  const h=document.querySelector("header");
+  if(h)document.documentElement.style.setProperty("--hdrh",Math.round(h.getBoundingClientRect().height)+"px");
 }
-/* 数据页最小高度 = 视口 - 页头 - 底部导航，让空状态/短列表垂直居中而不像“页面断了” */
-function fitListFrame(){
-  const sec=$("pg-list");if(!sec||sec.classList.contains("hidden"))return;
-  const nav=document.querySelector("nav");
-  const navH=nav?nav.getBoundingClientRect().height:0;
-  const top=sec.getBoundingClientRect().top+(window.scrollY||0);
-  sec.style.minHeight=Math.max(0,Math.round(window.innerHeight-top-navH-16))+"px";
-}
-addEventListener("resize",()=>{fitMap();fitListFrame()});
-addEventListener("orientationchange",()=>setTimeout(()=>{fitMap();fitListFrame()},150));
+syncHeaderVar();
+if(window.ResizeObserver){const h=document.querySelector("header");if(h)new ResizeObserver(syncHeaderVar).observe(h)}
 
 /* ============ GPS ============ */
 let watchId=null,lastPos=null;
@@ -1698,7 +1696,6 @@ function drawList(local,extra={}){
     }
     openSamEdit(s);
   });
-  fitListFrame();
 }
 function openSamEdit(s){
   editingSample=s;
@@ -2550,7 +2547,8 @@ B("wipeok").onclick =async()=>{
   releaseWake();
   await S.clear();await S.wipeAll();await refreshSampleCache();await TR.clear();
   await idb().then(d=>new Promise(res=>{const t=d.transaction("trips","readwrite");t.objectStore("trips").clear();t.oncomplete=res}));
-  await store.set("zambia_done",false);await store.set("dl_job",null);
+    await store.set("zambia_done",false);await store.set("zambia_donemap",false);await store.set("zambia_donesat",false);
+    await store.set("dl_job",null);await store.set("dl_zoom_pref",10);
   await store.set("first_setup_ok",0);await store.set("off_ready_seen",0);
   await store.set("dl_log",[]);
   {const d=$("off_dot");if(d)d.className="offdot bad";}
@@ -3016,10 +3014,18 @@ function initMap(){if(map){map.draw();return}
   if("geolocation" in navigator){
     navigator.geolocation.getCurrentPosition(p=>{setCenter(p.coords.latitude,p.coords.longitude);autoRegion(p.coords.latitude,p.coords.longitude)},()=>centerLastSample(),{enableHighAccuracy:true,timeout:15000});
   }else centerLastSample();
+  let lastW=0,lastH=0;
   function resize(){const r=cv.parentElement.getBoundingClientRect();
     if(!r.width||!r.height){setTimeout(resize,200);return} // iOS 切换页瞬间容器可能为0
-    cv.width=r.width*devicePixelRatio;cv.height=r.height*devicePixelRatio;cv.style.width=r.width+"px";cv.style.height=r.height+"px";ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);map.draw()}
-  addEventListener("resize",resize);setTimeout(resize,50);
+    const w=Math.round(r.width),h=Math.round(r.height);
+    if(w===lastW&&h===lastH)return; // 尺寸没变就别重排，避免观察自身反复触发
+    lastW=w;lastH=h;
+    cv.width=w*devicePixelRatio;cv.height=h*devicePixelRatio; // 只改缓冲区，显示尺寸交给 CSS 铺满
+    ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);map.draw()}
+  addEventListener("resize",resize);
+  // 容器高度由 flex 分配：离线条出现、地址栏伸缩、转屏都会改尺寸，直接盯容器最可靠
+  if(window.ResizeObserver)new ResizeObserver(resize).observe(cv.parentElement);
+  setTimeout(resize,50);
   const scale=()=>Math.pow(2,map.z-12); // 内部坐标以 z12 存储
   map.toPx=(lat,lon)=>{const w=cv.width/devicePixelRatio,h=cv.height/devicePixelRatio;
     return[(lon2x(lon,map.z)-map.cx*scale())*TILE+w/2,(lat2y(lat,map.z)-map.cy*scale())*TILE+h/2]};
@@ -4657,10 +4663,10 @@ async function firstRunSetup(){
     const mapOk=tiles>=100; // 首装只下便宜的地理图；卫星图按需自己下
     if(!pageOk&&navigator.onLine){try{await cacheAllNow(true)}catch(e){}}
     if(!mapOk&&navigator.onLine){
-      // 全国底图约 1583 张 / 23MB：不限 WiFi，首装一次下好，之后永久有效
+      // 全国底图 z6–z10 约 1583 张 / 23MB：首装一次下好，之后永久有效
       toast("正在下载全国基础地图（约 23MB），下完就能断网用了",6000);
-      $("dlmodal").classList.remove("hidden");
-      runDl(bboxJobs(21.5,-18.3,34.3,-7.8,6,10),"赞比亚底图",{zLo:6,zHi:10,bb:[21.5,-18.3,34.3,-7.8],base:"map"});
+      await openDl(); // 先把面板文字/选项/按钮状态填好，别让人看到空下拉框
+      runDl(zamJobs(10),"赞比亚底图 z6–z10",{zLo:ZAM_MIN,zHi:10,bb:ZAM_BB,base:"map"});
       return;                            // runDl 结束后自己会处理提示
     }
     await store.set("first_setup_ok",1);
@@ -4724,14 +4730,19 @@ async function renderDlLog(){
     toast(`已跳到「${e.label}」`);
   });
 }
+const ZAM_BB=[21.5,-18.3,34.3,-7.8],ZAM_MIN=6; // 赞比亚全境外包框
+const fmtSize=n=>{const mb=n*bm().kb/1024;return mb>=1024?(mb/1024).toFixed(1)+"GB":Math.max(1,Math.round(mb))+"MB"};
+const fmtMins=n=>{const m=Math.round(n*0.3/60);return m<60?m+" 分钟":(m/60).toFixed(1)+" 小时"};
+function zamJobs(maxZ){return bboxJobs(ZAM_BB[0],ZAM_BB[1],ZAM_BB[2],ZAM_BB[3],ZAM_MIN,maxZ)}
 async function openDl(){
   if(!map){ // 从地质图页点「管理」时地图还没建：切到地图页再弹面板
     const b=document.querySelector('nav button[data-pg="pg-map"]');
-    if(b){b.click();setTimeout(openDl,600)}
-    return;
+    if(b)b.click();
+    await new Promise(r=>setTimeout(r,600));
+    if(!map)return false;
   }
   const z0=Math.round(map.z);
-  $("dlz").textContent=`z${z0}（另附 z${z0+1}–z${Math.min(z0+2,15)} 更细级别）`;
+  $("dlz").textContent=`z${z0}（另附 z${z0+1}–${Math.min(z0+2,15)} 更细级别）`;
   // 选项动态显示实际级别范围
   const opts=[[0,"不附带"],[2,`附带 z${Math.max(0,z0-2)}–z${z0-1}（约4倍范围）`],[4,`附带 z${Math.max(0,z0-4)}–z${z0-1}（约16倍范围）`]];
   const keep=$("dl_extra").value;
@@ -4743,21 +4754,24 @@ async function openDl(){
     ? `<span style="font-size:16px">✅ 本机已缓存 <b>${tn}</b> 张${B.name} · 约 ${(tn*B.kb/1024).toFixed(1)}MB</span>
        <div style="font-size:12px;color:var(--muted);font-weight:400;margin-top:2px">覆盖 ${nArea} 个已下载区域 · ${zoomSummary(zm)}</div>`
     : `<span style="font-size:15px;color:#b45309">⚠️ 本机暂无${B.name}缓存：进山前请先下载</span>`;
-  // 矿区范围：局部影像包本身就是矿区那一块，级别也由包决定（z11–z14），不必套 z6–13
-  const zTopMine=B.local?B.maxZ:Math.min(13,B.maxZ);
-  const mineBB=B.local&&B.bb?B.bb:[29.9,-13.5,30.9,-12.3];
-  const jobsMine=B.local?packJobs(B.zMin,B.maxZ).length
-    :bboxJobs(mineBB[0],mineBB[1],mineBB[2],mineBB[3],B.zMin,zTopMine).length;
-  const jobsZam=bboxJobs(21.5,-18.3,34.3,-7.8,6,10).length;
-  const mb=n=>Math.max(1,Math.round(n*bm().kb/1024));
-  $("dlmine_hint").innerHTML=`<b>矿区范围</b>：42881+43131 两个矿权及周边 z${B.zMin}–z${zTopMine}（约 ${jobsMine} 张 / ~${mb(jobsMine)}MB），野外作业推荐。`;
-  $("dlzambia_hint").innerHTML=`<b>全国底图</b>：赞比亚全境 z6–z10（约 ${jobsZam} 张 / ~${mb(jobsZam)}MB），只需下一次，永久有效。`;
-  // 最新影像只覆盖矿区：全国那一块对它没有意义，直接收起来
+  // 全国底图：级别可选，选项里直接写明张数、体积、预计耗时（本地影像包只覆盖矿区，没这项）
+  const lvls=[10,11,12,13].filter(z=>z<=B.maxZ);
+  const keptZ=Math.max(lvls[0],Math.min(Math.round(+(await store.get("dl_zoom_pref"))||10),lvls[lvls.length-1]));
+  $("dl_zoom").innerHTML=lvls.map(z=>{
+    const n=zamJobs(z).length;
+    return `<option value="${z}"${z===keptZ?" selected":""}>z${ZAM_MIN}–z${z} · ${n} 张 · 约 ${fmtSize(n)} · 约 ${fmtMins(n)}</option>`;
+  }).join("");
   $("dlzambia_blk").style.display=B.local?"none":"";
+  $("dl_local_blk").style.display=B.local?"":"none";
+  if(B.local){
+    const pj=packJobs(B.zMin,B.maxZ).length;
+    $("dl_local_hint").innerHTML=`<b>最新影像</b>：矿区范围 Sentinel-2 10 m（z${B.zMin}–z${B.maxZ}，约 ${pj} 张 / ~${fmtSize(pj)}）。`;
+  }
   await refreshDlView();
-  await updZambiaBtn();await updMineBtn();
+  await updZambiaBtn();await updLocalBtn();
   await renderDlLog();
   $("dlmodal").classList.remove("hidden");$("dlstat").textContent="";
+  return true;
 }
 // 视野信息：这一片共多少张、已有多少、还差多少（决定按钮是否可点）
 async function refreshDlView(){
@@ -4774,38 +4788,51 @@ async function refreshDlView(){
     go.disabled=false;go.textContent="下载当前视野";go.style.opacity="";
   }
 }
-async function updMineBtn(){
-  const b=$("dlmine");if(await mineDone()){b.disabled=true;b.textContent=`✅ 矿区${bm().name}已下载`;b.style.opacity=.55}
-  else{b.disabled=false;b.textContent=`下载矿区范围${bm().name}`;b.style.opacity=""}
+async function updLocalBtn(){
+  const b=$("dl_local");if(!b)return;
+  if(await localDone()){b.disabled=true;b.textContent="✅ 最新影像已下载";b.style.opacity=.55}
+  else{b.disabled=false;b.textContent="下载最新影像";b.style.opacity=""}
 }
-async function mineDone(){
+async function localDone(){
   const B=bm();
-  const js=(B.local&&B.bb)?packJobs(B.zMin,B.maxZ)
-                          :bboxJobs(29.9,-13.5,30.9,-12.3,6,13);
+  if(!B.local)return false;
+  const js=packJobs(B.zMin,B.maxZ);
   for(const i of[0,Math.floor(js.length*.3),Math.floor(js.length*.6),js.length-1]){
     if(js[i]&&!(await T.get(tkeyOf(js[i]))))return false;
   }
   return true;
 }
-// 赞比亚底图状态：标记存在且抽查瓦片仍在 → 视为已下载，置灰防重复
-async function updZambiaBtn(){
-  const zb=$("dlzambia");
-  if(await zambiaDone()){
-    zb.disabled=true;zb.textContent=`✅ 赞比亚${bm().name}已下载`;zb.style.opacity=.55;
-  }else{
-    zb.disabled=false;zb.textContent=`下载赞比亚全国${bm().name}`;zb.style.opacity="";
-  }
+const zambiaKey=()=>"zambia_done"+BASEID; // 两套底图各自记账，值是已下到的最高级别
+async function zambiaLevel(){
+  const v=await store.get(zambiaKey());
+  if(typeof v==="number")return v;
+  if(v===true)return 10;                                        // 旧版只下过 z6–z10
+  if(BASEID==="map"&&(await store.get("zambia_done"))===true)return 10;
+  return 0;
 }
-const zambiaKey=()=>"zambia_done"+BASEID; // 两套底图各自记账
-async function zambiaDone(){
-  const k=zambiaKey();
-  const flagged=(await store.get(k))||(BASEID==="map"&&(await store.get("zambia_done")));
-  if(!flagged)return false;
-  const js=bboxJobs(21.5,-18.3,34.3,-7.8,6,10); // 抽查四角+中间，共5张
+// 赞比亚底图状态：已下级别 >= 所选级别且抽查瓦片仍在 → 视为已下载，置灰防重复
+async function updZambiaBtn(){
+  const zb=$("dlzambia");if(!zb)return;
+  const maxZ=+($("dl_zoom")&&$("dl_zoom").value)||10;
+  const n=zamJobs(maxZ).length;
+  if(await zambiaDone(maxZ)){
+    zb.disabled=true;zb.textContent=`✅ 已下载 z${ZAM_MIN}–z${maxZ}`;zb.style.opacity=.55;
+  }else{
+    zb.disabled=false;zb.textContent=`下载全国 z${ZAM_MIN}–z${maxZ}（${n} 张 · ${fmtSize(n)}）`;zb.style.opacity="";
+  }
+  $("dlzambia_hint").innerHTML=`<b>全国底图</b>：赞比亚全境 z${ZAM_MIN}–z${maxZ}（约 ${n} 张 / ~${fmtSize(n)}，约 ${fmtMins(n)}）。只需下一次，永久有效。`;
+}
+async function zambiaDone(maxZ){
+  maxZ=maxZ||+($("dl_zoom")&&$("dl_zoom").value)||10;
+  if((await zambiaLevel())<maxZ)return false;
+  const js=bboxJobs(ZAM_BB[0],ZAM_BB[1],ZAM_BB[2],ZAM_BB[3],maxZ,maxZ); // 抽查该级别四角+中间
   for(const i of[0,Math.floor(js.length*.25),Math.floor(js.length*.5),Math.floor(js.length*.75),js.length-1]){
-    if(js[i]&&!(await T.get(tkeyOf(js[i])))){await store.set(k,false);return false}
+    if(js[i]&&!(await T.get(tkeyOf(js[i]))))return false;
   }
   return true;
+}
+function setDlBtns(dis){
+  ["dlgo","dlzambia","dl_local"].forEach(id=>{const b=$(id);if(b)b.disabled=dis});
 }
 B("tilebadge").onclick =openDl;
 B("dlcancel").onclick =()=>$("dlmodal").classList.add("hidden");
@@ -4849,7 +4876,7 @@ async function runDl(jobs,label,meta){
   if(baseId!==BASEID)await setBasemap(baseId); // 续传/后台任务：底图先对齐再画
   if(jobs.length>5000&&!confirm(`共 ${jobs.length} 张瓦片（约 ${Math.round(jobs.length*B.kb/1024)}MB+），较多，继续？`)){await store.set("dl_job",null);return}
   await store.set("dl_job",{jobs,label,meta:{...meta,base:baseId}}); // 记录任务，中断可续
-  $("dlgo").disabled=true;$("dlzambia").disabled=true;$("dlmine").disabled=true;
+  setDlBtns(true);
   let done=0,skip=0,fail=0;const failed=[];
   for(const k of jobs){
     if(await T.get(tkeyOf(k,baseId))){skip++;}
@@ -4869,7 +4896,9 @@ async function runDl(jobs,label,meta){
   }
   await store.set("dl_job",null); // 完成，清除任务
   if(label.indexOf("赞比亚")===0&&fail===0){
-    await store.set("zambia_done"+baseId,true);     // 全国底图完成打标（按底图各记一份）
+    // 记住已下到的最高级别：下次选同级或更低级别就置灰，选更高还能接着下
+    const lv=Math.max((meta&&meta.zHi)||10,await zambiaLevel());
+    await store.set("zambia_done"+baseId,lv);
     if(baseId==="map")await store.set("first_setup_ok",1); // 首装基础数据到位，以后不再自动下
     setTimeout(()=>{$("dlmodal").classList.add("hidden");
       showOffReady()},600);
@@ -4877,8 +4906,8 @@ async function runDl(jobs,label,meta){
   if(!fail&&meta){ // 完整下载才记账：已下载的区域列表里明确写一句
     await dlLogAdd({label,n:jobs.length,at:Date.now(),zLo:meta.zLo,zHi:meta.zHi,bb:meta.bb,base:baseId});
   }
-  $("dlgo").disabled=false;$("dlzambia").disabled=false;$("dlmine").disabled=false;
-  await updZambiaBtn();await updMineBtn();
+  setDlBtns(false);
+  await updZambiaBtn();await updLocalBtn();
   await refreshDlView();await renderDlLog();
   if(fail)toast(`离线地图完成，但 ${fail} 张没下载成功：联网再点一次下载可补齐`,7000);
   else toast(`✅ ${label}已下载完成（${jobs.length} 张），以后不用再下`);
@@ -4898,16 +4927,16 @@ B("dlgo").onclick =async()=>{ // 当前视野：z0-extra 到 z0+2
   runDl(v.jobs,"视野下载",{zLo:v.zLo,zHi:v.zHi,bb:v.bb});
 };
 B("dl_extra").onchange =()=>refreshDlView();
-B("dlzambia").onclick =()=>{ // 赞比亚全境 z6–z10
-  runDl(bboxJobs(21.5,-18.3,34.3,-7.8,6,10),"赞比亚底图",{zLo:6,zHi:10,bb:[21.5,-18.3,34.3,-7.8]});
+B("dl_zoom").onchange =()=>{store.set("dl_zoom_pref",+$("dl_zoom").value||10);updZambiaBtn()};
+B("dlzambia").onclick =()=>{ // 赞比亚全境 z6–所选级别（默认 z10 最省流量）
+  const maxZ=+($("dl_zoom")&&$("dl_zoom").value)||10;
+  store.set("dl_zoom_pref",maxZ);
+  runDl(zamJobs(maxZ),`赞比亚底图 z${ZAM_MIN}–z${maxZ}`,{zLo:ZAM_MIN,zHi:maxZ,bb:ZAM_BB});
 };
-B("dlmine").onclick =()=>{ // 矿区范围：42881+43131 两矿权及周边；最新影像按包里自己的级别走
+B("dl_local").onclick =()=>{ // 本地影像包：范围和级别都由 manifest 决定
   const B=bm();
-  if(B.local&&B.bb){
-    runDl(packJobs(B.zMin,B.maxZ),"矿区最新影像",{zLo:B.zMin,zHi:B.maxZ,bb:B.bb});
-    return;
-  }
-  runDl(bboxJobs(29.9,-13.5,30.9,-12.3,6,13),"矿区底图",{zLo:6,zHi:13,bb:[29.9,-13.5,30.9,-12.3]});
+  if(!B.local)return;
+  runDl(packJobs(B.zMin,B.maxZ),"最新影像",{zLo:B.zMin,zHi:B.maxZ,bb:B.bb});
 };
 
 /* ============ PWA 安装提示：设置页「添加到手机桌面」按机型给步骤 ============ */
@@ -4982,7 +5011,7 @@ if(pwaBtn)pwaBtn.onclick=doInstall;
 renderInstall();
 
 /* ============ 版本检查：发布新版本后自动弹「更新」条 ============ */
-const APP_VER="20261210-1006";
+const APP_VER="20261218-1000";
 const APP_BUILD="SURV-8F3K"; /* 本 App 的唯一编号：矿区考察记录本 */
 const UPD_SNOOZE=30*60*1000; // 点「稍后」只压半小时；版本号一变立刻再提醒
 let updVer="",updSnoozedVer="",updSnoozedAt=0;
