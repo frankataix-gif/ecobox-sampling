@@ -82,9 +82,9 @@ with sync_playwright() as p:
     check("管理入口能打开下载面板", pg.is_visible("#dlmodal"))
     line = pg.inner_text("#dlv")
     go = pg.eval_on_selector("#dlgo", "e => ({t: e.textContent, off: e.disabled})")
-    check("面板给出本次张数", "张" in line, line[:52])
+    check("面板给出全部图幅张数", "全部图幅" in line and "张" in line, line[:52])
     check("按钮状态与覆盖一致",
-          (go["off"] and "无需重复" in go["t"]) or (not go["off"] and "下载当前视野" in go["t"]),
+          (go["off"] and "已下载" in go["t"]) or (not go["off"] and "下载全部图幅" in go["t"]),
           go["t"])
 
     # 6. 已下载区域列表：写入一条记录后可见、可跳回
@@ -102,17 +102,17 @@ with sync_playwright() as p:
     check("点查看会跳到该区域", shown is False)
     # 下载记录只留在面板里，不再往地图上画绿框（框会假装「这片能离线看」）
     check("地图不画下载范围框", pg.evaluate("() => map.dlBoxes === undefined"))
-    # 7. 把当前视野的瓦片都塞进缓存 → 面板应明确说"已下载完整"且按钮不可点
+    # 7. 把全部图幅的瓦片都塞进缓存 → 面板应明确说"已下载完整"且按钮不可点
     pg.evaluate("""async () => {
-      const v = viewJobs();
-      for (const k of v.jobs) await T.put(k, new Blob([new Uint8Array([1])], {type: 'image/png'}));
-      await refreshDlView();
+      const js = await sheetJobs();
+      for (const k of js) await T.put(k, new Blob([new Uint8Array([1])], {type: 'image/png'}));
+      await refreshSheetsView();
     }""")
     pg.wait_for_timeout(800)
     done_line = pg.inner_text("#dlv")
     done_btn = pg.eval_on_selector("#dlgo", "e => ({t: e.textContent, off: e.disabled})")
-    check("下完后提示已完整", "已下载完整" in done_line, done_line[:44])
-    check("下完后按钮锁住", done_btn["off"] and "无需重复" in done_btn["t"], done_btn["t"])
+    check("下完后提示已完整", "全部图幅已下载完整" in done_line, done_line[:44])
+    check("下完后按钮锁住", done_btn["off"] and "已下载" in done_btn["t"], done_btn["t"])
     b.close()
 
 print("PASS" if bad == 0 else "FAIL (%d)" % bad)
