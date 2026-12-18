@@ -409,7 +409,8 @@ progress{width:100%;height:10px;margin-top:8px}
       <div id="mapinfo">拖动移动 · 双指/按钮缩放</div>
       <div id="regbar"></div>
       <div id="tilebadge" class="hidden" style="display:none">🗄 …</div>
-      <div id="mapstats" style="position:absolute;right:10px;top:10px;background:rgba(255,255,255,.92);border-radius:8px;padding:5px 10px;font-size:12px;z-index:10;max-width:55%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">🪨 …</div>
+      <!-- 统计条只读：放左上、给右侧缩放按钮让位（原先压在上面，点 +/− 全被它挡住） -->
+      <div id="mapstats" style="position:absolute;left:10px;right:58px;top:10px;background:rgba(255,255,255,.92);border-radius:8px;padding:5px 10px;font-size:12px;z-index:9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none">🪨 …</div>
       <div id="mappop" class="hidden" style="position:absolute;left:8px;right:8px;bottom:10px;background:rgba(255,255,255,.97);border-radius:12px;padding:10px 12px;box-shadow:0 4px 18px rgba(0,0,0,.22);z-index:13;font-size:13px;line-height:1.5"></div>
       <div id="picktip" class="hidden" style="position:absolute;top:10px;left:50%;transform:translateX(-50%);background:#fef3c7;color:#92400e;border-radius:8px;padding:6px 14px;font-size:14px;z-index:11;font-weight:600">👆 点按地图选择位置，确认后再返回</div>
       <div id="pickbar" class="hidden" style="position:absolute;bottom:12px;left:50%;transform:translateX(-50%);background:rgba(255,255,255,.96);border-radius:12px;padding:8px 12px;box-shadow:0 2px 10px rgba(0,0,0,.2);z-index:12;display:flex;gap:8px;align-items:center">
@@ -516,7 +517,7 @@ progress{width:100%;height:10px;margin-top:8px}
     </div>
     <div class="card">
       <h3>ℹ️ 关于</h3>
-      <p style="font-size:13px;margin:0 0 10px">版本 <b id="set_ver">20261218-1001</b> · 编号 <b id="set_build">SURV-8F3K</b></p>
+      <p style="font-size:13px;margin:0 0 10px">版本 <b id="set_ver">20261218-1002</b> · 编号 <b id="set_build">SURV-8F3K</b></p>
       <button class="btn primary block hidden" id="btn_now" style="margin-bottom:8px">⬆️ 立即更新到 <span id="now_ver"></span></button>
       <button class="btn secondary block" id="btn_update">🔄 检查更新</button>
       <div id="install_card" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border)">
@@ -990,25 +991,52 @@ async function mergeLegacyStores(){ // 试验版留下的 samples_* 并回单一
   }
   await store.set("areas_merged_v2",true);
 }
+/* 瓦片张数要走游标扫全表，一千多张在手机上要几十上百毫秒：结果缓存 1.5 秒；
+   重绘时用 statPeek 只读缓存，过期了后台再刷，绝不卡住放大缩小。 */
+const STAT_TTL=1500,_statCache={},_statDirty={},_statScanAt={};
+function scanStat(p){ // 指定底图的张数与按级别分布；只数该底图前缀，两套互不串
+  return idb().then(d=>new Promise(res=>{
+    const m={};let n=0;
+    const c=d.transaction("tiles").objectStore("tiles").openCursor();
+    c.onsuccess=()=>{const r=c.result;
+      if(r){const kk=String(r.key);
+        if(kk.startsWith(p)){const rest=kk.slice(p.length);
+          if(/^\d+\//.test(rest)){n++;const z=rest.split("/")[0];m[z]=(m[z]||0)+1}}
+        r.continue();
+      }else res({n,zoom:m})};
+    c.onerror=()=>res({n,zoom:m});
+  }));
+}
+const statOf=id=>{
+  const p=(BASEMAPS[id]||bm()).prefix,c=_statCache[p];
+  if(c&&!_statDirty[p]&&Date.now()-c.at<STAT_TTL)return Promise.resolve({n:c.n,zoom:c.zoom});
+  return scanStat(p).then(r=>{_statCache[p]={at:Date.now(),n:r.n,zoom:r.zoom};_statDirty[p]=0;return r});
+};
 const T={
   get:k=>idb().then(d=>new Promise(res=>{const r=d.transaction("tiles").objectStore("tiles").get(k);r.onsuccess=()=>res(r.result?r.result.b:null);r.onerror=()=>res(null)})),
-  put:(k,b)=>idb().then(d=>new Promise(res=>{const t=d.transaction("tiles","readwrite");t.objectStore("tiles").put({k,b});t.oncomplete=res})),
-  stat:(id)=>{ // 指定底图的张数与按级别分布；只数该底图前缀，两套互不串
-    const p=(BASEMAPS[id]||bm()).prefix;
-    return idb().then(d=>new Promise(res=>{
-      const m={};let n=0;
-      const c=d.transaction("tiles").objectStore("tiles").openCursor();
-      c.onsuccess=()=>{const r=c.result;
-        if(r){const kk=String(r.key);
-          if(kk.startsWith(p)){const rest=kk.slice(p.length);
-            if(/^\d+\//.test(rest)){n++;const z=rest.split("/")[0];m[z]=(m[z]||0)+1}}
-          r.continue();
-        }else res({n,zoom:m})};
-      c.onerror=()=>res({n,zoom:m});
-    }));
+  put:(k,b)=>{const pr=idb().then(d=>new Promise(res=>{const t=d.transaction("tiles","readwrite");t.objectStore("tiles").put({k,b});t.oncomplete=res}));
+    // 新瓦片进库：之前记的「确认没有」作废，张数缓存标脏
+    if(typeof window.__tileMissDrop==="function")try{window.__tileMissDrop(k)}catch(e){}
+    for(const id in BASEMAPS)if(String(k).startsWith(BASEMAPS[id].prefix))_statDirty[BASEMAPS[id].prefix]=1;
+    return pr},
+  stat:statOf,
+  statPeek:id=>{ // 同步读缓存：没有就先给空，脏了/过期了后台刷，绝不阻塞重绘
+    const p=(BASEMAPS[id]||bm()).prefix,c=_statCache[p];
+    if(!c||_statDirty[p]||Date.now()-c.at>STAT_TTL){
+      const now=Date.now();
+      if(!_statScanAt[p]||now-_statScanAt[p]>STAT_TTL){
+        _statScanAt[p]=now;
+        scanStat(p).then(r=>{const prev=_statCache[p];
+          _statCache[p]={at:Date.now(),n:r.n,zoom:r.zoom};_statDirty[p]=0;
+          if((!prev||prev.n!==r.n)&&typeof scheduleDraw==="function")scheduleDraw();
+        }).catch(()=>{});
+      }
+    }
+    return c?{n:c.n,zoom:c.zoom}:{n:0,zoom:{}};
   },
-  count:()=>T.stat().then(s=>s.n),
-  byZoom:()=>T.stat().then(s=>s.zoom),
+  invalidate:()=>{for(const p in _statCache)delete _statCache[p]},
+  count:()=>statOf().then(s=>s.n),
+  byZoom:()=>statOf().then(s=>s.zoom),
 };
 function zoomSummary(m){ // {6:12,7:40} → "z6:12 z7:40"
   const ks=Object.keys(m).map(Number).sort((a,b)=>a-b);
@@ -2656,6 +2684,9 @@ function loadS2(){
 let BASEID="map"; // 当前底图，存在 kv.basemap
 const bm=()=>BASEMAPS[BASEID]||BASEMAPS.map;
 let map=null;
+/* 合并同一帧里的多次重绘请求（拖动、下载完成、统计刷新都会喊它） */
+let _drawRaf=0;
+function scheduleDraw(){if(_drawRaf)return;_drawRaf=requestAnimationFrame(()=>{_drawRaf=0;if(map)map.draw()})}
 const JUMP={}; // 缩放到某一类要素：initMap 里填，地质页「地图定位」调用
 /* 挂在顶层，不能放 initMap 里：冷启动停在地质页时地图还没建，
    此时点「定位」若 goMapJump 未定义会直接 ReferenceError，按钮看着就是没反应 */
@@ -3032,14 +3063,14 @@ function initMap(){if(map){map.draw();return}
     return[y2lat(y,map.z),x2lon(x,map.z)]};
   /* 下载过的区域不再画在地图上：绿框只能表示「记过一笔」，不保证瓦片还在，
      野外看到 ✅ 反而会误判。查哪儿下过请看下载面板的「📚 已下载的区域」。 */
-  let _drawing=false,_again=false,_raf=0;
+  let _drawing=false,_again=false;
   map.draw=async()=>{ // 防重入：绘制中再调用则结束后补一次
     if(_drawing){_again=true;return}
-    _drawing=true;await map._draw();_drawing=false;
+    _drawing=true;
+    try{await map._draw()}catch(e){}
+    _drawing=false;
     if(_again){_again=false;map.draw()}
   };
-  function scheduleDraw(){ // 合并短时间内的多次重绘
-    if(_raf)return;_raf=requestAnimationFrame(()=>{_raf=0;map.draw()})}
   // iOS 兼容：老版 Safari 无 createImageBitmap，用 <img> 兜底
   const mkBitmap=async b=>("createImageBitmap" in self)
     ?createImageBitmap(b)
@@ -3319,7 +3350,7 @@ function initMap(){if(map){map.draw();return}
       ctx.fillText(B.attrib,w-6,ay);
       ctx.restore();
     }
-    const st=await T.stat(),tn=st.n,zm=st.zoom;
+    const st=T.statPeek(),tn=st.n,zm=st.zoom; // 同步读缓存：重绘不等 IndexedDB
     $("mapinfo").textContent=`z${z} · ${y2lat(cy,z).toFixed(3)}, ${x2lon(cx,z).toFixed(3)}`;
     $("tilebadge").textContent=tn>0?`🗄 ${bm().name} ${tn}张`:`🗄 无${bm().name}缓存`;
     $("tilebadge").style.color=tn>0?"#166534":"#991b1b";
@@ -3339,13 +3370,45 @@ function initMap(){if(map){map.draw();return}
     $("mapinfo").textContent="地图绘制出错："+String(err&&err.message||err).slice(0,80);
   }};
   // 瓦片位图缓存上限：长距离平移后不无限占内存（瓦片本体仍在 IndexedDB）
-  const tileCache={},tilePending={},tileOrder=[],TILE_CACHE_MAX=240;
-  function cacheTile(k,im){
-    if(!tileCache[k]){tileOrder.push(k);
-      while(tileOrder.length>TILE_CACHE_MAX)delete tileCache[tileOrder.shift()]}
-    tileCache[k]=im;
+  const tileCache={},tileSprite={},tilePending={},tileOrder=[],tileMiss={},TILE_CACHE_MAX=240;
+  function rememberSlot(k){
+    if(k in tileCache||k in tileSprite)return;
+    tileOrder.push(k);
+    while(tileOrder.length>TILE_CACHE_MAX){const old=tileOrder.shift();delete tileCache[old];delete tileSprite[old]}
   }
-  async function drawTile(z,x,y,px,py,sz){
+  function cacheTile(k,im){rememberSlot(k);tileCache[k]=im;delete tileSprite[k];delete tileMiss[k]}
+  function cacheSprite(k,im,sx,sy,sw,sh){rememberSlot(k);tileSprite[k]={im,sx,sy,sw,sh};delete tileCache[k];delete tileMiss[k]}
+  const missSet=k=>{tileMiss[k]=Date.now();
+    if(Object.keys(tileMiss).length>4000)for(const q in tileMiss)delete tileMiss[q]};
+  window.__tileMissDrop=k=>{delete tileMiss[k]};
+  window.__tileMissClear=()=>{for(const q in tileMiss)delete tileMiss[q]};
+  const gridTile=(px,py,sz)=>{ctx.strokeStyle="rgba(100,116,139,.18)";ctx.strokeRect(px,py,sz,sz)};
+  /* 取瓦片一律异步：查本机缓存 → 父级补位 → 在线下载都不等着，先画占位，
+     拿到后 scheduleDraw 补画。重绘因此只做纯绘制，拖动/缩放不掉帧。 */
+  async function loadTile(B,k,zz,xx,yy){
+    try{
+      const blob=await T.get(k);
+      if(blob){cacheTile(k,await mkBitmap(blob));return}
+      // 父级补位：逐级向上找已缓存瓦片，放大裁切显示（保证离线有底图）
+      for(let pz=zz-1;pz>=Math.max(0,zz-8);pz--){
+        const sh=zz-pz,pxt=xx>>sh,pyt=yy>>sh;
+        const pb=await T.get(B.key(pz,pxt,pyt));
+        if(pb){const im=await mkBitmap(pb),s=256/Math.pow(2,sh);
+          cacheSprite(k,im,(xx-pxt*Math.pow(2,sh))*s,(yy-pyt*Math.pow(2,sh))*s,s,s);
+          if(!navigator.onLine)return; // 离线就用补位图
+          break}
+      }
+      if(!navigator.onLine){missSet(k);return}
+      // 在线下载并缓存；8秒超时防弱网卡死
+      const ctrl=new AbortController();const tm=setTimeout(()=>ctrl.abort(),8000);
+      try{const r=await fetch(B.url(zz,xx,yy),{signal:ctrl.signal});
+        if(r.ok){const b=await r.blob();await T.put(k,b);cacheTile(k,await mkBitmap(b))}
+        else missSet(k);
+      }catch(e){missSet(k)}
+      finally{clearTimeout(tm)}
+    }catch(e){missSet(k)}
+  }
+  function drawTile(z,x,y,px,py,sz){
     const B=bm();
     // 局部影像包：级别不够低或超出覆盖范围都直接留空，不去打无谓的 404
     if(z<B.zMin||(B.local&&B.bb&&!tileInBB(z,x,y,B.bb,B.cols))){
@@ -3357,46 +3420,29 @@ function initMap(){if(map){map.draw();return}
       sr=[(x-xx*n)*c,(y-yy*n)*c,c,c];
     }
     const k=B.key(zz,xx,yy);
-    const blit=im=>sr?ctx.drawImage(im,sr[0],sr[1],sr[2],sr[3],px,py,sz,sz)
-                     :ctx.drawImage(im,px,py,sz,sz);
-    if(tileCache[k]){blit(tileCache[k]);return}
-    const blob=await T.get(k);
-    if(blob){const im=await mkBitmap(blob);cacheTile(k,im);blit(im);return}
-    if(tilePending[k]){ // 已在下载中，画占位
-      ctx.strokeStyle="rgba(100,116,139,.15)";ctx.strokeRect(px,py,sz,sz);return}
-    // 父级补位：逐级向上找已缓存瓦片，放大裁切显示（保证离线有底图）
-    for(let pz=zz-1;pz>=Math.max(0,zz-8);pz--){
-      const sh=zz-pz,pxt=xx>>sh,pyt=yy>>sh;
-      const pb=await T.get(B.key(pz,pxt,pyt));
-      if(pb){const im=await mkBitmap(pb);
-        const s=256/Math.pow(2,sh);
-        ctx.drawImage(im,(xx-pxt*Math.pow(2,sh))*s,(yy-pyt*Math.pow(2,sh))*s,s,s,px,py,sz,sz);
-        if(!navigator.onLine)return; // 离线就用补位图
-        break;}
+    const im=tileCache[k];
+    if(im){sr?ctx.drawImage(im,sr[0],sr[1],sr[2],sr[3],px,py,sz,sz):ctx.drawImage(im,px,py,sz,sz);return}
+    const sp=tileSprite[k];
+    if(sp){ctx.drawImage(sp.im,sp.sx,sp.sy,sp.sw,sp.sh,px,py,sz,sz);return}
+    const miss=tileMiss[k];
+    if(!tilePending[k]&&!(miss&&(!navigator.onLine||Date.now()-miss<4000))){
+      tilePending[k]=1;
+      loadTile(B,k,zz,xx,yy).finally(()=>{tilePending[k]=0;scheduleDraw()});
     }
-    if(!navigator.onLine){ // 无任何瓦片：网格占位
+    if(!navigator.onLine&&miss){ // 确认没有瓦片：离线画网格占位（带 key 方便排查）
       ctx.strokeStyle="rgba(100,116,139,.25)";ctx.strokeRect(px,py,sz,sz);
-      ctx.fillStyle="rgba(100,116,139,.4)";ctx.font="10px sans-serif";ctx.fillText(k,px+4,py+14);return}
-    // 在线下载并缓存（标记请求中，完成后合并重绘一次）；8秒超时防弱网卡死
-    tilePending[k]=1;
-    const ctrl=new AbortController();const tm=setTimeout(()=>ctrl.abort(),8000);
-    fetch(B.url(zz,xx,yy),{signal:ctrl.signal}).then(r=>r.ok?r.blob():null).then(async b=>{
-      if(b){await T.put(k,b);cacheTile(k,await mkBitmap(b))}
-      tilePending[k]=0;scheduleDraw();
-    }).catch(()=>{tilePending[k]=0}).finally(()=>clearTimeout(tm));
-    ctx.strokeStyle="rgba(100,116,139,.2)";ctx.strokeRect(px,py,sz,sz);
+      ctx.fillStyle="rgba(100,116,139,.4)";ctx.font="10px sans-serif";ctx.fillText(k,px+4,py+14);
+      return;
+    }
+    gridTile(px,py,sz);
   }
   // 交互
   let drag=null,pinch=null,downPt=null;
-  cv.addEventListener("pointerdown",e=>{try{cv.setPointerCapture(e.pointerId)}catch(_){}drag={x:e.clientX,y:e.clientY};downPt={x:e.clientX,y:e.clientY}});
-  cv.addEventListener("pointermove",e=>{
-    if(pinch)return;
-    if(drag){const sc=Math.pow(2,map.z-12);map.pinned=true;
-      map.cx-=(e.clientX-drag.x)/(TILE*sc);map.cy-=(e.clientY-drag.y)/(TILE*sc);
-      drag={x:e.clientX,y:e.clientY};map.draw()}});
-  cv.addEventListener("pointerup",e=>{
+  const activePts=new Set();
+  const endGesture=e=>{
+    if(e&&e.pointerId!=null)activePts.delete(e.pointerId);
     // 选点模式：原地点击（位移<8px）即取该点坐标
-    if(pickMode&&downPt&&Math.hypot(e.clientX-downPt.x,e.clientY-downPt.y)<8){
+    if(e&&pickMode&&downPt&&Math.hypot(e.clientX-downPt.x,e.clientY-downPt.y)<8){
       const r=cv.getBoundingClientRect();
       const[lat,lon]=map.toLL(e.clientX-r.left,e.clientY-r.top);
       // 先预览，确认后才回填
@@ -3404,16 +3450,37 @@ function initMap(){if(map){map.draw();return}
       $("picktxt").textContent=`已选 ${lat.toFixed(5)}, ${lon.toFixed(5)}`;
       $("pickbar").classList.remove("hidden");
       map.draw();
-    }else if(downPt&&Math.hypot(e.clientX-downPt.x,e.clientY-downPt.y)<10){
+    }else if(e&&downPt&&Math.hypot(e.clientX-downPt.x,e.clientY-downPt.y)<10){
       // 普通点按：点中哪个点就弹出哪个点，点空白处收起
       const r=cv.getBoundingClientRect();
       tapInspect(e.clientX-r.left,e.clientY-r.top);
     }
-    drag=null;pinch=null;downPt=null});
+    drag=null;pinch=null;downPt=null;
+  };
+  cv.addEventListener("pointerdown",e=>{
+    activePts.add(e.pointerId);
+    try{cv.setPointerCapture(e.pointerId)}catch(_){}
+    if(activePts.size>1){ // 第二根手指落下：进入双指缩放，别再拖动
+      drag=null;pinch={d:0};return;
+    }
+    drag={x:e.clientX,y:e.clientY};downPt={x:e.clientX,y:e.clientY};
+  });
+  cv.addEventListener("pointermove",e=>{
+    if(pinch||activePts.size>1)return;
+    if(drag){const sc=Math.pow(2,map.z-12);map.pinned=true;
+      map.cx-=(e.clientX-drag.x)/(TILE*sc);map.cy-=(e.clientY-drag.y)/(TILE*sc);
+      drag={x:e.clientX,y:e.clientY};scheduleDraw()}}); // 一帧最多重绘一次
+  cv.addEventListener("pointerup",endGesture);
+  cv.addEventListener("pointercancel",e=>{activePts.delete(e.pointerId);drag=null;pinch=null;downPt=null});
   cv.addEventListener("wheel",e=>{e.preventDefault();zoom(e.deltaY<0?0.5:-0.5,e.offsetX,e.offsetY)},{passive:false});
   cv.addEventListener("touchmove",e=>{if(e.touches.length===2){e.preventDefault();
     const[a,b]=e.touches,d=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);
-    if(!pinch)pinch={d};else{zoom((d-pinch.d)/120,cv.width/2/devicePixelRatio,cv.height/2/devicePixelRatio);pinch={d}}}},{passive:false});
+    if(!pinch)pinch={d};
+    else if(d>0&&pinch.d>0){ // 以两指中点为锚点连续缩放：间距翻倍约放大 1.2 级
+      const r=cv.getBoundingClientRect();
+      const mx=(a.clientX+b.clientX)/2-r.left,my=(a.clientY+b.clientY)/2-r.top;
+      zoom(Math.log2(d/pinch.d)*1.2,mx,my);pinch={d};
+    }else pinch={d};}},{passive:false});
   // 局部影像包只有 z11–z14：再往里放就是把 10 m 像素拉大，最多放到 z14 以上两级（约 1/4 张瓦片那么细）
   const maxZoom=()=>{const B=bm();return B.local?Math.min(19,B.maxZ+2):19};
   function zoom(dz,px,py){
@@ -3423,8 +3490,9 @@ function initMap(){if(map){map.draw();return}
       map.z=nz;const w=cv.width/devicePixelRatio,h=cv.height/devicePixelRatio,sc=Math.pow(2,map.z-12);
       map.cx=lon2x(lon,map.z)/sc-(px-w/2)/(TILE*sc);map.cy=lat2y(lat,map.z)/sc-(py-h/2)/(TILE*sc);}
     else map.z=nz;
-    map.draw();
+    scheduleDraw(); // 滚轮/双指会连发多次，合并到一帧画一次
   }
+  addEventListener("online",()=>{if(window.__tileMissClear)window.__tileMissClear();scheduleDraw()});
   map.zoomBy=d=>zoom(d);
   map.centerOn=(lat,lon)=>{map.pinned=true;map.cx=lon2x(lon,12);map.cy=lat2y(lat,12);map.draw()};
   // 点一下就看清这个点：几号样、几点、坐标、传没传
@@ -4894,6 +4962,7 @@ async function runDl(jobs,label,meta){
   if(!fail&&meta){ // 完整下载才记账：已下载的区域列表里明确写一句
     await dlLogAdd({label,n:jobs.length,at:Date.now(),zLo:meta.zLo,zHi:meta.zHi,bb:meta.bb,base:baseId});
   }
+  T.invalidate(); // 张数缓存作废，面板/角标马上显示新数字
   setDlBtns(false);
   await updZambiaBtn();await refreshSheetsView();await updLocalBtn();
   await renderDlLog();
@@ -4995,7 +5064,7 @@ if(pwaBtn)pwaBtn.onclick=doInstall;
 renderInstall();
 
 /* ============ 版本检查：发布新版本后自动弹「更新」条 ============ */
-const APP_VER="20261218-1001";
+const APP_VER="20261218-1002";
 const APP_BUILD="SURV-8F3K"; /* 本 App 的唯一编号：矿区考察记录本 */
 const UPD_SNOOZE=30*60*1000; // 点「稍后」只压半小时；版本号一变立刻再提醒
 let updVer="",updSnoozedVer="",updSnoozedAt=0;
